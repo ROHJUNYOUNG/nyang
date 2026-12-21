@@ -548,22 +548,48 @@ function blobs(ink,w,h){ // 이어진 획 덩어리
     out.push({ids:[id],x0,x1,y0,y1,n})}
   return{lab,out};
 }
-function toDigit(dark,lab,w,b){ // 글씨 상자를 28×28로(긴 변 20, 무게중심 가운데: 학습 자료와 같은 방식)
-  const bw=b.x1-b.x0+1,bh=b.y1-b.y0+1,m=Math.max(bw,bh),s=20/m,t=new Float32Array(400),tw=Math.max(1,Math.round(bw*s)),th=Math.max(1,Math.round(bh*s));
-  const ids=new Set(b.ids);let mx=0;
-  for(let y=0;y<th;y++)for(let x=0;x<tw;x++){let a=0,n=0;const X0=b.x0+Math.floor(x/s),X1=Math.min(b.x1,b.x0+Math.max(Math.floor(x/s),Math.ceil((x+1)/s)-1)),Y0=b.y0+Math.floor(y/s),Y1=Math.min(b.y1,b.y0+Math.max(Math.floor(y/s),Math.ceil((y+1)/s)-1));
-    for(let Y=Y0;Y<=Y1;Y++)for(let X=X0;X<=X1;X++){n++;if(ids.has(lab[Y*w+X]))a+=1}
-    if(n){t[y*20+x]=a/n;if(a/n>mx)mx=a/n}}
-  let cx=0,cy=0,q=0;for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const v=t[y*20+x]=mx?Math.min(1,t[y*20+x]/mx*1.1):0;cx+=v*x;cy+=v*y;q+=v}
+function toDigit(lab,w,b){ // 글씨 상자를 28×28로(긴 변 20, 무게중심 가운데, 획 굵기 맞춤: 학습 자료와 같은 방식)
+  const bw=b.x1-b.x0+1,bh=b.y1-b.y0+1,m=Math.max(bw,bh),ids=new Set(b.ids),M=new Uint8Array(bw*bh);let n=0,edge=0;
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)if(ids.has(lab[(y+b.y0)*w+x+b.x0]))M[y*bw+x]=1;
+  const on=(x,y)=>x>=0&&y>=0&&x<bw&&y<bh&&M[y*bw+x];
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)if(M[y*bw+x]){n++;if(!on(x+1,y)||!on(x-1,y)||!on(x,y+1)||!on(x,y-1))edge++}
+  const thick=2*n/Math.max(1,edge),r=Math.max(0,Math.min(8,Math.round((m*.11-thick)/2)));
+  const pw=bw+2*r,ph=bh+2*r,S=new Int32Array((pw+1)*(ph+1)),F=new Uint8Array(pw*ph);
+  if(r){for(let y=0;y<ph;y++){let s=0;for(let x=0;x<pw;x++){s+=on(x-r,y-r)?1:0;S[(y+1)*(pw+1)+x+1]=S[y*(pw+1)+x+1]+s}}
+    for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const q=(ex,ey)=>{const a=Math.max(0,x-ex),c=Math.min(pw,x+ex+1),d=Math.max(0,y-ey),e=Math.min(ph,y+ey+1);return S[e*(pw+1)+c]-S[d*(pw+1)+c]-S[e*(pw+1)+a]+S[d*(pw+1)+a]},k=Math.round(r*.6);F[y*pw+x]=q(r,k)||q(k,r)?1:0}}
+  else F.set(M);
+  const M2=Math.max(pw,ph),s=20/M2,t=new Float32Array(400),tw=Math.max(1,Math.round(pw*s)),th=Math.max(1,Math.round(ph*s));let cx=0,cy=0,q=0;
+  for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const X0=Math.floor(x/s),X1=Math.min(pw,Math.max(X0+1,Math.ceil((x+1)/s))),Y0=Math.floor(y/s),Y1=Math.min(ph,Math.max(Y0+1,Math.ceil((y+1)/s)));let a=0,k=0;
+    for(let Y=Y0;Y<Y1;Y++)for(let X=X0;X<X1;X++){k++;a+=F[Y*pw+X]}const v=k?Math.min(1,a/k*1.1):0;t[y*20+x]=v;cx+=v*x;cy+=v*y;q+=v}
   const dx=Math.round(13.5-cx/q),dy=Math.round(13.5-cy/q),o=new Float32Array(784);
   for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<28&&Y<28)o[Y*28+X]=t[y*20+x]}
   return o;
 }
-function rowsAt(img,fx,fy,frac){
-  const [iw,ih]=size(img);const side=Math.min(iw,ih)*frac,cw=side*1.6,ch=side;
-  const sx=Math.max(0,Math.min(iw-cw,fx*iw-cw/2)),sy=Math.max(0,Math.min(ih-ch,fy*ih-ch/2));
-  const w=640,h=400,c=draw(img,sx,sy,Math.min(cw,iw),Math.min(ch,ih),w,h),g=gray(c),m=boxMean(g,w,h,32),ink=new Uint8Array(w*h);
-  for(let i=0;i<g.length;i++)ink[i]=g[i]<m[i]*.84-3?1:0;
+function cropAt(img,fx,fy,frac,rot){ // 누른 곳을 가운데 두고, 종이를 rot×90° 돌려서 잘라 낸다
+  const [iw,ih]=size(img),w=640,h=400,z=h/(Math.min(iw,ih)*frac),c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,w,h);
+  g.translate(w/2,h/2);g.rotate(rot*Math.PI/2);g.scale(z,z);g.drawImage(img,-fx*iw,-fy*ih);return gray(c);
+}
+function findLines(g,m,w,h){ // 공책 줄·모눈: 잘라 낸 그림을 거의 가로지르는 곧은 선 찾기
+  const D=new Uint8Array(w*h),out=[];for(let i=0;i<g.length;i++)D[i]=g[i]<m[i]*.95-1?1:0;
+  for(const v of [0,1]){const A=v?h:w,B=v?w:h,at=(a,b)=>v?D[a*w+b]:D[b*w+a],cand=[];
+    for(let k=-34;k<=34;k++){const sl=k*.006;for(let b0=0;b0<B;b0++){let n=0,t=0;for(let a=4;a<A;a+=9){const b=Math.round(b0+sl*(a-A/2));if(b<1||b>=B-1)continue;t++;if(at(a,b)||at(a,b-1)||at(a,b+1))n++;else if(t-n>A/9*.22)break}
+      if(t>A/9*.6&&n>t*.8)cand.push([n/t,b0,sl])}}
+    cand.sort((p,q)=>q[0]-p[0]);const keep=[];for(const c of cand)if(keep.length<14&&!keep.some(q=>Math.abs(q[1]-c[1])<9))keep.push(c);
+    keep.forEach(c=>out.push([v,c[1],c[2]]))}
+  return out;
+}
+function eraseLines(ink,lines,w,h){ // 선만 지우고, 선을 가로지르는 글씨 획은 남긴다
+  for(const [v,b0,sl] of lines){const A=v?h:w,B=v?w:h,ix=(a,b)=>v?a*w+b:b*w+a,run=[];
+    for(let a=0;a<A;a++){const c=Math.round(b0+sl*(a-A/2));let b=-1;for(const d of [0,1,-1,2,-2,3,-3])if(c+d>=0&&c+d<B&&ink[ix(a,c+d)]){b=c+d;break}
+      if(b<0)continue;let p=b,q=b;while(p>0&&ink[ix(a,p-1)])p--;while(q<B-1&&ink[ix(a,q+1)])q++;run.push([a,p,q])}
+    if(run.length<A*.3)continue;const t=run.map(r=>r[2]-r[1]+1).sort((x,y)=>x-y)[run.length>>1];if(t>9)continue;
+    for(const [a,p,q] of run)if(q-p+1<=t+2)for(let b=p;b<=q;b++)ink[ix(a,b)]=0}
+}
+function rowsAt(g,m,th,lines){
+  const w=640,h=400,ink=new Uint8Array(w*h),px=w/2,py=h/2,rows=[];
+  for(let i=0;i<g.length;i++)ink[i]=g[i]<m[i]*th-2?1:0;
+  if(lines.length)eraseLines(ink,lines,w,h);
   const {lab,out}=blobs(ink,w,h);
   let bs=out.filter(b=>{const bw=b.x1-b.x0+1,bh=b.y1-b.y0+1;return b.n>=25&&bh>=22&&bh<=h*.75&&bw<=bh*2.4&&bw<w*.4&&b.n<bw*bh*.85+60});
   // 떨어진 획(5의 윗줄 등)은 가까운 큰 덩어리에 붙인다
@@ -577,24 +603,32 @@ function rowsAt(img,fx,fy,frac){
     const part=(p,q)=>{let x0=q,x1=p,y0=b.y1,y1=b.y0;for(let y=b.y0;y<=b.y1;y++)for(let x=p;x<=q;x++)if(ids.has(lab[y*w+x])){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return{ids:b.ids,x0,x1,y0,y1}};
     return[part(b.x0,cut),part(cut+1,b.x1)].filter(q=>q.y1-q.y0>=20)});
   bs.sort((a,b)=>a.x0-b.x0);
-  const px=(fx*iw-sx)/cw*w,py=(fy*ih-sy)/ch*h,rows=[];
   const H=b=>b.y1-b.y0+1,mid=b=>(b.y0+b.y1)/2;
-  const next=a=>bs.filter(b=>b!==a&&b.x0>a.x0&&b.x0-a.x1<Math.max(H(a),H(b))*1.3&&b.x0-a.x1>-H(a)*.3&&Math.abs(mid(a)-mid(b))<Math.max(H(a),H(b))*.45&&H(b)/H(a)<2&&H(a)/H(b)<2).sort((p,q)=>p.x0-q.x0)[0];
-  for(const a of bs){const r=[a];while(r.length<4){const n=next(r[r.length-1]);if(!n)break;r.push(n)}
-    if(r.length===4){const X=(r[0].x0+r[3].x1)/2,Y=r.reduce((s,b)=>s+mid(b),0)/4;const d=Math.hypot(Math.max(0,Math.abs(X-px)-(r[3].x1-r[0].x0)/2),Math.max(0,Math.abs(Y-py)-H(a)/2));
-      if(d<150)rows.push({d,p:r.map(b=>b.pr||(b.pr=classify(toDigit(null,lab,w,b))))})}}
-  return rows.sort((a,b)=>a.d-b.d).slice(0,8);
+  const next=a=>bs.filter(b=>b!==a&&b.x0>a.x0&&b.x0-a.x1<Math.max(H(a),H(b))*1.7&&b.x0-a.x1>-H(a)*.3&&Math.abs(mid(a)-mid(b))<Math.max(H(a),H(b))*.5&&H(b)/H(a)<2.3&&H(a)/H(b)<2.3).sort((p,q)=>p.x0-q.x0).slice(0,2);
+  const walk=r=>{
+    if(r.length<4){for(const n of next(r[r.length-1]))walk(r.concat(n));return}
+    const X=(r[0].x0+r[3].x1)/2,Y=r.reduce((s,b)=>s+mid(b),0)/4,d=Math.hypot(Math.max(0,Math.abs(X-px)-(r[3].x1-r[0].x0)/2),Math.max(0,Math.abs(Y-py)-H(r[0])/2));
+    if(d<150)rows.push({d,b:r});
+  };
+  if(bs.length<120)bs.forEach(b=>walk([b]));
+  rows.sort((a,b)=>a.d-b.d);rows.length=Math.min(rows.length,10);
+  rows.forEach(r=>{r.p=r.b.map(b=>b.pr||(b.pr=classify(toDigit(lab,w,b))))});return rows;
 }
-function readCode(img,fx,fy,want){ // want='4821' → {ok, read}
-  let best=null;
-  for(const f of [.2,.32,.5,.13])for(const r of rowsAt(img,fx,fy,f)){
-    const top=r.p.map(q=>q.indexOf(Math.max(...q))),read=top.join('');
-    let hit=0,near=true,score=0;[...want].forEach((ch,i)=>{const v=r.p[i][+ch];if(top[i]===+ch)hit++;else if(v<.04)near=false;score+=Math.log(v+1e-4)});
-    const ok=hit===4||(hit===3&&near&&score>-3.2);const conf=r.p.reduce((s,q)=>s+Math.max(...q),0)/4;
-    if(ok)return{ok:true,read,score};
-    if(!best||conf>best.conf)best={ok:false,read:conf>.6?read:'',conf};
+function* codeRows(img,fx,fy){ // 사진이 돌아가 있거나 글씨가 연해도 읽게, 크기·방향·진하기를 바꿔 가며 본다
+  for(const f of [.2,.13,.32,.5])for(const rot of [0,1,3,2]){
+    const g=cropAt(img,fx,fy,f,rot),m=boxMean(g,640,400,32),lines=findLines(g,m,640,400);
+    for(const th of [.84,.74,.91])for(const r of rowsAt(g,m,th,lines))yield{p:r.p,f,rot,th};
   }
-  return best?{ok:false,read:best.read}:{ok:false,read:''};
+}
+function judge(p,want){
+  const top=p.map(q=>q.indexOf(Math.max(...q)));let hit=0,near=true,score=0;
+  [...want].forEach((ch,i)=>{const v=p[i][+ch];if(top[i]===+ch)hit++;else if(v<.03)near=false;score+=Math.log(v+1e-4)});
+  return{ok:(hit===4&&score>-3.2)||(hit===3&&near&&score>-3.6),read:top.join(''),conf:p.reduce((s,q)=>s+Math.max(...q),0)/4};
+}
+function readCode(img,fx,fy,want,rows){ // want='4821' → {ok, read}. 크기나 진하기를 바꿔도 두 번 넘게 맞아야 통과(우연히 맞는 것 거르기)
+  let best=null,n=0;
+  for(const r of rows||codeRows(img,fx,fy)){const j=judge(r.p,want);if(j.ok&&++n>1)return{ok:true,read:j.read};const c=j.conf-r.rot*.02;if(!best||c>best.c)best={c,read:j.conf>.6?j.read:''}}
+  return{ok:false,read:best?best.read:''};
 }
 // ---------- 사진에 남은 정보(찍은 시각·기기) ----------
 async function exif(file){
@@ -675,7 +709,7 @@ function samePage(A,B){ // 자리까지 맞아떨어지는 특징점 수
 const isSame=r=>(r.n>=26&&r.cells>=12&&r.n>=r.m*.4)||(r.n>=20&&r.cells>=11&&r.n>=r.m*.5);
 // ---------- 문제집 쪽수 겹침 ----------
 const overlap=(a,b)=>!!(a&&b&&a.b&&a.b===b.b&&a.p<=b.q&&b.p<=a.q);
-return{readCode,exif,quality,features,packF,unpackF,samePage,isSame,overlap,classify};
+return{readCode,codeRows,exif,quality,features,packF,unpackF,samePage,isSame,overlap,classify};
 })();
 
 const APP_URL='';const PARENT_ONLY=true;
@@ -863,9 +897,12 @@ async function parentInit(name){
 }
 const P=()=>store.parent;
 const kidByKey=k=>P().kids.find(x=>x.kk===k);
+const onIos=x=>x.os==='ios',iosName=n=>P().kids.some(x=>x.kn===n&&onIos(x));
+const KID_URL='https://rohjunyoung.github.io/nyang/kid/';
 async function vParent(){
   document.body.className='parent';
   const p=P();
+  if(ui.screen==='kidlink'&&!/Android/i.test(navigator.userAgent))return `<div class="card"><h2>아이 화면에서 여는 링크예요</h2><a class="btn" href="${esc(KID_URL+'#'+ui.code)}">아이 화면에서 열기</a><button class="sub" data-act="copy" data-text="${esc(ui.code)}">글 복사</button><p class="muted">홈 화면에 '냥공부 아이'가 있으면 글을 복사해 거기에 붙여 넣어요.</p></div>`;
   if(ui.screen==='kidlink')return `<div class="card"><h2>아이 탭에서 여는 링크예요</h2><p>아이 탭의 냥공부 앱으로 넘어가요. 안 넘어가면 아래 버튼을 눌러요.</p>
   <a class="btn" href="${esc(intentUrl(ui.code))}">냥공부 앱에서 열기</a>
   <button class="sub" data-act="copy" data-text="${esc(ui.code)}">코드 복사</button><p class="muted">그래도 안 되면 코드를 복사해 냥공부의 '받은 메시지 넣기'에 붙여 넣어요.</p></div>`;
@@ -909,12 +946,12 @@ async function vParentPair(){
   const p=P();
   if(ui.step==='done')return topbar('짝짓기')+`<div class="card"><h2>${esc(josa(ui.kn,'과','와'))} 짝을 지었어요</h2><p>아이 화면에도 아래 숫자가 똑같이 떠 있는지 확인하세요. 다르면 다시 짝지어요.</p><div class="verify">${esc(ui.vn)}</div></div><button data-act="go" data-s="home">확인했어요</button>`;
   const code=await pack('P',{f:p.fam,pn:p.name,pk:p.pk,t:now()},p.sk);
-  return topbar('짝짓기')+`<div class="card"><h2>1. 아이 탭으로 이 QR을 찍어요</h2><p class="muted">아이 탭에서 냥공부 앱을 열고 이름 넣기 → '부모 QR 사진 찍기'를 눌러 이 화면을 찍어요. 탭에서 부모 PIN을 물으면 넣어 주세요.</p>
+  return topbar('짝짓기')+`<div class="card"><h2>1. 아이 기기로 이 QR을 찍어요</h2><p class="muted">아이 냥공부를 열고 이름 넣기 → '부모 QR 사진 찍기'를 눌러 이 화면을 찍어요. 갤럭시에서 부모 PIN을 물으면 넣어 주세요.</p><p class="muted">아이폰은 사파리에서 <b>${KID_URL.slice(8)}</b> 를 열어 시작해요.</p>
   <div class="qr">${qrSvg(code)}</div>
-  <details><summary>떨어져 있으면 카톡으로 보내기</summary><button data-act="copy" data-text="${esc(msg('냥공부 짝짓기 코드예요.',code))}">짝짓기 글 복사</button></details></div>
-  <div class="card"><h2>2. 아이 탭에 뜬 QR을 찍어요</h2>
+  <p class="muted">휴대폰 한 대로 시험하거나 떨어져 있으면, 글을 복사해 아이 화면에 붙여 넣어요.</p><button data-act="copy" data-text="${esc(msg('냥공부 짝짓기 코드예요.',code))}">짝짓기 글 복사</button></div>
+  <div class="card"><h2>2. 아이 기기에 뜬 QR을 찍어요</h2>
   <label class="file">아이 QR 사진 찍기<input type="file" accept="image/*" ${self.NyangNative?'':'capture="environment"'} data-act="qrfile"></label>
-  <textarea id="paste" placeholder="또는 아이가 카톡으로 보낸 답 코드를 붙여 넣어요" aria-label="아이 답 코드"></textarea><button class="sub" data-act="import">넣기</button></div>
+  <button data-act="clip">복사한 글 붙여 넣기</button><textarea id="paste" placeholder="또는 아이가 보낸 답 글을 붙여 넣어요" aria-label="아이 답 코드"></textarea><button class="sub" data-act="import">넣기</button></div>
   <button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 async function vParentReq(){
@@ -929,7 +966,7 @@ async function vParentReq(){
   <p>예상 <b class="num">${l.m}분</b> · 사진에 적었다는 암호 <b>${esc(l.c)}</b></p>
   ${reqPhoto(l)}
   ${warns.map(w=>`<div class="msg warn">${w}</div>`).join('')}</div>
-  <div class="card"><h3>1차 검수</h3><div class="msg ${bad?'warn':'ok'}">${bad?`직접 볼 것이 ${bad}가지 있어요.`:'오늘 푼 것으로 보여요.'}</div>${chkList(cks.slice().sort((a,b)=>'wqg'.indexOf(a[0])-'wqg'.indexOf(b[0])))}<p class="muted">아이 탭이 자동으로 확인한 결과예요. 답이 맞는지는 채점하지 않아요.</p></div>
+  <div class="card"><h3>1차 검수</h3><div class="msg ${bad?'warn':'ok'}">${bad?`직접 볼 것이 ${bad}가지 있어요.`:'오늘 푼 것으로 보여요.'}</div>${chkList(cks.slice().sort((a,b)=>'wqg'.indexOf(a[0])-'wqg'.indexOf(b[0])))}<p class="muted">아이 기기가 자동으로 확인한 결과예요. 답이 맞는지는 채점하지 않아요.</p></div>
   <div class="card"><h3>줄 시간</h3><div class="stepper"><button class="sub" data-act="gadj" data-d="-5" aria-label="5분 빼기">−</button><div class="v num">${ui.g}분</div><button class="sub" data-act="gadj" data-d="5" aria-label="5분 더하기">+</button></div>
   <button data-act="approve">${ready(l.kk)?'승인하기':'승인하고 코드 만들기'}</button></div>
   <div class="card"><h3>반려</h3><div class="chips">${['사진이 흐려요','암호가 안 보여요','공부 양이 달라요','다시 해 오기'].map(r=>`<button class="chip${ui.r===r?' on':''}" data-act="reason" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
@@ -954,11 +991,17 @@ function vParentGrant(){
 }
 function vParentSpend(){
   const x=ui.sp;
-  return topbar('시간 쓰기 알림')+`<div class="card"><h2>${esc(josa(x.kn,'이가','가'))} ${x.m}분 쓰려고 해요</h2><p class="muted">${fmtTime(x.t)} · 아이 지갑에서 이미 빼고 탭에서 게임을 열었어요. 알림만 온 거예요.</p></div>${lockHelp(x.m)}<button data-act="go" data-s="home">처음으로</button>`;
+  return topbar('시간 쓰기 알림')+`<div class="card"><h2>${esc(josa(x.kn,'이가','가'))} ${x.m}분 쓰려고 해요</h2><p class="muted">${fmtTime(x.t)} · ${iosName(x.kn)?'아이 지갑에서 이미 뺐어요. 아이폰 게임은 직접 열어 주세요.':'아이 지갑에서 이미 빼고 탭에서 게임을 열었어요. 알림만 온 거예요.'}</p></div>${lockHelp(x.m,iosName(x.kn))}<button data-act="go" data-s="home">처음으로</button>`;
 }
-function lockHelp(m){
+const iosLock=n=>`<div class="card"><h2>아이폰 게임은 직접 열어 주세요</h2><p>아이폰 시험판은 게임을 잠그거나 열지 못해요. 스크린 타임으로 잠가 두고 ${n} 열어 줘요.</p><ol class="steps"><li>아이 아이폰 설정 → 스크린 타임 → 앱 시간 제한에서 게임을 하루 1분으로 걸고 암호를 정해요.</li><li>아이가 시간을 쓰면 이 화면의 '오늘 쓴 게임 시간'에 떠요.</li><li>그만큼 스크린 타임에서 시간을 더 허용해요.</li></ol></div>`;
+function lockHelp(m,only){
+  if(only)return iosLock(m+'분');
+  const ks=P().kids,io=ks.some(onIos)?iosLock('아이가 쓴 만큼'):'';
+  return m||!ks.length||ks.some(x=>!onIos(x))?io+tabLock(m):io;
+}
+function tabLock(m){
   const n=m?`${m}분`:'아이가 쓴 만큼';
-  return `<div class="card"><h2>게임은 아이 탭이 알아서 열고 잠가요</h2><p>아이가 냥공부 앱에서 지갑 시간을 쓰면 ${n} 동안 고른 게임·유튜브가 열리고, 다 쓰면 다시 잠겨요. 엄마가 따로 할 일은 없어요.</p>
+  return `<div class="card"><h2>갤럭시 게임은 아이 탭이 알아서 열고 잠가요</h2><p>아이가 냥공부 앱에서 지갑 시간을 쓰면 ${n} 동안 고른 게임·유튜브가 열리고, 다 쓰면 다시 잠겨요. 엄마가 따로 할 일은 없어요.</p>
   <ol class="steps"><li>아이가 일찍 그만두면 남은 분은 지갑으로 돌아가요.</li><li>시간을 더 주거나 빼려면 '시간 직접 주기·빼기'로 코드를 보내요.</li><li>급할 때는 아이 탭에서 '부모 설정' → PIN으로 바로 열거나 잠글 수 있어요.</li></ol></div>`;
 }
 
@@ -1047,7 +1090,7 @@ async function handleCode(raw){
     if(type==='K'){
       const r=await unpack(code,(t,o)=>[o.kk]);
       if(r.obj.pk!==p.pk)throw new Error('다른 부모 휴대폰의 QR에 답한 코드예요. 이 화면의 QR을 아이가 찍었는지 확인해 주세요.');
-      if(!kidByKey(r.obj.kk))p.kids.push({kn:r.obj.kn,kk:r.obj.kk,kf:r.obj.kf||p.fam});save();
+      if(!kidByKey(r.obj.kk))p.kids.push({kn:r.obj.kn,kk:r.obj.kk,kf:r.obj.kf||p.fam,...(r.obj.os==='ios'?{os:'ios'}:{})});save();
       go('pair',{step:'done',kn:r.obj.kn,vn:await verifyNumber(p.pk,r.obj.kk)});return;
     }
     if(type==='R'||type==='S'){
@@ -1400,13 +1443,14 @@ function boxCard(){
     return h;
   }
   if(on.length)h+=`<p class="muted">📮 ${esc(names(on.map(p=>p.name)))} 요청함과 이어졌어요. 새 요청은 여기에 바로 떠요.</p>`;
-  if(off.length&&!boxErr)h+=`<p class="muted">📮 ${esc(names(off.map(p=>p.name)))}: 아이 탭에서 새 냥공부 앱을 한 번 열면 요청함이 이어져요.</p>`;
+  if(off.length&&!boxErr)h+=`<p class="muted">📮 ${esc(names(off.map(p=>p.name)))}: 아이 기기에서 냥공부를 한 번 열면 요청함이 이어져요.</p>`;
   const sp=(P().spends||[]).filter(x=>dayOf(x.t)===today());
-  if(sp.length)h+=`<div class="card"><h3>오늘 쓴 게임 시간</h3><ul class="list">${sp.slice(-5).reverse().map(x=>`<li><span class="t">${esc(x.kn)}<br><span class="muted">${fmtTime(x.t)}</span></span><span class="num minus">-${x.m}분</span></li>`).join('')}</ul></div>`;
+  if(sp.length)h+=`<div class="card"><h3>오늘 쓴 게임 시간</h3><ul class="list">${sp.slice(-5).reverse().map(x=>`<li><span class="t">${esc(x.kn)}<br><span class="muted">${fmtTime(x.t)}${iosName(x.kn)?' · 직접 열어 주세요':''}</span></span><span class="num minus">-${x.m}분</span></li>`).join('')}</ul></div>`;
   return h;
 }
 function pushCard(){
   if(!FB||isKid()||!peers().length)return '';
+  if(P().kids.every(onIos))return '<p class="muted">🔔 아이폰 아이가 보낸 요청은 아직 알림이 안 와요. 이 화면을 열면 보여요.</p>';
   const can='Notification' in self&&'serviceWorker' in navigator&&'PushManager' in self;
   if(can&&(!IOS||installed())){
     if(Notification.permission==='granted')return '';
@@ -1480,9 +1524,10 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT')return;const a=b.dataset.act;
   try{
     if(a==='go')return go(b.dataset.s);
+    if(a==='clip'){let t='';try{t=await navigator.clipboard.readText()}catch(x){return toast('아래 칸을 꾹 눌러 직접 붙여 넣어 주세요.')}await handleCode(t);return}
     if(a==='wshare'){try{await navigator.share({text:b.dataset.text})}catch(x){}return}
     if(a==='role'){if(PARENT_ONLY)return;store.role=b.dataset.r||null;save();return go('home')}
-    if(a==='copy'){try{await navigator.clipboard.writeText(b.dataset.text);toast('복사했어요. 카톡에 붙여 넣으세요.')}catch(x){const t=document.createElement('textarea');t.value=b.dataset.text;b.after(t);t.select();toast('복사가 막혔어요. 아래 글을 직접 길게 눌러 복사하세요.')}return}
+    if(a==='copy'){try{await navigator.clipboard.writeText(b.dataset.text);toast('복사했어요. 이제 붙여 넣으세요.')}catch(x){const t=document.createElement('textarea');t.value=b.dataset.text;b.after(t);t.select();toast('복사가 막혔어요. 아래 글을 직접 길게 눌러 복사하세요.')}return}
     if(a==='import'){const v=$('#paste').value;await handleCode(v);return}
     if(a==='pinit'){await parentInit(($('#pname').value||'엄마').trim().slice(0,12));return go('home')}
     if(a==='kinit'){const n=($('#kname').value||'').trim().slice(0,12);if(!n)return toast('이름을 써 줘!');await kidInit(n);return go('kpair')}
@@ -1515,6 +1560,7 @@ document.addEventListener('click',async e=>{
     }
     if(a==='subj'){ui.si=+b.dataset.i;ui.amt=$('#amt').value;const k=K(),s=k.rules.rates[ui.si].s,x=(k.books||[]).filter(y=>y.s===s).at(-1);ui.bk=x?x.b:'';ui.pg=x?String(x.q+1):'';return render()}
     if(a==='tapcode'){const r=b.querySelector('img').getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(!ui.chk||x<0||y<0||x>1||y>1)return;
+      toast('암호 읽는 중…');const ck=ui.chk;await new Promise(r=>setTimeout(r,40));if(ui.chk!==ck)return;
       ui.cd={x,y,...NyangCheck.readCode(ui.chk.c,x,y,await dailyCode(K().fam))};return render()}
     if(a==='sendreq'){
       if(b.disabled)return;b.disabled=true;const label=b.textContent;b.textContent='보내는 중…';
@@ -1538,7 +1584,7 @@ document.addEventListener('click',async e=>{
       return go('out',{title:'열어 달라고 보내기',note:`지갑에서 ${m}분을 뺐어요. 엄마·아빠가 열어 주면 놀아요!`,text:`🎮 ${k.name} 지갑에서 ${m}분 쓸게요. 게임 ${m}분 열어 주세요!`,code,noqr:false});
     }
     if(a==='backup'){const t='NSBAK.'+b64u(enc.encode(JSON.stringify(store)));try{await navigator.clipboard.writeText(t);toast('백업 코드를 복사했어요')}catch(x){$('#restore').value=t;toast('아래 칸의 코드를 직접 복사하세요')}return}
-    if(a==='restore'){const v=$('#restore').value.trim();const m=v.match(/NSBAK\.([A-Za-z0-9_-]+)/);if(!m)return toast('백업 코드가 아니에요');store=JSON.parse(dec.decode(ub64(m[1])));save();return go('home')}
+    if(a==='restore'){const v=$('#restore').value.trim();const m=v.match(/NSBAK\.([A-Za-z0-9_-]+)/);if(!m)return toast('백업 코드가 아니에요');const s=JSON.parse(dec.decode(ub64(m[1])));if(!s.parent)return toast('아이 화면의 코드예요. 엄마 화면 코드를 넣어 주세요');store={...s,role:'parent'};save();return go('home')}
     if(a==='wipe'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}if(store.role==='kid')ckSave([]);store[store.role]=null;save();return go('home')}
   }catch(x){err(x)}
 });
