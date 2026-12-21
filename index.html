@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="냥공부 엄마">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#F2F3F5">
 <title>냥공부 엄마</title>
 <meta name="claude:search" content="공부 인증으로 게임 시간을 버는 가족 앱의 부모 화면. 아이 갤럭시 앱과 QR로 짝짓고, 카톡으로 온 공부 인증 요청을 붙여 넣어 확인한 뒤 서명된 승인 코드를 돌려보낸다. 아이폰 사파리에 맞춘 회색과 파랑의 휴대폰 화면이다.">
@@ -85,6 +87,9 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .foot{font-size:13px;color:var(--muted);text-align:center;margin-top:24px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:14px;font-size:15px;z-index:9;max-width:90vw}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+.tap{position:relative;cursor:crosshair}.tap .dot{position:absolute;width:64px;height:40px;margin:-20px 0 0 -32px;border:4px solid var(--acc);border-radius:14px;pointer-events:none}
+.chk{list-style:none;padding:0;margin:8px 0}.chk li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--soft)}.chk li:last-child{border-bottom:0}
+.chk .i{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:700;text-align:center;line-height:26px;font-size:15px}.chk .g{background:var(--ok)}.chk .w{background:#B77400}.chk .q{background:#777}
 a.btn{text-decoration:none;box-sizing:border-box}
 </style>
 </head>
@@ -497,6 +502,182 @@ return {getPublicKeyAsync,signAsync,verifyAsync,utils};
 // 종류: P 짝짓기(부모→아이, 부모 자기 서명) / K 짝짓기 답(아이→부모, 아이 자기 서명)
 //      R 인증 요청(아이→부모) / A 승인·반려(부모→아이) / G 직접 지급·차감(부모→아이)
 //      U 규칙 변경(부모→아이) / S 시간 쓰기 알림(아이→부모)
+// ============ 1차 검수: 사진이 정말 오늘 푼 것인지 기기 안에서 먼저 확인 ============
+// 인터넷·AI API 없이 돈다. 결과는 참고 표시이고 최종 판단은 부모가 한다.
+const NyangCheck=(()=>{
+const W={"b1":[0.00099907,"AQAAADz4AP8CBAB/"],"b2":[0.00295343,"Gf/LGoH9Zw7VKPj2/xcH0wk0FdLd5Dji"],"b3":[0.00240465,"A+QRzTe8gRe9xPN1BOMpnQ3b5SHsOtA+8wf8DffSFBs="],"bd":[0.00177949,"1H/g5wAJyb8nGA=="],"c1":[0.01019009,"QMgG6fIyGdVopK0w6uNeCzzxFw/y0StQQc48SpwUTrPlaicmx9CXNVcLBSEH8QgjJfqPPDpBRNQo2EAVRBTq+Y3h+WWB2Lu7+ldUBUYYHNflT+iyuE/7afo8viPkCE+ithkAuKgc1FmuMsHM"],"c2":[0.01008767,"29spB/nq3v0O9hgCBQWrBhG78Qv25A4O9ewSEgL08OkDCeL41+QA6fvt+foK+gz+4xwVA/nREwHr8vj2Fe8d7jbqGxQN//UTDOIHCgz63Av+DvoB+hTvFe4E8gME/wQIDfbpGAXd5jDoBiD1IOqhH8n5gfzzHxcBCtsSBv3q6gIGE/UX5gkDF+0K+A//Bx0D9+P9EAQEx/8NCw0C//8DBvz+8QcN8eUOEf4M8/T/9/gj7O4J6BIAHAUBDAL0/xYOMSj/6w7p1ywM9BPNARPUBu3Wryv3+zEeAvP67gvnKhr58tEJ6gYWDxQG7ugNCwLxEhAJC//68gclHPb7Ev0HGPkB+PsOEwz13yMJ0PL88vQJxg/P4f/k2QHWEOsg3OAU4toO3xwY8gwtF9TJ7vTgKx6p/Pji7+Dv+BkN+Af86uL5EvsDAxAJ/hQA+gP/9wMS3PAl9e/0AAz5FwIGCgi4DCHZACsSJwH6/wb+Efbp+gsC+wrrBggSIe34Fv8M+woJ/N3wCB33IyPUDQL8+g7e/sbv+wMS9Q8DFf/+5AT1Fu3kAO333wsD/wcJCvkGAQoaFewW5Ar/9xsJ/e//CPcPCgrmFuPx3Q0j6hAPBvsHDfEE/+sHCO7+/tXw5NMJ/gD3A/7w4wPx2Q325gPiDALw4grs+P/55QwF1gkNFAD3EQ/z/AEkEfr9BQf18Qn/IOUC+Pn9+hQADhwY6vX9BRYDGfn4/PcEARwY5gjm/AwR0tQdFAHn5vn43CnaCfbn5O4T5Ofx6Sv9svv1E9r5COsSBiWxFfv8A+YR3BIIG+sz7Nby6REVINb/AO3m/PL87QYc4u4Rs/wAwOwbG8oN+dPZNfLv+C/7IP4ZBv/5Cg7mBxTwEQoD/+Ia9/fwBf0b4fINGB8O8QT3ESXq6fYL9B4BDsgNB/j6IQT37wkSBfcHBu3z9wbjBgIj8PIJLv0W4ukK+/IFBBD1BgsU/vz5EOL//wnfBgUQ6voI5A0ABfUMDOv18AIE9BwMHAj0E/4U+v/y+/4PARgCGCzz/A4kIPL27CvyGt79Ew775xQQ//v/AtL77hMAByoICQbc/QwMD/cCA+oa/RP2HCYA6v719BoBGBnmCOAKIRsT7CHfDQzyuQAfL/ru/soR7yLTBevW6v4Q9BYLHs4Q8/3Z/dwBCxffBMf66Tn4MQQEFNEA7QL+7xj9F/f0FCAO8hf9Cvz++/X/7P0hNQzTEgkQFucND+jfCAXz3TH1E/oG/N3sBg8D7vQU9hHs4/0JD/cQ+frxFQHqHvse5xPzBgnYAgT3BwTpB84OwQHm2yQNE871FQwQCg/9ENgAAxv2APgC9/X9GQAPDNwIBAkg4wkHAfMABhYiEw8A8Qj/Du4NE+f9BAEU/f8D9PEUCAn1CBEC9Q0L+BkWCtn+4yMM/hn3DgHw/PDhCMX38vf/2fcS2vn94QvmBQ4A5wXeDw7tBgAE/QQN9CgBF+oj6/YZAfMH//Xz+hrtIgEF6v756/8R/eD9EKH9B+7y0hsd8PsNwS7iDf0Y+8j83AIWCSwAzBjiFt/8+e3qCfLcBg7n9dYA/er2DxEX2toiAyQJDgb98gn++/kHBfjiyhUrEDEe+h0VIKUN8P7MRC3w8BLfG/z6EgH3EPkD9/r77/sLEhAeBAcFAgUIAh8OCBQNBQ4ADBvICekAHCLj/9b98Cob5f0O+wj2+wEP6/z5FAMd/QPtC/4UACb///T1E/z7A/4g7BkRBwwQG+4IAfcK8fYE8wgT6B7rAQMOANX/8w8GDgQH+w0EAvgNGvsFCij0B/IO9AvY8fHdHiAPwLD0HBT47v/96u8W9t4OIvIH4gX2+ezyAP0FBPsCG/v8/wET9/QP5AIC7gsAGQgDCfnrBfwVAi0h+OaoB+Az5CYV0PT6DgnszRHxBdruB+j33yoMCCEGvNzXEQwUDOcGDgnU59kD5MEd5QgEGP8RBPok9vv7DPDzBxcH1ujzIvzh2Rn28EMoyMwGR8X0/ujqJUvy4Rn8CBMU+hkRFe3wFu8C5gwQG+L8/Ov8Gf8HAg77F+U07u0k+QTn+QXyBvgH9wT/ERYK9fIG8QgI+P72HOEE5vT6+PQC4/v2+fgGFPb1/gvlFOzmCu8B9OUOHPYS/ef/B/jw9vcbEO75/vUABwcE2woBBQoCDODi5AYcDQLuEyYUCe0OGRAC1P74E/QG+bQDC+XxBfjr/w7pExj4EvIE7wgI+h3aE/HX0f/+HQflGRQ2D/YBGO8G4xPzCgMQIezi+fog8gz19SS4B/b4uxseIDQPCOMP++QQDNzsFR0D3h8DLRrw4AT9GrXxCw3nI/b7EfjEKAH3ChH92wgHDOQM/xH+AQfk6eYJ+v4SDO38zxkfIAAH9QAOQNUGFPTDH+oPCQ7jBwv3BP705Q0a7OEEBBAOEAIHDgP+BPohB+/5GQoU8OURCt/x+/0Z7O0F2D7g1/Qm5ywCDhD77AgIC64q/+4F+PAF7fQW79j2D+4IFefoA/kJCP4aBewEEe0E/wQD+PUMBfLzEvrr8CUBCNAKBvjq8wbzIP39APkG9PkHC9wB7PwGDPHb9gEWDgT1zxcE//H3Hgf9CB0B5unq7eP97hnj9Bzx/vrwDAf88AEDBecR8Qkk59gLBBkHCAwJ/gvu+PgZ/g4D+Ovk/9bfLzr427zdDwUL5ezoDfj2ErvI5CAZDjPx4Zfr1MkK9NvzEP8NER3qEvf83f3o8gj88x4Z/f4QAfrj+QTu7hP+9hbu7ysI4zsW5wokDd/65NT0HPTuAi0FFBgI4vIC/fPt9uT2BhME6/MO8PwWFPoOERXqDpsrBObm78/mBRr3DPwZxBzt5B0H8vYEF+oL+AgG++cIHBkC9PQC/D8o9v8BABv54/Hx/AX09NYX/Q30CP4HCRgGAxX6CRP89/sK/Bsc9AgKCA8L7ukLCBES4AMF7vgBHKoe68b8DPPtGe3W6O4A3OUN/vQe/Qnr2wAe4u76DAAI7wb9COXqH+LtGQkB6+j2Ctw1DP8F8doM7yEf9QsNCPjs5wYN+hMIAQvl8dP02kEj9PH5Dv/vAt7nJ/L7As/q2gADK7sO7iDx3wcL4AMG9eIm3QMXBvOuFhYZ2AwEBQ0RBvMF+QziCAELHBPSBgkS7ynh7A4YxZ8cCfQp/vvzFgQB8wz5+P8P7Pz8BvvpFA4LCwT8BQ4C8QIh4x7+9wfe/qYJCQAQ/6L0IQrs/tgF7x/5Ev/w6Rb5/tsG+/7tEwMFDgri4Q71C/0O1AQO7gz0AgL6/fv8GCAP7wET8u4AD9/1Ft31Fuja9PL47xblKA8R5wkF5QrlCgoR9wcAAv8IAeMl++TwFe4G7ADkA8/6B+vjGgD27d/8BfkG9QjuEQIG9QPt7+/hBA306gkO4AITDNgcCxAPG/zn9BMbCQcE/AHy4ewTBf8g+TTb++8X090F9QPtAMDvA+TyJvrb7vIN"],"c3":[0.00677625,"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"],"d":[0.00275696,"B+3+F+EW6QoNEPXn7hYS1AAp9PTz7Psy/dPBD+UEL8vg6xQo8CjeAsPm/vAEFP0mASjO2eAY/v7oBEsNEN7/BPnw8w33EvoeDyrP4gEu/QIGBPPzA/0M8AoB/+EZKgbc/uvzCt76+gj98NwFLxcWKO7PDxn+2vX/1Brw3Qkj1B36H+7VBwPq7dwILhgQBOQW5vIe8P77+Ons+R7bHN8kKfT9B+r9DwbfCiAExPrASexgvOYU+/YSCff30fAQCvDqEAIL9DYR7tUDCfv3/Rj+5AD64Rjn8AwlHOwJ+dzk+PvwAjb9FAnsCPLc+fsq//vr9/wBHhIHGvTV+OD1EwzvCO8BCQYTCs3gMvk5L+T1DfP29PoIFgf3FebsEer++CsIB+3s1wkh5fYAMfkj6M8ZBPAKBBnu7QUkAAIS+Bwm4LML9w4D5OveKPsEAufx++YP3CH8Egkd6RQK/cwXABgb/AIXB+/GGPsDAyDh3jY2Debq7cP94wtCEjHxAPsR7fn56fr+KgQCBB0XCbv97fEGKg0W1OTpDhLpAiD/6xMU7dn5Dfz/APf4B/7n5/QEVv1BKePq9v2J6yYTJ9cPKB7Y4Bnx7uUP9ukeDOcKFBMW6AHY5AIW8B3v+gLkCfgb5gMZDScr8ubn+93yH8oMDgwZ7Rz09ej33Rry7PcPIwkG1RYRH+8EUAzM7dwGFCfdCfgACRLrDw4QGQEM0A3E8+gXBfD78d4ZJyQWBQHc/wExyvnWFiEmvNsi8N7zBDMA8PslBQ7r4foy9AE77h655NASAP/xAf/m/f0Y6hLW7hwA+SYKuhTvHO27HOspAzfx9RAvKwLRDgjaBwsZDf3c+w74+gjfAv/yEf0IDf3z7/DwBBHhRATtKjT3zg7y/g8F8P8eCBPe6u4Q5xEJAOj/AgbwIhLc+f3eMQIK4A/y6BYI8PzvBPEn/QTiAubIDzwQ2Qnz3u/O/DoWI/L88RX5HRDU1fn1/xL09iET8AnS6v4R9UzJ6OUXFO/a6LHJwBMHKP3mL7zzBfkU+RAA9wwR+/wRGevyDfTv6/UH5ucJIRMUBc4GEw0I2gEO7esN3CH9GQz5MAf46Afi+/XeEgb4DyEIKQ8D5/ojsNkTBvAQAA3czgMR9QUGGSED9Ovo+QQd6vkQ5gf7BfUBFff9C/sK5hL85AcPMyniwxT/6gYy8ynT8wbtC+7j2QgRHA7QAwDzzgP1A+kaA/3vC/sCEgsXE/DmABLcQAwD1so7wEf1HsTbP3/m2KcVIf8R8R8K+NrhAA8P+vgU7RDt7yEW4uEK8wUgDuT5+xzR3h4b+erRK/7R3AwpAgsiDfj4wRYCAcESEPHnAyfv2gISCvbz1CQH+/U///z95wnx4/oi4xvjAzMlxtUPACII+u/jBfnxDu/9JB3a+gUZ1fbtAPgR+REG8hQZGwLJ8w8CAwnp7PrpFS7m/PXx8vu/DwMN7QAIDBQS9gRE4AAbFer8IQPq/ADVBwvtGAjiJRgH/v8B/fA5HufjCMJz+QbNBxz46Af5AtcaFPP4DPML7QYj/c4aDAfyCQr2ARrZBfLd9gsJH/j1Dfbu6ev9Cvf0IQgmGrfsBewQCQMQ8vYVCg8KDjrYvvHtGxz9/fEI//0QLZlR6u4k1Owc9vT25BQJCQEa8AoL0zbn0jIW0SkDww0LAu4aK/Pry+352wAl5wMMDcDM+SYeT8sd3c0jBhvaDQPqDfv29NEF/gL+ItUBLOv+/wMeAAwm8eTb8yP41A8Q+vjfAf8ExCoYDfLoAga/7wVLBArm7+Xi1RcFDAAfAdr58gsfAfAW/wC36dcBABD7+/wG/gYG6iUF9gPpIuf9+QIUAQrQFOXsPNhEH9HPFCj8GNAKB/4eCuwD3gcQBfgV+usUIev/GBgU/QbL9fAKAxIy8/bjAg0RNN0XGE0N3wUFAyX5xe79/xHqGM4D4C7/zfHUFAIg9e0W8S8rAwTv9S3vyewc+g3t8O8FGgIBLvTxBRv53OgWDcX12CD/8RoM/wUfBvj28fX5AwfyKPkY3vYABtcH+yn/7vIL7CLsC+0RCBoR7f3LD9wT+QHcJfX84hnpFv7v2eMRKhDeDAMF0N0rE/4W9ffQ8vH7ECDW7iUtBhcPGur1AAzvDxPWCwTmOPwa19foEQzz6vkJ2hoa7QwXvRE/CeYK1t7wBObNDjo0uxjpEQPxGint4AMEAgD7FgIdAPEK6PPZ8AL7DhkIBhjU/w3G01Ij+MzP6ucn8yPf7woPCRz6BQvcDP0AAAfxA/kS6uEX/fEi2yLxBA3/yuX6CfbN9xMN1/XfX+X4/fAB3v8QCO4SEkTN3v4R4gHtCR/zC/73GPIH9vkABfL2/Cr77gv25/oPCvATAPYF7ufG+xX5FRgUCuYdLynP+iTUHcn1GOcDDQ7R7Qz59S0BAPsxAb391wMUD/f4/v3q6hD5FAfy9Rrn3wj+CxMh9QPhzt365h809/ntxyUO/evk7xklB/fW9eofCwLcTM8TCOX+9u4F7QP3BwHu8PUDCtbH0wonBCP48OXq5wm1+hkJGCUB8Pf54/8dFesW+UIAEu8J9dQE+e/T4x4DEu/t6S3hCf4SFQzPBvEKneE3H/n4Fg4PxPoCC/D92Qv8AB4Y1OchHR/v8+wf9xf6EAAW7QDx/v4YCxcOItHo3AnMAAcV4Q/NAAkC7evn/xYE7An2IhP0Dfr3Bg/jH+sgLw3o7gQIDgjQFQT+Awz0EPrq+wXsIukP5fUBONUcBw3CFssMFQfw3wrpCwAK7xnyGvHrHh3p3gEs++jeFufmE+/VFtoVDgkW7BfsD9kYBAAT6gsRFNnh4UD0BfPeFv3tBxj8GAD7AfvxFgv7AwPsF//7ABjwJ+wOJgXkE+kR5Brrzv7z+Awi4R32Ee4P+wQN+PUVGBYjBwQFtR8B+Ca29ur7J/cC8eEE50UKG+0L+yTc68rz/xDxChXmFOTrFBcE//MHDQP17//9whwmLfIDqx0IBAXzKQXr4+gGF/36FwT/DuTw8hoE+Qb3BgT69QPs3Dvx6OJHCBXCABQ42xHZJ+kI/wn/8gYREw7z3AgB+RsCLAUG1dnbDg0AGeYNB/HzB/nrDhXz9+oNAwbm7/4LIhnl2+Ym7/YW89wLA/Io6eY09/Lw2hYqA/kl9wAD9hQG6vHy5QYaBecEAfUp4PcGGbkGqxItDP4Z6PsO/f0Q8t/65RfvAQwA8yIl6NnyszAcIuQcx0oZyCHXNNAc7ecrCR/27voT7vb2HOcL+O0t/ewGCgowDuPm++omF+8MCuneEO4L+hQHGeYaG+wF4/gDFPbKAtkQAhbuGQAN8RXn+w3u+wYs9hIwCvADD9no/sohFPUNzg4J4Dm3DfwJC9oY/PjfEAkLENE05/sZvx8T4A3++ewe6/TtDAUJHPAi7tq0LB8mHOfiB/3g6uIXC/EW7AYG5wzkMkEmx/z9EALy5Brj+hfXSjTK7rTzFCn/E/APztkmHPL7FuAPKOj008UdR+khFPKmFOsrE/nt/BURGfG1INAsHu74+dcb2btIEhQPFt+LAS/58AEV6RwP4DPrHh3FEwECCRbh/gj8BvTk8vz0CujiB/0CA/z7DRft/ing4xzZ60/yMAHr6TTPJgXiJMrc7+Mk/BjbESXnG+3iIusoAOX8+d35Ee4T/grnC/QGC+sB+xz0+P03/d/mHfYH/PDkCe4h6uAT3+sy6ij33O0AA+b8/yD8wgbx9R/w6Sf4GvsIlRb+E9kg6QYYCgMKCAMB+A/hJfHeIuYJAecJACcQMxHLDPDcEckA/fQQ9ArpFAMBz/4p8SPu4vzlGeQg9PbP4SPjMOaZ+REN5zAXzxEf"]};
+// ---------- 손글씨 숫자 읽기(작은 신경망, MNIST로 학습) ----------
+let net;
+function loadNet(){
+  if(net)return net;net={};
+  for(const k in W){const [m,b]=W[k];const s=atob(b);const a=new Float32Array(s.length);for(let i=0;i<s.length;i++){let v=s.charCodeAt(i);if(v>127)v-=256;a[i]=v*m}net[k]=a}
+  return net;
+}
+function convPool(x,n,ci,w,b,co){ // 3×3 합성곱(SAME) → ReLU → 2×2 최대값
+  const y=new Float32Array(n*n*co);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)for(let o=0;o<co;o++){
+    let s=b[o];
+    for(let i=0;i<3;i++){const rr=r+i-1;if(rr<0||rr>=n)continue;for(let j=0;j<3;j++){const cc=c+j-1;if(cc<0||cc>=n)continue;
+      for(let q=0;q<ci;q++)s+=x[(rr*n+cc)*ci+q]*w[((i*3+j)*ci+q)*co+o]}}
+    y[(r*n+c)*co+o]=s>0?s:0;
+  }
+  const h=n>>1,z=new Float32Array(h*h*co);
+  for(let r=0;r<h;r++)for(let c=0;c<h;c++)for(let o=0;o<co;o++){const f=(a,d)=>y[((2*r+a)*n+2*c+d)*co+o];z[(r*h+c)*co+o]=Math.max(f(0,0),f(0,1),f(1,0),f(1,1))}
+  return z;
+}
+function classify(img){ // Float32Array 28×28, 글씨=1 → 숫자 10개의 확률
+  const p=loadNet();let x=convPool(img,28,1,p.c1,p.b1,12);x=convPool(x,14,12,p.c2,p.b2,24);x=convPool(x,7,24,p.c3,p.b3,32);
+  const o=Array.from(p.bd);for(let i=0;i<x.length;i++)for(let j=0;j<10;j++)o[j]+=x[i]*p.d[i*10+j];
+  const mx=Math.max(...o),e=o.map(v=>Math.exp(v-mx)),t=e.reduce((a,b)=>a+b,0);return e.map(v=>v/t);
+}
+// ---------- 그림 도구 ----------
+function draw(src,sx,sy,sw,sh,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(src,sx,sy,sw,sh,0,0,w,h);return c}
+function gray(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,o=new Float32Array(c.width*c.height);for(let i=0;i<o.length;i++)o[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;return o}
+function boxMean(g,w,h,r){ // 적분 영상으로 둘레 평균
+  const S=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=g[y*w+x];S[(y+1)*(w+1)+x+1]=S[y*(w+1)+x+1]+s}}
+  const o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=Math.max(0,x-r),b=Math.min(w,x+r+1),c=Math.max(0,y-r),d=Math.min(h,y+r+1);o[y*w+x]=(S[d*(w+1)+b]-S[c*(w+1)+b]-S[d*(w+1)+a]+S[c*(w+1)+a])/((b-a)*(d-c))}
+  return o;
+}
+const size=i=>[i.naturalWidth||i.width,i.naturalHeight||i.height];
+// ---------- 암호 읽기: 아이가 누른 곳 둘레에서 숫자 4개가 나란한 줄을 찾는다 ----------
+function blobs(ink,w,h){ // 이어진 획 덩어리
+  const lab=new Int32Array(w*h),out=[],st=[];
+  for(let i=0;i<w*h;i++){if(!ink[i]||lab[i])continue;const id=out.length+1;let x0=w,x1=0,y0=h,y1=0,n=0;st.push(i);lab[i]=id;
+    while(st.length){const q=st.pop(),x=q%w,y=(q-x)/w;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const X=x+a,Y=y+b;if(X<0||Y<0||X>=w||Y>=h)continue;const k=Y*w+X;if(ink[k]&&!lab[k]){lab[k]=id;st.push(k)}}}
+    out.push({ids:[id],x0,x1,y0,y1,n})}
+  return{lab,out};
+}
+function toDigit(dark,lab,w,b){ // 글씨 상자를 28×28로(긴 변 20, 무게중심 가운데: 학습 자료와 같은 방식)
+  const bw=b.x1-b.x0+1,bh=b.y1-b.y0+1,m=Math.max(bw,bh),s=20/m,t=new Float32Array(400),tw=Math.max(1,Math.round(bw*s)),th=Math.max(1,Math.round(bh*s));
+  const ids=new Set(b.ids);let mx=0;
+  for(let y=0;y<th;y++)for(let x=0;x<tw;x++){let a=0,n=0;const X0=b.x0+Math.floor(x/s),X1=Math.min(b.x1,b.x0+Math.max(Math.floor(x/s),Math.ceil((x+1)/s)-1)),Y0=b.y0+Math.floor(y/s),Y1=Math.min(b.y1,b.y0+Math.max(Math.floor(y/s),Math.ceil((y+1)/s)-1));
+    for(let Y=Y0;Y<=Y1;Y++)for(let X=X0;X<=X1;X++){n++;if(ids.has(lab[Y*w+X]))a+=1}
+    if(n){t[y*20+x]=a/n;if(a/n>mx)mx=a/n}}
+  let cx=0,cy=0,q=0;for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const v=t[y*20+x]=mx?Math.min(1,t[y*20+x]/mx*1.1):0;cx+=v*x;cy+=v*y;q+=v}
+  const dx=Math.round(13.5-cx/q),dy=Math.round(13.5-cy/q),o=new Float32Array(784);
+  for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<28&&Y<28)o[Y*28+X]=t[y*20+x]}
+  return o;
+}
+function rowsAt(img,fx,fy,frac){
+  const [iw,ih]=size(img);const side=Math.min(iw,ih)*frac,cw=side*1.6,ch=side;
+  const sx=Math.max(0,Math.min(iw-cw,fx*iw-cw/2)),sy=Math.max(0,Math.min(ih-ch,fy*ih-ch/2));
+  const w=640,h=400,c=draw(img,sx,sy,Math.min(cw,iw),Math.min(ch,ih),w,h),g=gray(c),m=boxMean(g,w,h,32),ink=new Uint8Array(w*h);
+  for(let i=0;i<g.length;i++)ink[i]=g[i]<m[i]*.84-3?1:0;
+  const {lab,out}=blobs(ink,w,h);
+  let bs=out.filter(b=>{const bw=b.x1-b.x0+1,bh=b.y1-b.y0+1;return b.n>=25&&bh>=22&&bh<=h*.75&&bw<=bh*2.4&&bw<w*.4&&b.n<bw*bh*.85+60});
+  // 떨어진 획(5의 윗줄 등)은 가까운 큰 덩어리에 붙인다
+  out.forEach(b=>{if(bs.includes(b)||b.n<12)return;const bw=b.x1-b.x0+1,bh=b.y1-b.y0+1;if(bh>60||bw>90)return;
+    const t=bs.find(a=>{const H=a.y1-a.y0+1;return b.x0>=a.x0-H*.15&&b.x1<=a.x1+H*.45&&b.y0>=a.y0-H*.3&&b.y1<=a.y1+H*.1&&bh<H*.5&&bw<H*.9});
+    if(t){t.ids.push(...b.ids);t.x0=Math.min(t.x0,b.x0);t.x1=Math.max(t.x1,b.x1);t.y0=Math.min(t.y0,b.y0);t.y1=Math.max(t.y1,b.y1)}});
+  // 붙여 쓴 두 숫자는 가장 얇은 세로줄에서 나눈다
+  bs=bs.flatMap(b=>{const bw=b.x1-b.x0+1,bh=b.y1-b.y0+1;if(bw<bh*1.12)return[b];const ids=new Set(b.ids);let cut=-1,mn=1e9;
+    for(let x=b.x0+Math.round(bw*.3);x<=b.x0+bw*.7;x++){let n=0;for(let y=b.y0;y<=b.y1;y++)if(ids.has(lab[y*w+x]))n++;if(n<mn){mn=n;cut=x}}
+    if(mn>bh*.3)return[b];
+    const part=(p,q)=>{let x0=q,x1=p,y0=b.y1,y1=b.y0;for(let y=b.y0;y<=b.y1;y++)for(let x=p;x<=q;x++)if(ids.has(lab[y*w+x])){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return{ids:b.ids,x0,x1,y0,y1}};
+    return[part(b.x0,cut),part(cut+1,b.x1)].filter(q=>q.y1-q.y0>=20)});
+  bs.sort((a,b)=>a.x0-b.x0);
+  const px=(fx*iw-sx)/cw*w,py=(fy*ih-sy)/ch*h,rows=[];
+  const H=b=>b.y1-b.y0+1,mid=b=>(b.y0+b.y1)/2;
+  const next=a=>bs.filter(b=>b!==a&&b.x0>a.x0&&b.x0-a.x1<Math.max(H(a),H(b))*1.3&&b.x0-a.x1>-H(a)*.3&&Math.abs(mid(a)-mid(b))<Math.max(H(a),H(b))*.45&&H(b)/H(a)<2&&H(a)/H(b)<2).sort((p,q)=>p.x0-q.x0)[0];
+  for(const a of bs){const r=[a];while(r.length<4){const n=next(r[r.length-1]);if(!n)break;r.push(n)}
+    if(r.length===4){const X=(r[0].x0+r[3].x1)/2,Y=r.reduce((s,b)=>s+mid(b),0)/4;const d=Math.hypot(Math.max(0,Math.abs(X-px)-(r[3].x1-r[0].x0)/2),Math.max(0,Math.abs(Y-py)-H(a)/2));
+      if(d<150)rows.push({d,p:r.map(b=>b.pr||(b.pr=classify(toDigit(null,lab,w,b))))})}}
+  return rows.sort((a,b)=>a.d-b.d).slice(0,8);
+}
+function readCode(img,fx,fy,want){ // want='4821' → {ok, read}
+  let best=null;
+  for(const f of [.2,.32,.5,.13])for(const r of rowsAt(img,fx,fy,f)){
+    const top=r.p.map(q=>q.indexOf(Math.max(...q))),read=top.join('');
+    let hit=0,near=true,score=0;[...want].forEach((ch,i)=>{const v=r.p[i][+ch];if(top[i]===+ch)hit++;else if(v<.04)near=false;score+=Math.log(v+1e-4)});
+    const ok=hit===4||(hit===3&&near&&score>-3.2);const conf=r.p.reduce((s,q)=>s+Math.max(...q),0)/4;
+    if(ok)return{ok:true,read,score};
+    if(!best||conf>best.conf)best={ok:false,read:conf>.6?read:'',conf};
+  }
+  return best?{ok:false,read:best.read}:{ok:false,read:''};
+}
+// ---------- 사진에 남은 정보(찍은 시각·기기) ----------
+async function exif(file){
+  const out={at:null,dev:''};
+  try{
+    const v=new DataView(await file.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return out;
+    let p=2;while(p+4<v.byteLength){const mk=v.getUint16(p),ln=v.getUint16(p+2);if((mk&0xFF00)!==0xFF00||mk===0xFFDA)break;
+      if(mk===0xFFE1&&v.getUint32(p+4)===0x45786966){
+        const T=p+10,le=v.getUint16(T)===0x4949,u16=o=>v.getUint16(o,le),u32=o=>v.getUint32(o,le);
+        const str=(e)=>{const n=u32(e+4),o=n>4?T+u32(e+8):e+8;let s='';for(let i=0;i<n&&i<64;i++){const c=v.getUint8(o+i);if(!c)break;s+=String.fromCharCode(c)}return s.trim()};
+        const ifd=(o,f)=>{const n=u16(o);for(let i=0;i<n;i++)f(u16(o+2+i*12),o+2+i*12)};
+        let mkr='',mod='',ex=0,dt='',d0='';ifd(T+u32(T+4),(t,e)=>{if(t===0x10F)mkr=str(e);if(t===0x110)mod=str(e);if(t===0x132)d0=str(e);if(t===0x8769)ex=u32(e+8)});
+        if(ex)ifd(T+ex,(t,e)=>{if(t===0x9003)dt=str(e)});
+        out.dev=(mod.toLowerCase().startsWith(mkr.toLowerCase())?mod:mkr+' '+mod).trim().slice(0,40);
+        const m=(dt||(out.dev?d0:'')).match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);if(m)out.at=Math.floor(new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime()/1000);
+        break}
+      p+=2+ln}
+  }catch(e){}
+  return out;
+}
+// ---------- 사진 상태: 어두움·흐림·빈 종이 ----------
+function quality(img){
+  const [iw,ih]=size(img),s=640/Math.max(iw,ih),w=Math.round(iw*s),h=Math.round(ih*s),g=gray(draw(img,0,0,iw,ih,w,h)),m=boxMean(g,w,h,12);
+  let mean=0,ink=0,e=[];for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;mean+=g[i];if(g[i]<m[i]*.85-3)ink++;e.push(Math.abs(4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w]))}
+  const n=e.length;mean/=n;e.sort((a,b)=>a-b);const sharp=e[Math.floor(n*.99)]/Math.max(30,mean)*100;ink/=n;
+  return{mean,sharp,ink,bad:mean<45?'dark':ink<.004?'blank':sharp<22?'blur':''};
+}
+// ---------- 같은 쪽 다시 찍기 찾기: 특징점(ORB 방식) + 위치 맞춰 보기 ----------
+const PAT=(()=>{let s=12345;const r=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff,g=()=>{let v;do v=Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(6.28318*r())*6.2;while(Math.abs(v)>13);return v};return Array.from({length:256},()=>[g(),g(),g(),g()])})();
+const MAXF=350;
+function features(img){
+  const [iw,ih]=size(img),pts=[];
+  for(const L of [720,480]){
+    const s=L/Math.max(iw,ih),w=Math.round(iw*s),h=Math.round(ih*s),g0=gray(draw(img,0,0,iw,ih,w,h)),g=boxMean(g0,w,h,2),g1=boxMean(g0,w,h,1);
+    const A=new Float32Array(w*h),B=new Float32Array(w*h),C=new Float32Array(w*h);
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,dx=g1[i+1]-g1[i-1],dy=g1[i+w]-g1[i-w];A[i]=dx*dx;B[i]=dy*dy;C[i]=dx*dy}
+    const a=boxMean(A,w,h,3),b=boxMean(B,w,h,3),c=boxMean(C,w,h,3),R=new Float32Array(w*h);
+    for(let i=0;i<R.length;i++){const t=a[i]+b[i];R[i]=t/2-Math.sqrt((a[i]-b[i])**2/4+c[i]*c[i])}
+    const E=20,cell={},cs=w/12;
+    for(let y=E;y<h-E;y++)for(let x=E;x<w-E;x++){const v=R[y*w+x];if(v<6)continue;let ok=true;for(let j=-3;j<4&&ok;j++)for(let i=-3;i<4;i++)if(R[(y+j)*w+x+i]>v){ok=false;break}
+      if(ok){const k=Math.floor(x/cs)+'_'+Math.floor(y/cs);(cell[k]=cell[k]||[]).push([v,x,y])}}
+    const lim=L===720?230:120;let ks=[];for(const k in cell)cell[k].sort((p,q)=>q[0]-p[0]).forEach((p,i)=>ks.push([i,p]));
+    ks.sort((p,q)=>p[0]-q[0]||q[1][0]-p[1][0]);
+    for(const [,[,x,y]] of ks.slice(0,lim)){
+      let mx=0,my=0;for(let j=-13;j<14;j++)for(let i=-13;i<14;i++)if(i*i+j*j<170){const v=g1[(y+j)*w+x+i];mx+=i*v;my+=j*v}
+      const th=Math.atan2(my,mx),co=Math.cos(th),si=Math.sin(th),d=new Uint32Array(8);
+      PAT.forEach(([p,q,u,v],n)=>{const f=(X,Y)=>g[Math.round(y+si*X+co*Y)*w+Math.round(x+co*X-si*Y)];if(f(p,q)<f(u,v))d[n>>5]|=1<<(n&31)});
+      pts.push({x:Math.round(x/s*2000/Math.max(iw,ih)),y:Math.round(y/s*2000/Math.max(iw,ih)),d})}
+  }
+  return pts.slice(0,MAXF);
+}
+function packF(pts){const b=new Uint8Array(pts.length*36),v=new DataView(b.buffer);pts.forEach((p,i)=>{v.setUint16(i*36,p.x);v.setUint16(i*36+2,p.y);p.d.forEach((x,j)=>v.setUint32(i*36+4+j*4,x))});let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)}
+function unpackF(t){const s=atob(t),b=Uint8Array.from(s,c=>c.charCodeAt(0)),v=new DataView(b.buffer),o=[];for(let i=0;i+36<=b.length;i+=36)o.push({x:v.getUint16(i),y:v.getUint16(i+2),d:Uint32Array.from({length:8},(_,j)=>v.getUint32(i+4+j*4))});return o}
+const pop=x=>{x-=x>>>1&0x55555555;x=(x&0x33333333)+(x>>>2&0x33333333);return((x+(x>>>4)&0x0f0f0f0f)*0x01010101)>>>24};
+function homography(I){ // 최소제곱
+  const N=Array.from({length:8},()=>new Float64Array(9));
+  for(const [a,b] of I){const x=a.x/1000-1,y=a.y/1000-1,u=b.x/1000-1,v=b.y/1000-1;
+    for(const r of [[x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v]])for(let i=0;i<8;i++)for(let j=0;j<9;j++)N[i][j]+=r[i]*r[j]}
+  for(let i=0;i<8;i++){N[i][i]+=1e-6;let p=i;for(let k=i+1;k<8;k++)if(Math.abs(N[k][i])>Math.abs(N[p][i]))p=k;[N[i],N[p]]=[N[p],N[i]];if(Math.abs(N[i][i])<1e-10)return null;
+    for(let k=0;k<8;k++)if(k!==i){const f=N[k][i]/N[i][i];for(let j=i;j<9;j++)N[k][j]-=f*N[i][j]}}
+  return N.map((r,i)=>r[8]/r[i]);
+}
+function samePage(A,B){ // 자리까지 맞아떨어지는 특징점 수
+  const near=(P,Q)=>P.map(p=>{let b=999,s=999,k=-1;for(let j=0;j<Q.length;j++){let n=0;for(let i=0;i<8;i++)n+=pop(p.d[i]^Q[j].d[i]);if(n<b){if(k<0||Math.hypot(Q[j].x-Q[k].x,Q[j].y-Q[k].y)>25)s=b;b=n;k=j}else if(n<s&&Math.hypot(Q[j].x-Q[k].x,Q[j].y-Q[k].y)>25)s=n}return{k,b,s}});
+  const f=near(A,B),r=near(B,A),M=[];f.forEach((m,i)=>{if(m.b<=64&&m.b<m.s*.85&&(r[m.k].k===i||Math.hypot(A[r[m.k].k].x-A[i].x,A[r[m.k].k].y-A[i].y)<25))M.push([A[i],B[m.k]])});
+  if(M.length<8)return{n:0,m:M.length};
+  let best=[],seed=7;const rnd=n=>(seed=(seed*1103515245+12345)&0x7fffffff)%n;
+  for(let t=0;t<500;t++){const [a,b]=M[rnd(M.length)],[c,d]=M[rnd(M.length)];const ux=c.x-a.x,uy=c.y-a.y,q=ux*ux+uy*uy;if(q<22500)continue;
+    const vx=d.x-b.x,vy=d.y-b.y,p=(ux*vx+uy*vy)/q,s=(ux*vy-uy*vx)/q,z=Math.hypot(p,s);if(z<.45||z>2.2)continue;
+    const I=M.filter(([e,g])=>{const x=e.x-a.x,y=e.y-a.y;return Math.hypot(b.x+p*x-s*y-g.x,b.y+s*x+p*y-g.y)<70});if(I.length>best.length)best=I}
+  // 종이가 기울어진 것까지 맞춰(원근 변환) 자리가 정확히 겹치는 것만 남긴다
+  for(const tol of [60,35,22,22]){if(best.length<8)return{n:0,m:M.length,cells:0};const H=homography(best);if(!H)return{n:0,m:M.length,cells:0};
+    best=M.filter(([a,b])=>{const X=a.x/1000-1,Y=a.y/1000-1,z=H[6]*X+H[7]*Y+1;return z>.3&&Math.hypot((H[0]*X+H[1]*Y+H[2])/z*1000+1000-b.x,(H[3]*X+H[4]*Y+H[5])/z*1000+1000-b.y)<tol})}
+  // 서로 다른 자리에서 맞은 것만 센다(제목 한 줄만 같은 경우 거르기)
+  const cells=new Set(best.map(([a])=>Math.floor(a.x/160)+'_'+Math.floor(a.y/160))).size;
+  return{n:best.length,m:M.length,cells};
+}
+const isSame=r=>(r.n>=26&&r.cells>=12&&r.n>=r.m*.4)||(r.n>=20&&r.cells>=11&&r.n>=r.m*.5);
+// ---------- 문제집 쪽수 겹침 ----------
+const overlap=(a,b)=>!!(a&&b&&a.b&&a.b===b.b&&a.p<=b.q&&b.p<=a.q);
+return{readCode,exif,quality,features,packF,unpackF,samePage,isSame,overlap,classify};
+})();
+
 const APP_URL='';const PARENT_ONLY=true;
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64u=b=>{let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -526,7 +707,65 @@ const josa=(w,a,b)=>{const c=String(w).charCodeAt(String(w).length-1);const has=
 // ============ 오늘의 암호 ============
 const WORDS=['고양이','강아지','토끼','펭귄','다람쥐','고래','부엉이','코알라','판다','여우','기린','수달'];
 const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-async function dailyCode(fam,day=today()){const h=await sha(fam+'|'+day);return WORDS[h[0]%WORDS.length]+(1+h[1]%9)}
+async function dailyCode(fam,day=today()){const h=await sha(fam+'|'+day);return String(1000+((h[2]<<16)|(h[3]<<8)|h[4])%9000)}
+async function oldDailyCode(fam,day){const h=await sha(fam+'|'+day);return WORDS[h[0]%WORDS.length]+(1+h[1]%9)}
+
+// ============ 1차 검수 기록과 결과 ============
+// 예전 사진의 특징점은 용량이 커서 지갑·짝짓기 기록과 따로 둔다(백업 코드에도 안 들어간다). 사진 자체는 저장하지 않는다.
+const CKEY='nyang-check-v1';
+const ckLoad=()=>{try{return JSON.parse(localStorage.getItem(CKEY)||'[]')}catch(e){return[]}};
+const ckSave=a=>{a=a.slice(-60);while(a.length){try{localStorage.setItem(CKEY,JSON.stringify(a));return}catch(e){a=a.slice(Math.ceil(a.length/4))}}try{localStorage.removeItem(CKEY)}catch(e){}};
+// 답을 기다리거나 승인된 요청만 '전에 보낸 것'으로 친다. 반려·만료된 쪽은 다시 보내도 된다.
+const counts=id=>{const r=K().pending[id];return r?!r.exp:K().done.includes(id)};
+const cleanBook=b=>String(b||'').trim().replace(/\s+/g,' ').slice(0,20);
+const pagesOf=l=>l.b?`${l.b} ${l.p}${l.q>l.p?'~'+l.q:''}쪽`:'';
+const chkList=items=>`<ul class="chk">${items.map(([v,t])=>`<li><span class="i ${v}" aria-label="${v==='g'?'괜찮음':v==='w'?'확인 필요':'알 수 없음'}">${v==='g'?'✓':v==='w'?'!':'?'}</span><span>${esc(t)}</span></li>`).join('')}</ul>`;
+async function checkPhoto(file){
+  const img=await fileToImage(file),sc=Math.min(1,2200/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const ex=await NyangCheck.exif(file),fs=NyangCheck.features(c),old=ckLoad().filter(x=>counts(x.id));let same=null;
+  for(let i=old.length-1;i>=0;i--)if(NyangCheck.isSame(NyangCheck.samePage(fs,NyangCheck.unpackF(old[i].f)))){same=old[i];break}
+  return{c,at:ex.at,dev:ex.dev,f:NyangCheck.packF(fs),same:same?same.t:0,sid:same?same.id:'',q:NyangCheck.quality(c).bad};
+}
+const sentWhen=t=>t>1?fmtTime(t)+'에':'전에'; // 1 = 예전 버전 기록이라 날짜를 모름
+const timeState=(at,t)=>!at?'q':dayOf(at)===dayOf(t)&&at<=t+600?'g':'w';
+const Q_KO={dark:'사진이 너무 어두워요',blur:'사진이 흐려요',blank:'글씨가 거의 안 보여요'};
+function kidBook(){ // 쪽 단위 과목이면 문제집과 쪽수도 확인한다
+  const rate=K().rules.rates[ui.si||0];if(!rate||rate.u!=='쪽')return null;
+  const b=cleanBook(ui.bk),p=parseInt(ui.pg)||0,n=parseInt(ui.amt)||0;return b&&p>0&&n>0?{b,p,q:p+n-1}:null;
+}
+const usedPages=(k,x)=>x&&(k.books||[]).find(y=>counts(y.id)&&NyangCheck.overlap(x,y));
+function kidChecks(){
+  const k=K(),z=ui.chk,o=[];if(!z)return o;
+  o.push(ui.cd?(ui.cd.ok?['g','오늘의 암호가 보여요']:['w','암호를 못 읽었어요. 빈 곳에 크고 또박또박 써서 다시 찍으면 좋아요']):['q','사진에서 암호를 쓴 곳을 톡 눌러 줘']);
+  const ts=timeState(z.at,now());o.push([ts,ts==='g'?`오늘 ${fmtTime(z.at).split(' ')[1]}에 찍은 사진이에요`:ts==='w'?`오늘 찍은 사진이 아니에요 (${fmtTime(z.at)})`:'언제 찍었는지 사진에 안 남아 있어요']);
+  if(z.dev&&(k.devs||[]).length&&!k.devs.includes(z.dev))o.push(['w',`늘 쓰던 기기가 아니에요 (${z.dev})`]);
+  o.push(z.same?['w',`${sentWhen(z.same)} 보낸 쪽이랑 같아 보여요`]:['g','전에 보낸 쪽이 아니에요']);
+  const x=kidBook(),u=usedPages(k,x);if(x)o.push(u?['w',`${pagesOf(u)}은 전에 이미 보냈어요`]:['g',`${pagesOf(x)}은 처음이에요`]);else if((k.rules.rates[ui.si||0]||{}).u==='쪽')o.push(['q','문제집 이름과 쪽수를 써 주면 더 정확해요']);
+  if(z.q)o.push(['w',Q_KO[z.q]+'. 다시 찍어 줘']);
+  return o;
+}
+function parentChecks(l,code){ // 아이 기기가 확인한 것 + 부모 기록으로 다시 확인한 것
+  const o=[],z=l.k,p=P(),t0=l.t;
+  if(l.c!==code)o.push(['w',`요청에 적힌 암호(${l.c})가 그날 암호(${code})와 달라요`]);
+  if(!z)o.push(['q','예전 버전 앱에서 온 요청이라 사진 검수 결과가 없어요. 사진을 직접 봐 주세요']);
+  else{
+    o.push(z.c===1?['g',`사진에서 그날 암호 ${l.c}를 읽었어요`]:z.c===0?['w',`사진에서 암호 ${l.c}를 못 읽었어요. 직접 봐 주세요`]:['w','아이가 암호 위치를 알려 주지 않았어요. 직접 봐 주세요']);
+    const ts=timeState(z.t,t0);o.push([ts,ts==='g'?`그날 ${fmtTime(z.t).split(' ')[1]}에 찍은 사진이에요`:ts==='w'?`찍은 날이 달라요 (${fmtTime(z.t)})`:'사진에 찍은 시각이 안 남아 있어요']);
+    if(z.d)o.push(['w',`평소와 다른 기기로 찍었어요 (${z.d})`]);
+    if(z.s||l.dup)o.push(['w',`${z.s?sentWhen(z.s):l.dup+'에'} 보낸 쪽과 같아 보여요`]);else o.push(['g','전에 보낸 쪽을 다시 찍은 사진이 아니에요']);
+    if(z.q)o.push(['w',Q_KO[z.q]||'사진 상태가 좋지 않아요']);
+  }
+  if(!z&&l.dup)o.push(['w',`예전에 보낸 사진(${l.dup})과 아주 비슷해요. 같은 사진을 다시 쓴 건지 확인하세요`]);
+  if(l.b){const u=p.log.find(x=>x!==l&&x.kk===l.kk&&x.st!=='no'&&x.st!=='exp'&&x.t<=l.t&&NyangCheck.overlap(l,x));o.push(u?['w',`${pagesOf(l)} 중 겹치는 쪽을 ${fmtTime(u.t)}에 이미 보냈어요 (${pagesOf(u)})`]:['g',`${pagesOf(l)}은 처음 인증하는 쪽이에요`])}
+  return o;
+}
+const okNum=(v,a=0,b=4e9)=>Number.isFinite(+v)?Math.max(a,Math.min(b,Math.floor(+v))):0;
+function takeCheck(o){ // 받은 요청의 검수 결과를 모양을 확인해 옮긴다
+  const r={};if(typeof o.b==='string'&&cleanBook(o.b)&&okNum(o.p)>0){r.b=cleanBook(o.b);r.p=okNum(o.p,1,9999);r.q=Math.max(r.p,okNum(o.q,1,9999))}
+  if(o.k&&typeof o.k==='object')r.k={c:o.k.c===1?1:o.k.c===0?0:-1,t:okNum(o.k.t),d:String(o.k.d||'').slice(0,40),s:okNum(o.k.s),q:Object.hasOwn(Q_KO,o.k.q)?o.k.q:''};
+  return r;
+}
 
 // ============ 저장 ============
 const KEY='nyang-web-v1';let store,canSave=true;
@@ -540,7 +779,7 @@ let ui={screen:'home'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let toastT;function toast(t){let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>el.remove(),2200)}
-const go=(screen,extra={})=>{ui={screen,...extra};render();scrollTo(0,0)};
+const go=(screen,extra={})=>{if(quiet){quiet.push([screen,extra]);return}ui={screen,...extra};render();scrollTo(0,0)};
 
 function qrSvg(text){try{const q=qrcode(0,'L');q.addData(text,'Byte');q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return '<p class="muted">QR로 만들기엔 내용이 너무 길어요. 아래 코드를 복사해 쓰세요.</p>'}}
 
@@ -562,7 +801,7 @@ function shareBlock(title,text,code,opts={}){
 const inbox=(hint)=>`<div class="card"><h3>받은 메시지 넣기</h3><p class="muted">${esc(hint)}</p>
   <textarea id="paste" placeholder="여기에 카톡 메시지를 붙여 넣어요" aria-label="받은 메시지"></textarea>
   <button data-act="import">넣기</button>
-  <label class="file sub">QR 사진으로 넣기<input type="file" accept="image/*" capture="environment" data-act="qrfile"></label></div>`;
+  <label class="file sub">QR 사진으로 넣기<input type="file" accept="image/*" ${self.NyangNative?'':'capture="environment"'} data-act="qrfile"></label></div>`;
 
 // ============ QR 사진 읽기 ============
 let jsqrP;function loadJsQR(){return jsqrP||(jsqrP=new Promise((res,rej)=>{if(self.jsQR)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';s.onload=res;s.onerror=()=>{jsqrP=null;rej(new Error('QR 읽기 도구를 못 불러왔어요'))};document.head.appendChild(s)}))}
@@ -633,7 +872,7 @@ async function vParent(){
   if(ui.screen==='kakao')return `<div class="card"><h2>사파리에서 여는 중이에요</h2><p>엄마 기록은 처음 시작한 사파리에 저장돼 있어요.</p><a class="btn" href="${esc(ui.ext)}">사파리에서 열기</a>
   <p class="muted">안 열리면 오른쪽 아래 공유 버튼 → 'Safari로 열기'를 눌러요.</p></div>`;
   if(!p)return `<div class="top"><div class="who">부모 휴대폰</div></div><div class="card"><h2>부모 이름</h2><p class="muted">아이 화면에 "엄마가 승인했어요"처럼 보여요.</p>
-    <input id="pname" placeholder="엄마" value="엄마" aria-label="부모 이름"><button data-act="pinit">시작하기</button></div>`;
+    <input id="pname" placeholder="엄마" value="엄마" aria-label="부모 이름"><button data-act="pinit">시작하기</button></div>`+moveIn();
   const s=ui.screen;
   if(s==='pair')return vParentPair();
   if(s==='req')return vParentReq();
@@ -641,6 +880,7 @@ async function vParent(){
   if(s==='grant')return vParentGrant();
   if(s==='out')return topbar(p.name+' · 부모')+(ui.note?`<div class="msg ok">${esc(ui.note)}</div>`:'')+shareBlock(ui.title,ui.text,ui.code)+'<button class="sub" data-act="go" data-s="home">처음으로</button>';
   if(s==='settings')return vSettings();
+  if(s==='sent')return topbar(p.name+' · 부모')+vSent();
   if(s==='lockhelp')return topbar(p.name+' · 부모')+lockHelp()+'<button class="sub" data-act="go" data-s="home">처음으로</button>';
   if(s==='spend')return vParentSpend();
   // 홈
@@ -653,15 +893,17 @@ async function vParent(){
   else kidsHtml=`<div class="card"><h3>이번 주 승인한 시간</h3>${p.kids.map(k=>{const its=wk.filter(l=>l.kk===k.kk);const tot=its.reduce((a,b)=>a+b.g,0);return `<p><b>${esc(k.kn)}</b> <span class="num">${tot}분</span> · ${its.length}건</p>${weekBars(its.map(l=>({s:l.s,m:l.g})))}`}).join('')}</div>`;
   return topbar(p.name+' · 부모')+
   `<div class="hero"><div style="flex:1"><div class="muted" style="color:#fff;opacity:.85">오늘의 암호</div><div class="big">${esc(code)}</div><p style="margin:6px 0 0">아이 공부 사진에 이 글자가 적혀 있는지 보세요.</p></div></div>
+  ${boxCard()}
   ${pending.length?`<div class="card"><h3>기다리는 요청 ${pending.length}건</h3><ul class="list">${pending.map(l=>`<li><span class="t"><b>${esc(l.kn)}</b> ${esc(l.s)} ${esc(l.a)}${esc(l.u)} · ${l.m}분<br><span class="muted">${fmtTime(l.t)}</span></span><button class="small" data-act="openreq" data-id="${esc(l.id)}">보기</button></li>`).join('')}</ul></div>`:''}
-  ${inbox('아이가 카톡으로 보낸 요청 메시지를 꾹 눌러 복사해서 붙여 넣어요.')}
+  ${pushCard()}
+  ${kakaoIn(inbox('아이가 카톡으로 보낸 요청 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
   ${kidsHtml}
   <div class="card"><h3>다른 일</h3>
   ${p.kids.length?'<button class="sub" data-act="go" data-s="grant">시간 직접 주기·빼기</button>':''}
   <button class="sub" data-act="go" data-s="rules">과목별 환율과 하루 최대치</button>
   <button class="sub" data-act="go" data-s="lockhelp">게임은 어떻게 잠기나요</button>
   ${p.kids.length?'<button class="sub" data-act="go" data-s="pair">아이 한 명 더 짝짓기</button>':''}</div>
-  ${p.log.length?`<div class="card"><h3>최근 기록</h3><ul class="list">${p.log.slice(-8).reverse().map(l=>`<li><span class="t">${esc(l.kn)} ${esc(l.s)} ${esc(l.a)}${esc(l.u)}<br><span class="muted">${fmtTime(l.t)}</span></span><span class="num ${l.st==='ok'?'plus':l.st==='no'?'minus':''}">${l.st==='ok'?'+'+l.g+'분':l.st==='no'?'반려':'대기'}</span></li>`).join('')}</ul></div>`:''}`;
+  ${p.log.length?`<div class="card"><h3>최근 기록</h3><ul class="list">${p.log.slice(-8).reverse().map(l=>`<li><span class="t">${esc(l.kn)} ${esc(l.s)} ${esc(l.a)}${esc(l.u)}<br><span class="muted">${fmtTime(l.t)}</span></span><span class="num ${l.st==='ok'?'plus':l.st==='no'?'minus':''}">${l.st==='ok'?'+'+l.g+'분':l.st==='no'?'반려':l.st==='exp'?'만료':'대기'}</span></li>`).join('')}</ul></div>`:''}`;
 }
 async function vParentPair(){
   const p=P();
@@ -671,27 +913,27 @@ async function vParentPair(){
   <div class="qr">${qrSvg(code)}</div>
   <details><summary>떨어져 있으면 카톡으로 보내기</summary><button data-act="copy" data-text="${esc(msg('냥공부 짝짓기 코드예요.',code))}">짝짓기 글 복사</button></details></div>
   <div class="card"><h2>2. 아이 탭에 뜬 QR을 찍어요</h2>
-  <label class="file">아이 QR 사진 찍기<input type="file" accept="image/*" capture="environment" data-act="qrfile"></label>
+  <label class="file">아이 QR 사진 찍기<input type="file" accept="image/*" ${self.NyangNative?'':'capture="environment"'} data-act="qrfile"></label>
   <textarea id="paste" placeholder="또는 아이가 카톡으로 보낸 답 코드를 붙여 넣어요" aria-label="아이 답 코드"></textarea><button class="sub" data-act="import">넣기</button></div>
   <button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 async function vParentReq(){
   const p=P();const l=p.log.find(x=>x.id===ui.id);if(!l)return topbar('요청')+'<p>요청을 찾을 수 없어요.</p>';
-  const code=await dailyCode(l.f||p.fam,dayOf(l.t));
+  const code=await(/^\d{4}$/.test(l.c)?dailyCode:oldDailyCode)(l.f||p.fam,dayOf(l.t));
   const day=dayOf(l.t);const used=p.log.filter(x=>x.kk===l.kk&&x.st==='ok'&&dayOf(x.t)===day).reduce((a,b)=>a+b.g,0);
   const warns=[];
-  if(l.c!==code)warns.push(`요청에 적힌 암호(${l.c})가 그날 암호(${code})와 달라요.`);
-  if(l.dup)warns.push(`예전에 보낸 사진(${esc(l.dup)})과 아주 비슷해요. 같은 사진을 다시 쓴 건지 확인하세요.`);
+  const cks=parentChecks(l,code),bad=cks.filter(x=>x[0]!=='g').length;
   if(used+l.m>p.rules.max)warns.push(`이걸 승인하면 그날 ${used+l.m}분으로 하루 최대치 ${p.rules.max}분을 넘어요.`);
   if(ui.g==null)ui.g=Math.max(0,Math.min(l.m,p.rules.max-used));
   return topbar('공부 인증 요청')+`<div class="card"><p class="muted">${fmtTime(l.t)} · 요청 번호 ${esc(l.id)}</p><h2>${esc(l.kn)} · ${esc(l.s)} ${esc(l.a)}${esc(l.u)}</h2>
   <p>예상 <b class="num">${l.m}분</b> · 사진에 적었다는 암호 <b>${esc(l.c)}</b></p>
-  <p class="muted">카톡으로 온 사진에서 공부한 흔적과 암호를 확인하세요.</p>
-  ${warns.map(w=>`<div class="msg warn">${w}</div>`).join('')||'<div class="msg ok">암호가 맞고 이상한 점이 없어요.</div>'}</div>
+  ${reqPhoto(l)}
+  ${warns.map(w=>`<div class="msg warn">${w}</div>`).join('')}</div>
+  <div class="card"><h3>1차 검수</h3><div class="msg ${bad?'warn':'ok'}">${bad?`직접 볼 것이 ${bad}가지 있어요.`:'오늘 푼 것으로 보여요.'}</div>${chkList(cks.slice().sort((a,b)=>'wqg'.indexOf(a[0])-'wqg'.indexOf(b[0])))}<p class="muted">아이 탭이 자동으로 확인한 결과예요. 답이 맞는지는 채점하지 않아요.</p></div>
   <div class="card"><h3>줄 시간</h3><div class="stepper"><button class="sub" data-act="gadj" data-d="-5" aria-label="5분 빼기">−</button><div class="v num">${ui.g}분</div><button class="sub" data-act="gadj" data-d="5" aria-label="5분 더하기">+</button></div>
-  <button data-act="approve">승인하고 코드 만들기</button></div>
+  <button data-act="approve">${ready(l.kk)?'승인하기':'승인하고 코드 만들기'}</button></div>
   <div class="card"><h3>반려</h3><div class="chips">${['사진이 흐려요','암호가 안 보여요','공부 양이 달라요','다시 해 오기'].map(r=>`<button class="chip${ui.r===r?' on':''}" data-act="reason" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
-  <button class="bad" data-act="reject">반려 코드 만들기</button></div>
+  <button class="bad" data-act="reject">${ready(l.kk)?'반려하기':'반려 코드 만들기'}</button></div>
   <button class="sub" data-act="go" data-s="home">나중에 하기</button>`;
 }
 function vParentRules(){
@@ -700,7 +942,7 @@ function vParentRules(){
   ${r.rates.map((x,i)=>`<div class="row" style="align-items:center"><input id="rs${i}" value="${esc(x.s)}" aria-label="과목"><input id="ru${i}" value="${esc(x.u)}" aria-label="단위"><input id="rp${i}" type="number" inputmode="numeric" min="0" value="${x.p}" aria-label="분" style="max-width:5em"><span>분</span></div>`).join('')}
   <button class="small sub" data-act="addrate">과목 더하기</button>
   <label for="rmax">하루 최대 (분)</label><input id="rmax" type="number" inputmode="numeric" value="${r.max}">
-  <button data-act="saverules">저장하고 아이에게 보낼 코드 만들기</button></div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
+  <button data-act="saverules">${linked().length?'저장하고 아이에게 보내기':'저장하고 아이에게 보낼 코드 만들기'}</button></div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 function vParentGrant(){
   const p=P();
@@ -708,7 +950,7 @@ function vParentGrant(){
   <label for="gk">아이</label><select id="gk">${p.kids.map((k,i)=>`<option value="${i}">${esc(k.kn)}</option>`).join('')}</select>
   <label for="gm">분 (빼려면 앞에 −)</label><input id="gm" type="number" inputmode="numeric" value="10">
   <label for="gr">이유</label><input id="gr" value="방 정리 잘했어요">
-  <button data-act="grant">코드 만들기</button></div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
+  <button data-act="grant">${linked().length?'보내기':'코드 만들기'}</button></div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 function vParentSpend(){
   const x=ui.sp;
@@ -734,18 +976,20 @@ async function vKid(){
   const s=ui.screen;
   if(s==='study')return vKidStudy();
   if(s==='out')return topbar(k.name)+(ui.note?`<div class="msg ok">${esc(ui.note)}</div>`:'')+shareBlock(ui.title,ui.text,ui.code,{photo:ui.photo,noqr:ui.noqr})+'<button class="sub" data-act="go" data-s="home">처음으로</button>';
+  if(s==='sent')return topbar(k.name)+vSent();
   if(s==='spend')return vKidSpend();
   if(s==='settings')return vSettings();
   if(s==='got')return topbar(k.name)+`<div class="hero">${CAT}<div><div class="big">${ui.plus?'+'+ui.plus+'분':'괜찮아'}</div><p>${esc(ui.msg)}</p></div></div><button data-act="go" data-s="home">좋아!</button>`;
   const code=await dailyCode(k.fam);
-  const pend=Object.values(k.pending);
+  const pend=livePending();
   return topbar(k.name+'의 냥공부')+
   `<div class="hero">${CAT}<div><div>내 지갑</div><div class="big">${k.wallet}분</div></div></div>
-  <div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">공부한 종이 귀퉁이에 이 암호를 적고 같이 찍어요.</p>
+  <div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">공부한 쪽의 빈 곳에 이 숫자를 크고 또박또박 적고 같이 찍어요.</p>
   <button data-act="go" data-s="study">공부 인증하기</button>
   ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">시간 쓰기</button>':''}</div>
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${r.m}분<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
-  ${inbox('엄마·아빠가 카톡으로 보낸 승인 메시지를 꾹 눌러 복사해서 붙여 넣어요.')}
+  ${boxCard()}
+  ${kakaoIn(inbox('엄마·아빠가 카톡으로 보낸 승인 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
   ${k.hist.length?`<div class="card"><h3>이번 주</h3>${weekBars(k.hist.filter(h=>h.d>0&&h.s&&h.t>weekAgo()).map(h=>({s:h.s,m:h.d})))}<ul class="list">${k.hist.slice(-8).reverse().map(h=>`<li><span class="t">${esc(h.w)}<br><span class="muted">${fmtTime(h.t)}</span></span><span class="num ${h.d>=0?'plus':'minus'}">${h.d>=0?'+':''}${h.d}분</span></li>`).join('')}</ul></div>`:''}`;
 }
 async function vKidPair(){
@@ -756,7 +1000,7 @@ async function vKidPair(){
   <button data-act="go" data-s="home">다 했어요</button>`;
   return topbar(k.name)+`<div class="hero">${CAT}<div><h2 style="color:#fff">엄마·아빠 휴대폰이랑 짝지어요</h2></div></div>
   <div class="card"><p>엄마·아빠 휴대폰에 뜬 QR을 찍어요.</p>
-  <label class="file">부모 QR 사진 찍기<input type="file" accept="image/*" capture="environment" data-act="qrfile"></label>
+  <label class="file">부모 QR 사진 찍기<input type="file" accept="image/*" ${self.NyangNative?'':'capture="environment"'} data-act="qrfile"></label>
   <textarea id="paste" placeholder="또는 카톡으로 받은 짝짓기 코드를 붙여 넣어요" aria-label="짝짓기 코드"></textarea><button class="sub" data-act="import">넣기</button></div>
   ${k.parents.length?'<button class="sub" data-act="go" data-s="home">처음으로</button>':''}`;
 }
@@ -764,12 +1008,14 @@ function vKidStudy(){
   const k=K();const r=k.rules;ui.si=ui.si??0;const rate=r.rates[ui.si]||r.rates[0];const amt=+ui.amt||0;const m=amt*rate.p;
   return topbar('공부 인증')+`<div class="card"><h2>무슨 공부 했어?</h2><div class="chips">${r.rates.map((x,i)=>`<button class="chip${i===ui.si?' on':''}" data-act="subj" data-i="${i}">${esc(x.s)}</button>`).join('')}</div>
   <label for="amt">얼마나? (${esc(rate.u)})</label><input id="amt" type="number" inputmode="numeric" min="1" value="${esc(ui.amt||'')}" placeholder="예: 3">
-  <p>${esc(rate.u)}마다 ${rate.p}분 → <b class="num" id="calc">${m}분</b></p></div>
+  <p>${esc(rate.u)}마다 ${rate.p}분 → <b class="num" id="calc">${m}분</b></p>
+  ${rate.u==='쪽'?`<label for="bk">무슨 책이야?</label><input id="bk" list="bks" maxlength="20" value="${esc(ui.bk||'')}" placeholder="예: 수학 익힘"><datalist id="bks">${[...new Set((k.books||[]).map(x=>x.b))].map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+  <label for="pg">몇 쪽부터 했어?</label><input id="pg" type="number" inputmode="numeric" min="1" value="${esc(ui.pg||'')}" placeholder="예: 45">`:''}</div>
   <div class="card"><h2>사진 찍기</h2><p class="muted">공부한 종이와 오늘의 암호가 같이 나오게 찍어요.</p>
-  ${ui.photo?`<img class="photo" src="${ui.photo.url}" alt="찍은 사진">`:''}
+  ${ui.photo?`<p><b>암호를 쓴 곳을 톡 눌러 줘</b></p><div class="tap" data-act="tapcode"><img class="photo" src="${ui.photo.url}" alt="찍은 사진. 암호를 쓴 곳을 누르세요">${ui.cd?`<span class="dot" style="left:${ui.cd.x*100}%;top:${ui.cd.y*100}%"></span>`:''}</div>`:''}
   <label class="file ${ui.photo?'sub':''}">${ui.photo?'다시 찍기':'사진 찍기'}<input type="file" accept="image/*" capture="environment" data-act="photo"></label>
-  ${ui.dup?`<div class="msg warn">예전에 보낸 사진과 아주 비슷해요. 새로 찍었는지 확인해 줘!</div>`:''}</div>
-  <button data-act="sendreq" ${ui.photo&&amt>0?'':'disabled class="dim"'}>엄마·아빠한테 보낼 준비</button>
+  <div id="kchk">${ui.photo?chkList(kidChecks()):''}</div></div>
+  <button data-act="sendreq" ${ui.photo&&amt>0?'':'disabled class="dim"'}>${linked().length?'엄마·아빠한테 보내기':'엄마·아빠한테 보낼 준비'}</button>
   <button class="sub" data-act="go" data-s="home">그만하기</button>`;
 }
 function vKidSpend(){
@@ -806,11 +1052,11 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
-        const prev=p.log.filter(x=>x.kk===r.key&&x.h).find(x=>hamming(x.h,o.h)<=10);
-        l={id:o.id,f:o.f,kk:r.key,kn:kid.kn,s:o.s,a:o.a,u:o.u,m:o.m,c:o.c,h:o.h,t:o.t,st:'wait',dup:prev?fmtTime(prev.t):''};p.log.push(l);save();
+        const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
+        l={id:o.id,f:o.f,kk:r.key,kn:kid.kn,s:o.s,a:o.a,u:o.u,m:o.m,c:o.c,h:o.h,t:o.t,...takeCheck(o),st:'wait',dup:prev?fmtTime(prev.t):''};p.log.push(l);save();
       }
       if(l.st!=='wait'&&l.out){go('out',{note:'이미 답한 요청이에요. 같은 답 코드를 다시 보여 드려요.',...l.out});return}
       go('req',{id:l.id});return;
@@ -831,6 +1077,8 @@ async function handleCode(raw){
       const req=k.pending[o.id];if(!req)throw new Error('이 휴대폰에서 보낸 요청이 아니에요.');
       if(o.x&&now()>o.x)throw new Error('승인 코드 기한이 지났어요. 엄마·아빠에게 다시 받아 주세요.');
       delete k.pending[o.id];k.done.push(o.id);
+      if(o.g>0){if(req.dv&&!(k.devs||[]).includes(req.dv))k.devs=(k.devs||[]).concat(req.dv).slice(-4)}
+      else{k.books=(k.books||[]).filter(x=>x.id!==o.id);ckSave(ckLoad().filter(x=>x.id!==o.id))}
       if(o.g>0){k.wallet+=o.g;k.hist.push({t:now(),d:o.g,s:req.s,w:`${req.s} ${req.a}${req.u} · ${pn} 승인`});save();go('got',{plus:o.g,msg:`${josa(pn,'이','가')} ${req.s} ${req.a}${req.u} 인증을 승인했어요!`})}
       else{k.hist.push({t:now(),d:0,w:`${req.s} 반려: ${o.r||''}`});save();go('got',{plus:0,msg:`${pn}: ${o.r||'다시 해 오자'}`})}
       return;
@@ -853,9 +1101,380 @@ async function render(){
   const my=++rendering;let html;
   try{html=!store.role?vStart():store.role==='parent'?await vParent():await vKid()}catch(e){html=`<div class="msg bad">${esc(e.message)}</div>`}
   if(my!==rendering)return;
-  $('#app').innerHTML=html+`<p class="foot">냥공부 엄마 화면 · 메시지 규격 NS1 · 서버 없이 이 휴대폰에만 저장돼요</p>`;
+  $('#app').innerHTML=html+`<p class="foot">냥공부 엄마 화면 · 메시지 규격 NS1 · 기록은 이 휴대폰에만 남고, 오가는 사진은 암호화돼요</p>`;
 }
 function err(e){toast(e.message||String(e))}
+// ============ 요청함(Firebase) ============
+// 카톡으로 나르던 NS1 코드를 서버의 '함'에 넣고 꺼내요. 사진과 글은 두 기기만 아는 열쇠로 암호화해서 올려요.
+// 규칙(삭제·용량·횟수)은 server/firestore.rules가 서버에서 막고, 여기 LIMIT은 화면 안내용이에요. 같이 바꿔요.
+const FB={"apiKey": "AIzaSyC3IZ-TYpMCf2UDPehvjNT3vKYx8SDb24Q", "projectId": "nyang-4f867"};
+const LIMIT={gap:60,day:10,slots:['s0','s1','s2'],photo:200000,photoLife:86400,textLife:7*86400,remind:20*3600};
+const SITE='https://rohjunyoung.github.io/nyang/';
+const isKid=()=>store.role==='kid';
+const me=()=>isKid()?K():P();
+const FS=FB&&(FB.fs||'https://firestore.googleapis.com/v1/'),AUTH=FB&&(FB.auth||'https://identitytoolkit.googleapis.com/v1/'),TOK=FB&&(FB.tok||'https://securetoken.googleapis.com/v1/token');
+const DB=FB&&`projects/${FB.projectId}/databases/(default)/documents`;
+const b64=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
+const cat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;a.forEach(x=>{o.set(x,i);i+=x.length});return o};
+let skew=0;const srvNow=()=>now()+skew;
+const setSkew=iso=>{const t=Date.parse(iso);if(t)skew=Math.round(t/1000)-now()};
+let boxErr='';           // 화면에 보일 연결 상태
+const rt={};             // 상대별 실행 중 정보 {box,key,push,last,tried}
+const pics=new Map();    // 요청 번호 → 사진 주소(메모리에만)
+
+class BoxError extends Error{constructor(m,status){super(m);this.status=status}}
+async function call(url,opt={},auth=true){
+  const h={...(opt.body?{'content-type':opt.form?'application/x-www-form-urlencoded':'application/json'}:{})};
+  if(auth)h.authorization='Bearer '+await token();
+  let r;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);
+  try{r=await fetch(url,{method:opt.method||(opt.body?'POST':'GET'),headers:h,body:opt.body?(opt.form?opt.body:JSON.stringify(opt.body)):undefined,signal:ac.signal,cache:'no-store'})}
+  catch(e){throw new BoxError('인터넷에 연결하지 못했어요','NETWORK')}finally{clearTimeout(to)}
+  let j={};try{j=await r.json()}catch(e){}
+  if(Array.isArray(j)&&!r.ok)j=j[0]||{};
+  if(!r.ok)throw new BoxError((j.error&&j.error.message)||('서버 오류 '+r.status),(j.error&&j.error.status)||String(r.status));
+  return j;
+}
+let idt='',idtTill=0,tokP=null;
+function token(){
+  if(idt&&Date.now()<idtTill)return Promise.resolve(idt);
+  return tokP||(tokP=(async()=>{
+    const b=me().box;let j;
+    if(b.rt){j=await call(TOK+'?key='+FB.apiKey,{form:true,body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(b.rt)},false);idt=j.id_token;b.rt=j.refresh_token||b.rt;idtTill=Date.now()+(+j.expires_in-300)*1000}
+    else{j=await call(AUTH+'accounts:signUp?key='+FB.apiKey,{body:{returnSecureToken:true}},false);idt=j.idToken;b.rt=j.refreshToken;b.uid=j.localId;idtTill=Date.now()+(+j.expiresIn-300)*1000}
+    save();return idt;
+  })().finally(()=>{tokP=null}));
+}
+const getDoc=async path=>{try{return await call(FS+DB+'/'+path)}catch(e){if(e.status==='NOT_FOUND')return null;throw e}};
+const commit=async writes=>{const r=await call(FS+DB+':commit',{body:{writes}});setSkew(r.commitTime);return r};
+const put=(path,bytes,pre)=>({update:{name:DB+'/'+path,fields:{c:{bytesValue:b64(bytes)}}},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}],...(pre?{currentDocument:pre}:{})});
+const del=(path,ut)=>({delete:DB+'/'+path,...(ut?{currentDocument:{updateTime:ut}}:{})});
+
+// ---------- 열쇠 ----------
+const EC={name:'ECDH',namedCurve:'P-256'};
+async function ensureBox(){
+  const m=me();if(m.box&&m.box.jwk)return m.box;
+  const kp=await crypto.subtle.generateKey(EC,true,['deriveBits']);
+  const jwk=await crypto.subtle.exportKey('jwk',kp.privateKey),e=b64u(new Uint8Array(await crypto.subtle.exportKey('raw',kp.publicKey)));
+  if(!m.box){m.box={jwk,e,out:[]};save()}
+  return m.box;
+}
+async function hkdf(ikm,salt,info,len){const k=await crypto.subtle.importKey('raw',ikm,'HKDF',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info},k,len*8))}
+async function ecdh(jwk,rawPub){
+  const a=await crypto.subtle.importKey('jwk',jwk,EC,false,['deriveBits']),b=await crypto.subtle.importKey('raw',rawPub,EC,false,[]);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:b},a,256));
+}
+async function seal(r,coll,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));return cat(iv,new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(r.box+'/'+coll)},r.key,bytes)))}
+async function unseal(r,coll,b64s){const b=ub64(b64s);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),additionalData:enc.encode(r.box+'/'+coll)},r.key,b.subarray(12)))}
+
+// ---------- 상대와 잇기 ----------
+const peers=()=>{const m=me();return !m?[]:isKid()?m.parents.map(x=>({id:x.pk,name:x.pn,ref:x})):m.kids.map(x=>({id:x.kk,name:x.kn,ref:x}))};
+const ready=id=>!!(FB&&rt[id]&&rt[id].key);
+const linked=()=>peers().filter(p=>ready(p.id));
+async function link(p,fresh){
+  const m=me(),b=await ensureBox(),r=rt[p.id]||(rt[p.id]={}),mine=isKid()?'k':'p',theirs=isKid()?'p':'k';
+  const pk=isKid()?p.id:m.pk,kk=isKid()?m.pk:p.id;
+  if(!r.box)r.box=hex(await sha('nyang-box|'+pk+'|'+kk));
+  const base='boxes/'+r.box+'/who/';
+  if(!r.said){
+    if(p.ref.said!==b.e){
+      const e=await pack('E',{r:mine,e:b.e,pk,kk},m.sk);await token();
+      try{await commit([{update:{name:DB+'/'+base+mine,fields:{uid:{stringValue:b.uid},e:{stringValue:e}}}}])}
+      catch(x){if(x.status==='PERMISSION_DENIED'){r.taken=true;throw new BoxError('이 짝짓기의 요청함은 다른 기기가 쓰고 있어요. 다시 짝지어 주세요.','TAKEN')}throw x}
+      p.ref.said=b.e;save();
+    }
+    r.said=true;
+  }
+  if(!r.key||fresh){
+    if(!r.key&&!fresh&&r.tried&&Date.now()-r.tried<20000)return null;
+    r.tried=Date.now();
+    const d=await getDoc(base+theirs);if(!d)return null;
+    const u=await unpack(d.fields.e.stringValue,()=>[p.id]);
+    if(u.type!=='E'||u.obj.pk!==pk||u.obj.kk!==kk||u.obj.r!==theirs)throw new BoxError('요청함 상대가 맞지 않아요','BADPEER');
+    const raw=await hkdf(await ecdh(b.jwk,ub64(u.obj.e)),enc.encode(r.box),enc.encode('nyang-inbox-v1'),32);
+    r.key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+    r.push=null;if(d.fields.s){try{r.push=JSON.parse(dec.decode(await unseal(r,'who',d.fields.s.bytesValue)))}catch(e){}}
+  }
+  // 부모: 알림 받을 주소를 아이만 읽게 암호화해서 둬요
+  if(!isKid()&&b.push&&p.ref.pushed!==b.push.endpoint){
+    const e=await pack('E',{r:mine,e:b.e,pk,kk},m.sk),s=await seal(r,'who',enc.encode(JSON.stringify(b.push)));await token();
+    await commit([{update:{name:DB+'/'+base+mine,fields:{uid:{stringValue:b.uid},e:{stringValue:e},s:{bytesValue:b64(s)}}}}]);
+    p.ref.pushed=b.push.endpoint;save();
+  }
+  return r;
+}
+
+// ---------- 글 보내기(답·알림). 인터넷이 없으면 쌓아 두었다가 보내요 ----------
+function enqueue(to,coll,code,extra){const o={q:rid(8),to,coll,code,t:now(),...extra};me().box.out.push(o);save();return o}
+async function flush(){
+  const b=me().box;if(!b||!b.out.length)return;
+  for(const o of b.out.slice()){
+    if(now()-o.t>LIMIT.textLife){drop(o);continue}
+    const r=rt[o.to];if(!r||!r.key)continue;
+    const body=await seal(r,o.coll,enc.encode(o.code)),ids=Array.from({length:o.coll==='up'?10:20},(_,i)=>'m'+String(i).padStart(2,'0'));
+    for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+    let ok=false;
+    for(let i=0;i<ids.length&&!ok;){
+      const w=[put(`boxes/${r.box}/${o.coll}/${ids[i]}`,body,{exists:false})];
+      if(o.slot)w.push(del(`boxes/${r.box}/req/${o.slot}`,o.ut));
+      try{await commit(w);ok=true}catch(e){
+        if(o.slot&&(e.status==='FAILED_PRECONDITION'||e.status==='NOT_FOUND')){o.slot=null;continue} // 사진은 이미 지워졌어요
+        if(['ALREADY_EXISTS','PERMISSION_DENIED','FAILED_PRECONDITION'].includes(e.status)){i++;continue}
+        throw e;
+      }
+    }
+    if(ok||o.coll==='up')drop(o);
+  }
+}
+const drop=o=>{const b=me().box;b.out=b.out.filter(x=>x.q!==o.q);save()};
+
+// ---------- 받기 ----------
+let quiet=null; // 받은 글을 처리하는 동안 화면 이동을 모아 둬요
+async function absorb(code){const got=[];quiet=got;try{await handleCode(code)}finally{quiet=null}return got[got.length-1]}
+const listDocs=async path=>((await call(FS+DB+'/'+path+'?pageSize=20')).documents||[]).map(d=>({name:d.name.split('/documents/')[1],ut:d.updateTime,t:Date.parse(d.fields.t.timestampValue)/1000,c:d.fields.c.bytesValue})).sort((a,b)=>a.t-b.t);
+const codeId=code=>{try{return JSON.parse(dec.decode(ub64(code.split('.')[2]))).id}catch(e){return null}};
+
+async function pullText(p,coll){
+  const r=rt[p.id],news=[];
+  for(const d of await listDocs(`boxes/${r.box}/${coll}`)){
+    if(srvNow()-d.t<LIMIT.textLife){
+      let code;try{code=dec.decode(await unseal(r,coll,d.c))}catch(e){continue}
+      const id=codeId(code),was=isKid()&&id&&K().pending[id]?K().pending[id].bx:null;
+      try{const n=await absorb(code);if(n)news.push(n)}catch(e){}
+      if(was)for(const x of was)if(x.to!==p.id)try{await commit([del(`boxes/${x.box}/req/${x.slot}`,x.ut)])}catch(e){}
+    }
+    await commit([del(d.name,d.ut)]).catch(e=>{if(e.status==='NETWORK')throw e});
+  }
+  return news;
+}
+async function pullReq(p,slot){
+  const r=rt[p.id];let d;try{d=await getDoc(`boxes/${r.box}/req/${slot}`)}catch(e){if(e.status==='PERMISSION_DENIED')return false;throw e}
+  if(!d)return false;
+  let b;try{b=await unseal(r,'req',d.fields.c.bytesValue)}catch(e){return false}
+  const n=new DataView(b.buffer,b.byteOffset).getUint32(0),code=dec.decode(b.subarray(4,4+n)),id=codeId(code),q=P();
+  if(code.split('.')[1]!=='R')return false;
+  const had=q.log.some(x=>x.id===id&&x.kk===p.id);
+  try{await absorb(code)}catch(e){return false}
+  const l=q.log.find(x=>x.id===id&&x.kk===p.id);if(!l)return false;
+  l.bx={slot,ut:d.updateTime,t:Date.parse(d.fields.t.timestampValue)/1000};save();
+  if(l.st!=='wait'&&l.out){if(!q.box.out.some(o=>o.code===l.out.code))enqueue(p.id,'dn',l.out.code,{slot,ut:l.bx.ut});return false} // 이미 답했는데 못 받은 것
+  if(!pics.has(id)){picNew=true;pics.set(id,URL.createObjectURL(new Blob([b.subarray(4+n)],{type:'image/jpeg'})))}
+  return !had;
+}
+let syncP=null,picNew=false;
+function sync(){
+  if(!FB||!me()||!peers().length)return Promise.resolve();
+  return syncP||(syncP=doSync().finally(()=>{syncP=null}));
+}
+async function doSync(){
+  const before=boxErr+linked().length;let news=[],fresh=0,upNew=false,fail='';
+  if(!isKid())try{await ensureBox();await refreshPush()}catch(e){}
+  for(const p of peers()){
+    try{
+      if((rt[p.id]||{}).taken)continue;
+      if(!await link(p))continue;
+      const r=rt[p.id];
+      if(isKid())news.push(...await pullText(p,'dn'));
+      else{
+        const q=await getDoc(`boxes/${r.box}/quota/q`),last=q?q.fields.last.timestampValue:'';
+        if(last&&last!==r.last){for(const s of LIMIT.slots)if(await pullReq(p,s))fresh++;r.last=last}
+        if((await pullText(p,'up')).length)upNew=true;
+      }
+    }catch(e){fail=e.status==='TAKEN'?`${p.name}: ${e.message}`:e.status==='NETWORK'?'지금은 요청함에 연결이 안 돼요. 인터넷을 확인해 주세요.':'요청함에 문제가 있어요: '+e.message;console.warn('inbox',e)}
+  }
+  try{await flush()}catch(e){if(!fail)fail=e.message}
+  if(isKid()&&!fail)await expireKid();
+  let gone=0;if(!isKid())P().log.forEach(l=>{if(l.st==='wait'&&l.bx&&srvNow()-l.bx.t>LIMIT.photoLife){l.st='exp';gone++;const u=pics.get(l.id);if(u){URL.revokeObjectURL(u);pics.delete(l.id)}}});if(gone)save();
+  boxErr=fail;tellNative();
+  const calm=['home','got','sent'].includes(ui.screen)&&!($('#paste')&&$('#paste').value);
+  if(news.length){
+    const plus=news.reduce((a,n)=>a+(n[1].plus||0),0),lastN=news[news.length-1][1];
+    if(calm)go('got',{plus,msg:news.map(n=>n[1].msg).join('\n')});else toast(lastN.plus?`+${plus}분! ${lastN.msg}`:lastN.msg);
+  }else if(calm&&(fresh||gone||upNew||before!==boxErr+linked().length)&&ui.screen==='home')render();
+  if(fresh){toast(`새 인증 요청이 ${fresh}개 왔어요`)}
+  if(picNew){picNew=false;if(ui.screen==='req')render()}
+}
+async function expireKid(){
+  const k=K();let ch=false;
+  for(const r of Object.values(k.pending)){
+    if(!r.bx)continue;const t=r.bx[0].t;
+    if(!r.exp&&srvNow()-t>LIMIT.photoLife){
+      r.exp=true;ch=true;k.hist.push({t:now(),d:0,w:`${r.s} ${r.a}${r.u}: 하루가 지나 사라졌어요. 다시 찍어 보내요`});
+      for(const x of r.bx)try{await commit([del(`boxes/${x.box}/req/${x.slot}`,x.ut)])}catch(e){}
+    }else if(r.exp&&srvNow()-t>LIMIT.textLife+LIMIT.photoLife){delete k.pending[r.id];ch=true} // 늦게 도착한 승인도 며칠은 받아 줘요
+  }
+  if(ch){save();if(ui.screen==='home')render()}
+}
+
+// ---------- 아이: 인증 요청 보내기 ----------
+async function fitPhoto(url){
+  const img=new Image();img.src=url;await img.decode();let max=1080,best;
+  for(let i=0;i<12;i++){
+    const sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    for(const q of [.8,.7,.6,.5]){best=ub64(c.toDataURL('image/jpeg',q).split(',')[1]);if(best.length<=LIMIT.photo)return best}
+    max=Math.round(max*.8);
+  }
+  return best;
+}
+async function quotaOf(r){
+  const j=await call(FS+DB+':batchGet',{body:{documents:[`${DB}/boxes/${r.box}/quota/q`]}}),x=j[0]||{};setSkew(x.readTime);
+  const day=Math.floor((srvNow()+32400)/86400),f=x.found&&x.found.fields;
+  if(!f)return{day,n:0,wait:0,has:false};
+  const last=Date.parse(f.last.timestampValue)/1000;
+  return{day,n:+f.day.integerValue===day?+f.n.integerValue:0,wait:Math.max(0,Math.ceil(last+LIMIT.gap+1-srvNow()))};
+}
+const livePending=()=>Object.values(K().pending).filter(r=>!r.exp);
+// 결과: 'sent' 보냄 / 'kakao' 요청함이 없거나 연결 실패 / 글자 = 횟수 제한 안내
+async function trySend(){
+  if(!FB)return null;
+  await sync().catch(()=>{});
+  const ps=linked();if(!ps.length)return null;
+  const boxed=livePending().filter(r=>r.bx);
+  if(boxed.length>=LIMIT.slots.length)return{stop:'답을 기다리는 요청이 3개예요. 답이 오면 또 보낼 수 있어요.'};
+  const open=[];let stop='';
+  for(const p of ps){
+    try{const r=await link(p,true),q=await quotaOf(r);
+      if(q.n>=LIMIT.day)stop='오늘은 10번 다 보냈어요. 내일 또 보내요!';
+      else if(q.wait>0)stop=`조금만 쉬었다가! ${q.wait}초 뒤에 보낼 수 있어요.`;
+      else open.push({p,r,q});
+    }catch(e){console.warn('inbox',e)}
+  }
+  return open.length?{open}:stop?{stop}:null;
+}
+async function sendBoxed(open,req,code,photoUrl){
+  const jpg=await fitPhoto(photoUrl),cb=enc.encode(code),n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,cb.length);
+  const plain=cat(n,cb,jpg),k=K(),bx=[];
+  for(const {p,r,q} of open){
+    const used=livePending().flatMap(x=>x.bx||[]).filter(x=>x.to===p.id).map(x=>x.slot),c=await seal(r,'req',plain);
+    for(const s of LIMIT.slots.filter(s=>!used.includes(s))){
+      try{
+        const res=await commit([{update:{name:`${DB}/boxes/${r.box}/quota/q`,fields:{day:{integerValue:''+q.day},n:{integerValue:''+(q.n+1)},slot:{stringValue:s}}},updateTransforms:[{fieldPath:'last',setToServerValue:'REQUEST_TIME'}]},put(`boxes/${r.box}/req/${s}`,c)]);
+        bx.push({to:p.id,box:r.box,slot:s,ut:res.writeResults[1].updateTime,t:Date.parse(res.commitTime)/1000});
+        await notifyParent(r,p,req,k,bx[bx.length-1]);break;
+      }catch(e){console.warn('inbox',e);if(e.status!=='PERMISSION_DENIED')break}
+    }
+  }
+  if(bx.length){k.pending[req.id].bx=bx;save();tellNative()}
+  return bx.map(x=>peers().find(p=>p.id===x.to).name);
+}
+
+// ---------- 화면 조각 ----------
+const names=a=>a.join(', ');
+function vSent(){
+  return `<div class="card"><h2>${esc(ui.head)}</h2><p>${esc(ui.sub)}</p></div><button data-act="go" data-s="home">처음으로</button>
+  ${ui.code?`<details><summary>안 가면 카톡으로 보내기</summary>${shareBlock(ui.title,ui.text,ui.code,{photo:ui.photo,noqr:ui.noqr})}</details>`:''}`;
+}
+async function deliver(ids,out,l){
+  if(!FB)return go('out',out);
+  const ok=ids.filter(ready);if(!ok.length)return go('out',out);
+  const mine=ok.map(id=>enqueue(id,'dn',out.code,l&&l.bx?{slot:l.bx.slot,ut:l.bx.ut}:{}));
+  if(l){const u=pics.get(l.id);if(u){URL.revokeObjectURL(u);pics.delete(l.id)}}
+  let sent=true;try{if(syncP)await syncP;await flush()}catch(e){sent=false}
+  if(me().box.out.some(o=>mine.some(m=>m.q===o.q)))sent=false;
+  const who=names(peers().filter(p=>ok.includes(p.id)).map(p=>p.name));
+  if(ok.length<ids.length)return go('out',{...out,note:`${who}에게는 요청함으로 보냈어요. 나머지 아이에게는 카톡으로 보내 주세요.`});
+  return go('sent',{...out,head:sent?`${josa(who,'이에게','에게')} 보냈어요`:'곧 보낼게요',sub:sent?'아이가 냥공부를 열면 바로 받아요. 더 할 일은 없어요.':'지금은 연결이 안 돼요. 이 화면을 다시 열면 자동으로 보내요.'});
+}
+async function spendOut(x){
+  if(!FB||!linked().length)return go('out',x);
+  linked().forEach(p=>enqueue(p.id,'up',x.code));flush().catch(()=>{});
+  return go('sent',{...x,head:'시간을 썼어요',sub:x.note+' 엄마·아빠 화면에도 알려 뒀어요.'});
+}
+function reqPhoto(l){
+  if(!l.bx)return '<p class="muted">카톡으로 온 사진에서 공부한 흔적과 암호를 확인하세요.</p>';
+  const u=pics.get(l.id);
+  if(u)return `<img class="photo" src="${u}" alt="아이가 보낸 공부 사진"><p class="muted">공부한 흔적과 암호를 확인하세요. 승인하거나 반려하면 사진은 서버에서 바로 지워져요.</p>`;
+  return `<div class="msg warn">${l.st==='exp'?'하루가 지나 사진이 지워졌어요. 아이가 다시 찍어 보내야 해요.':'사진을 불러오는 중이에요…'}</div>`;
+}
+const kakaoIn=h=>linked().length?`<details><summary>카톡으로 받은 글 넣기</summary>${h}</details>`:h;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function boxCard(){
+  if(!FB)return '';
+  const all=peers();if(!all.length)return '';
+  const on=linked(),off=all.filter(p=>!ready(p.id));let h='';
+  if(boxErr)h+=`<div class="msg warn">${esc(boxErr)}</div>`;
+  if(isKid()){
+    if(on.length)h+=`<p class="muted">📮 ${esc(names(on.map(p=>p.name)))} 요청함과 이어졌어요</p>`;
+    else if(!boxErr)h+='<p class="muted">📮 엄마·아빠가 엄마 화면을 한 번 열면 요청함이 이어져요. 그 전에는 카톡으로 보내요.</p>';
+    return h;
+  }
+  if(on.length)h+=`<p class="muted">📮 ${esc(names(on.map(p=>p.name)))} 요청함과 이어졌어요. 새 요청은 여기에 바로 떠요.</p>`;
+  if(off.length&&!boxErr)h+=`<p class="muted">📮 ${esc(names(off.map(p=>p.name)))}: 아이 탭에서 새 냥공부 앱을 한 번 열면 요청함이 이어져요.</p>`;
+  const sp=(P().spends||[]).filter(x=>dayOf(x.t)===today());
+  if(sp.length)h+=`<div class="card"><h3>오늘 쓴 게임 시간</h3><ul class="list">${sp.slice(-5).reverse().map(x=>`<li><span class="t">${esc(x.kn)}<br><span class="muted">${fmtTime(x.t)}</span></span><span class="num minus">-${x.m}분</span></li>`).join('')}</ul></div>`;
+  return h;
+}
+function pushCard(){
+  if(!FB||isKid()||!peers().length)return '';
+  const can='Notification' in self&&'serviceWorker' in navigator&&'PushManager' in self;
+  if(can&&(!IOS||installed())){
+    if(Notification.permission==='granted')return '';
+    if(Notification.permission==='denied')return '<div class="card"><h3>알림이 꺼져 있어요</h3><p class="muted">휴대폰 설정 → 알림에서 냥공부 알림을 켜면 새 요청이 올 때 알려 드려요.</p></div>';
+    return '<div class="card"><h3>새 요청 알림 받기</h3><p class="muted">아이가 인증을 보내면 이 휴대폰에 알림이 와요.</p><button data-act="pushon">알림 켜기</button></div>';
+  }
+  if(IOS&&!installed())return `<div class="card"><h3>아이폰에서 알림 받기</h3><p class="muted">홈 화면에 추가한 냥공부에서만 알림을 받을 수 있어요. 처음 한 번만 옮기면 돼요.</p>
+  <ol class="steps"><li>아래 버튼으로 옮기기 코드를 복사해요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</li><li>사파리 공유 버튼 → '홈 화면에 추가'를 눌러요.</li><li>홈 화면의 냥공부를 열고 '사파리에서 옮겨 오기'에 붙여 넣어요.</li></ol>
+  <button class="sub" data-act="mvcopy">옮기기 코드 복사</button></div>`;
+  return '';
+}
+const moveIn=()=>FB&&installed()?`<div class="card"><h2>사파리에서 옮겨 오기</h2><p class="muted">사파리에서 이미 쓰고 있었다면 복사한 옮기기 코드를 붙여 넣어요.</p><textarea id="restore" placeholder="옮기기 코드 붙여 넣기" aria-label="옮기기 코드"></textarea><button data-act="restore">옮겨 오기</button></div>`:'';
+
+// ---------- 알림(웹 푸시). 서버 없이 아이 앱이 직접 애플·구글 알림 서버로 보내요 ----------
+let pushDone=false;
+async function refreshPush(ask){
+  if(isKid()||!('Notification' in self)||!('serviceWorker' in navigator)||!('PushManager' in self))return;
+  if(ask){if(await Notification.requestPermission()!=='granted')throw new Error('알림이 허용되지 않았어요')}
+  if(Notification.permission!=='granted'||(pushDone&&!ask))return;pushDone=true;
+  const b=await ensureBox();
+  if(!b.vapid){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign']);b.vapid={d:await crypto.subtle.exportKey('jwk',kp.privateKey),k:b64u(new Uint8Array(await crypto.subtle.exportKey('raw',kp.publicKey)))};save()}
+  await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(sub&&sub.options.applicationServerKey&&b64u(new Uint8Array(sub.options.applicationServerKey))!==b.vapid.k){await sub.unsubscribe();sub=null}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(b.vapid.k)});
+  const j=sub.toJSON();b.push={endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,d:b.vapid.d,k:b.vapid.k};save();
+}
+async function makePush(s,data){
+  const kp=await crypto.subtle.generateKey(EC,true,['deriveBits']),as=new Uint8Array(await crypto.subtle.exportKey('raw',kp.publicKey)),ua=ub64(s.p256dh);
+  const sec=await ecdh(await crypto.subtle.exportKey('jwk',kp.privateKey),ua);
+  const ikm=await hkdf(sec,ub64(s.auth),cat(enc.encode('WebPush: info\0'),ua,as),32),salt=crypto.getRandomValues(new Uint8Array(16));
+  const cek=await hkdf(ikm,salt,enc.encode('Content-Encoding: aes128gcm\0'),16),iv=await hkdf(ikm,salt,enc.encode('Content-Encoding: nonce\0'),12);
+  const key=await crypto.subtle.importKey('raw',cek,'AES-GCM',false,['encrypt']);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,cat(enc.encode(JSON.stringify(data)),new Uint8Array([2]))));
+  const head=new Uint8Array(21);head.set(salt);new DataView(head.buffer).setUint32(16,4096);head[20]=65;
+  const jh=b64u(enc.encode('{"typ":"JWT","alg":"ES256"}'))+'.'+b64u(enc.encode(JSON.stringify({aud:new URL(s.endpoint).origin,exp:srvNow()+23*3600,sub:SITE})));
+  const sk=await crypto.subtle.importKey('jwk',{...s.d,key_ops:['sign']},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  const sig=b64u(new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},sk,enc.encode(jh))));
+  return{url:s.endpoint,headers:{'Content-Type':'application/octet-stream','Content-Encoding':'aes128gcm',TTL:'14400',Urgency:'high',Authorization:`vapid t=${jh}.${sig}, k=${s.k}`},body:b64(cat(head,as,ct))};
+}
+const native=()=>typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.boxState;
+async function notifyParent(r,p,req,k,x){
+  if(!r.push||!native())return;
+  try{
+    const line=`${req.s} ${req.a}${req.u} · ${req.m}분`;
+    const a=await makePush(r.push,{title:`${josa(k.name,'이가','가')} 공부 인증을 보냈어요`,body:line,tag:req.id});
+    NyangNative.pushNow(JSON.stringify(a));
+    x.remind=await makePush(r.push,{title:`${k.name} 인증 요청이 곧 사라져요`,body:`${line} · 4시간 안에 확인해 주세요`,tag:req.id});
+  }catch(e){console.warn('push',e)}
+}
+// 앱이 닫혀 있어도 잠금 서비스가 답 확인·하루 지난 사진 지우기·다시 알림을 하도록 할 일을 넘겨요
+function tellNative(){
+  if(!native()||!isKid()||!K()||!K().box)return;
+  const live=livePending().flatMap(r=>(r.bx||[]).map(x=>({id:r.id,...x})));
+  NyangNative.boxState(JSON.stringify({rt:K().box.rt||'',tok:TOK+'?key='+FB.apiKey,commit:FS+DB+':commit',
+    watch:[...new Set(live.map(x=>x.box))].map(b=>FS+DB+`/boxes/${b}/dn?pageSize=1&mask.fieldPaths=t`),
+    dels:live.map(x=>({name:`${DB}/boxes/${x.box}/req/${x.slot}`,ut:x.ut,at:x.t-skew+LIMIT.photoLife})),
+    push:live.filter(x=>x.remind).map(x=>({key:x.id+x.box.slice(0,8),at:x.t-skew+LIMIT.remind,...x.remind}))}));
+}
+
+// ---------- 주기적으로 확인: 보고 있을 때만 5초마다, 오래 가만히 두면 1분마다 ----------
+let lastTouch=Date.now(),lastSync=0;
+if(FB){
+  addEventListener('pointerdown',()=>{lastTouch=Date.now()},{passive:true});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTouch=Date.now();lastSync=Date.now();sync()}});
+  setInterval(()=>{if(document.hidden)return;const gap=boxErr?30000:Date.now()-lastTouch>600000?60000:5000;if(Date.now()-lastSync<gap)return;lastSync=Date.now();sync()},1000);
+}
+
 
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT')return;const a=b.dataset.act;
@@ -878,29 +1497,39 @@ document.addEventListener('click',async e=>{
       l.st=g>0?'ok':'no';l.g=g;
       const text=g>0?`✅ ${l.kn} ${l.s} ${l.a}${l.u} 승인! +${g}분\n냥공부의 '받은 메시지 넣기'에 이 메시지를 붙여 넣으면 지갑에 쌓여요.`:`↩️ ${l.kn} ${l.s} ${l.a}${l.u} 반려: ${r}\n냥공부에 이 메시지를 붙여 넣어 주세요.`;
       l.out={title:g>0?`${josa(l.kn,'이에게','에게')} 승인 보내기`:`${josa(l.kn,'이에게','에게')} 반려 보내기`,text,code};save();
-      return go('out',l.out);
+      return deliver([l.kk],l.out,l);
     }
+    if(a==='pushon'){await refreshPush(true);await sync();toast('알림을 켰어요');return render()}
+    if(a==='mvcopy'){const t='NSBAK.'+b64u(enc.encode(JSON.stringify(store)));try{await navigator.clipboard.writeText(t);toast('복사했어요. 이제 홈 화면에 추가해요')}catch(x){go('settings');toast('설정의 백업 코드 복사를 눌러 주세요')}return}
     if(a==='addrate'){P().rules.rates.push({s:'새 과목',u:'쪽',p:1});save();return render()}
     if(a==='saverules'){
       const p=P();const rates=p.rules.rates.map((x,i)=>({s:$('#rs'+i).value.trim(),u:$('#ru'+i).value.trim(),p:Math.max(0,parseInt($('#rp'+i).value)||0)})).filter(x=>x.s);
       p.rules={v:p.rules.v+1,max:Math.max(0,parseInt($('#rmax').value)||0),rates};save();
       const code=await pack('U',{f:p.fam,...p.rules},p.sk);
-      return go('out',{title:'규칙 보내기',text:`📋 냥공부 규칙이 바뀌었어요: ${rates.map(x=>`${x.s} ${x.u}당 ${x.p}분`).join(', ')}, 하루 최대 ${p.rules.max}분\n냥공부에 이 메시지를 붙여 넣어 주세요.`,code});
+      return deliver(P().kids.map(x=>x.kk),{title:'규칙 보내기',text:`📋 냥공부 규칙이 바뀌었어요: ${rates.map(x=>`${x.s} ${x.u}당 ${x.p}분`).join(', ')}, 하루 최대 ${p.rules.max}분\n냥공부에 이 메시지를 붙여 넣어 주세요.`,code});
     }
     if(a==='grant'){
       const p=P();const kid=p.kids[+$('#gk').value];const d=parseInt($('#gm').value)||0;const r=$('#gr').value.trim();if(!d)return toast('분을 넣어 주세요');
       p.serial++;const code=await pack('G',{f:p.fam,gid:rid(8),d,r,n:p.serial},p.sk);
-      return go('out',{title:`${josa(kid.kn,'이에게','에게')} 보내기`,text:`${d>0?'🎁':'⚠️'} ${kid.kn} ${d>0?'+':''}${d}분 (${r})\n냥공부에 이 메시지를 붙여 넣어 주세요.`,code});
+      return deliver([kid.kk],{title:`${josa(kid.kn,'이에게','에게')} 보내기`,text:`${d>0?'🎁':'⚠️'} ${kid.kn} ${d>0?'+':''}${d}분 (${r})\n냥공부에 이 메시지를 붙여 넣어 주세요.`,code});
     }
-    if(a==='subj'){ui.si=+b.dataset.i;ui.amt=$('#amt').value;return render()}
+    if(a==='subj'){ui.si=+b.dataset.i;ui.amt=$('#amt').value;const k=K(),s=k.rules.rates[ui.si].s,x=(k.books||[]).filter(y=>y.s===s).at(-1);ui.bk=x?x.b:'';ui.pg=x?String(x.q+1):'';return render()}
+    if(a==='tapcode'){const r=b.querySelector('img').getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(!ui.chk||x<0||y<0||x>1||y>1)return;
+      ui.cd={x,y,...NyangCheck.readCode(ui.chk.c,x,y,await dailyCode(K().fam))};return render()}
     if(a==='sendreq'){
+      if(b.disabled)return;b.disabled=true;const label=b.textContent;b.textContent='보내는 중…';
+      const way=await trySend();if(way&&way.stop){b.disabled=false;b.textContent=label;return toast(way.stop)}
       const k=K();const rate=k.rules.rates[ui.si];const amt=parseInt($('#amt').value)||0;if(!ui.photo||amt<=0)return;
       const c=await dailyCode(k.fam);const id=rid(8);
-      const req={id,s:rate.s,a:amt,u:rate.u,m:amt*rate.p,c,h:ui.photo.hash,t:now()};
+      ui.amt=String(amt);const z=ui.chk||{},bk=kidBook(),newDev=!!(z.dev&&(k.devs||[]).length&&!k.devs.includes(z.dev));
+      const req={id,s:rate.s,a:amt,u:rate.u,m:amt*rate.p,c,h:ui.photo.hash,t:now(),...(bk||{}),k:{c:ui.cd?(ui.cd.ok?1:0):-1,t:z.at||0,d:newDev?z.dev:'',s:z.same||0,q:z.q||''}};
       const code=await pack('R',{f:k.fam,...req},k.sk);
-      k.pending[id]={...req,code};k.photos.push(ui.photo.hash);k.photos=k.photos.slice(-60);save();
+      k.pending[id]={...req,code,dv:z.dev||''};if(z.dev&&!(k.devs||[]).length)k.devs=[z.dev];
+      if(bk){k.books=(k.books||[]).concat({id,s:rate.s,...bk}).slice(-300)}
+      if(z.f)ckSave(ckLoad().concat({id,t:req.t,f:z.f}));k.photos=k.photos.slice(-60);save();
       const text=`📚 ${k.name} ${req.s} ${req.a}${req.u} 했어요! 오늘의 암호 ${c} · ${req.m}분 부탁해요\n냥공부 부모 화면에 이 메시지를 붙여 넣어 주세요.`;
-      return go('out',{title:'엄마·아빠한테 보내기',note:'먼저 사진을 보내고, 그다음 글을 보내요.',text,code,photo:ui.photo.url});
+      if(way&&way.open){const to=await sendBoxed(way.open,req,code,ui.photo.url);if(to.length)return go('sent',{title:'카톡으로 보내기',text,code,photo:ui.photo.url,head:`${josa(names(to),'이한테','한테')} 보냈어요!`,sub:'답이 오면 알려 줄게요. 하루가 지나면 요청이 사라져요.'})}
+      return go('out',{title:'엄마·아빠한테 보내기',note:(way?'요청함에 연결이 안 돼서 카톡으로 보내요. ':'')+'먼저 사진을 보내고, 그다음 글을 보내요.',text,code,photo:ui.photo.url});
     }
     if(a==='resend'){const k=K();const r=k.pending[b.dataset.id];return go('out',{title:'다시 보내기',text:`📚 ${k.name} ${r.s} ${r.a}${r.u} 했어요! 오늘의 암호 ${r.c} · ${r.m}분 부탁해요\n냥공부 부모 화면에 이 메시지를 붙여 넣어 주세요.`,code:r.code})}
     if(a==='spend'){
@@ -910,15 +1539,16 @@ document.addEventListener('click',async e=>{
     }
     if(a==='backup'){const t='NSBAK.'+b64u(enc.encode(JSON.stringify(store)));try{await navigator.clipboard.writeText(t);toast('백업 코드를 복사했어요')}catch(x){$('#restore').value=t;toast('아래 칸의 코드를 직접 복사하세요')}return}
     if(a==='restore'){const v=$('#restore').value.trim();const m=v.match(/NSBAK\.([A-Za-z0-9_-]+)/);if(!m)return toast('백업 코드가 아니에요');store=JSON.parse(dec.decode(ub64(m[1])));save();return go('home')}
-    if(a==='wipe'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}store[store.role]=null;save();return go('home')}
+    if(a==='wipe'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}if(store.role==='kid')ckSave([]);store[store.role]=null;save();return go('home')}
   }catch(x){err(x)}
 });
-document.addEventListener('input',e=>{if(e.target.id==='amt'&&store.role==='kid'){const k=K();const rate=k.rules.rates[ui.si||0];ui.amt=e.target.value;const c=$('#calc');if(c)c.textContent=(parseInt(e.target.value)||0)*rate.p+'분';const btn=$('[data-act=sendreq]');if(btn){const ok=ui.photo&&(parseInt(e.target.value)||0)>0;btn.disabled=!ok;btn.classList.toggle('dim',!ok)}}});
+document.addEventListener('input',e=>{if((e.target.id==='bk'||e.target.id==='pg')&&store.role==='kid'){ui[e.target.id]=e.target.value;return}if(e.target.id==='amt'&&store.role==='kid'){const k=K();const rate=k.rules.rates[ui.si||0];ui.amt=e.target.value;const c=$('#calc');if(c)c.textContent=(parseInt(e.target.value)||0)*rate.p+'분';const btn=$('[data-act=sendreq]');if(btn){const ok=ui.photo&&(parseInt(e.target.value)||0)>0;btn.disabled=!ok;btn.classList.toggle('dim',!ok)}}});
 document.addEventListener('change',async e=>{
-  const t=e.target;if(t.type!=='file'||!t.files||!t.files[0])return;const f=t.files[0];t.value='';
+  const t=e.target;if((t.id==='bk'||t.id==='pg')&&store.role==='kid'){ui[t.id]=t.value;const n=$('#kchk');if(n&&ui.photo)n.innerHTML=chkList(kidChecks());return}
+  if(t.type!=='file'||!t.files||!t.files[0])return;const f=t.files[0];t.value='';
   try{
     if(t.dataset.act==='qrfile'){toast('QR 읽는 중…');const data=await readQR(f);await handleCode(data)}
-    if(t.dataset.act==='photo'){const k=K();ui.amt=$('#amt')?.value;ui.photo=await shrinkPhoto(f);ui.dup=k.photos.some(h=>hamming(h,ui.photo.hash)<=10);render()}
+    if(t.dataset.act==='photo'){const k=K();ui.amt=$('#amt')?.value;toast('사진을 살펴보는 중…');const ph=await shrinkPhoto(f),z=await checkPhoto(f);if(!z.same&&k.photos.some(h=>hamming(h,ph.hash)<=10))z.same=1;ui.photo=ph;ui.chk=z;ui.cd=null;render()}
   }catch(x){err(x)}
 });
 const intentUrl=c=>'intent://import/'+c+'#Intent;scheme=nyangstudy;package=com.junyoung.nyangstudy;end';
