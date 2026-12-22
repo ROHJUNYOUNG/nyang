@@ -990,8 +990,8 @@ async function vParent(){
   const s=ui.screen;
   if(s==='pair')return vParentPair();
   if(s==='req')return vParentReq();
-  if(s==='rules')return vParentRules();
-  if(s==='grant')return vParentGrant();
+  if(s==='rules')return vParentRulesV2();
+  if(s==='grant')return vParentGrantV2();
   if(s==='out')return topbar(p.name+' · 부모')+(ui.note?`<div class="msg ok">${esc(ui.note)}</div>`:'')+shareBlock(ui.title,ui.text,ui.code)+'<button class="sub" data-act="go" data-s="home">처음으로</button>';
   if(s==='settings')return vSettings();
   if(s==='sent')return topbar(p.name+' · 부모')+vSent();
@@ -1008,11 +1008,11 @@ async function vParent(){
   const wk=p.log.filter(l=>l.st==='ok'&&l.t>weekAgo());
   let kidsHtml='';
   if(!p.kids.length)kidsHtml=`<div class="card"><h2>아이 휴대폰과 짝짓기</h2><p>처음 한 번만 하면 돼요. 두 휴대폰을 나란히 두고 시작하세요.</p><button data-act="go" data-s="pair">짝짓기 시작</button></div>`;
-  else kidsHtml=`<div class="card"><h3>이번 주 벌어 준 냥 🪙</h3>${p.kids.map(k=>{const its=wk.filter(l=>l.kk===k.kk);const tot=its.reduce((a,b)=>a+b.g,0);return `<p><b>${esc(k.kn)}</b> <span class="num">${fmtNyang(tot)}</span> <span class="muted">(${tot}분)</span> · ${its.length}건</p>${weekBars(its.map(l=>({s:l.s,m:l.g})))}`}).join('')}</div>`;
+  else kidsHtml=`<div class="card"><h3>이번 주 벌어 준 냥 🪙</h3>${p.kids.map(k=>{const its=wk.filter(l=>l.kk===k.kk);const tot=its.reduce((a,b)=>a+b.g,0);return `<p><b>${esc(k.kn)}</b> <span class="num">${fmtNyang(tot)}</span> · ${its.length}건</p>${weekBars(its.map(l=>({s:l.s,m:l.g})))}`}).join('')}</div>`;
   return topbar(p.name+' · 부모')+
   `<div class="hero"><div style="flex:1"><div class="muted" style="color:#fff;opacity:.85">오늘의 암호</div><div class="big">${esc(code)}</div><p style="margin:6px 0 0">공부 사진에 적을 오늘의 암호</p></div></div>
   ${boxCard()}
-  ${pending.length?`<div class="card"><h3>기다리는 요청 ${pending.length}건</h3><ul class="list">${pending.map(l=>`<li><span class="t"><b>${esc(l.kn)}</b> ${esc(l.s)} ${esc(l.a)}${esc(l.u)} · <b>${fmtNyang(l.m)}</b> (${l.m}분)<br><span class="muted">${fmtTime(l.t)}</span></span><button class="small" data-act="openreq" data-id="${esc(l.id)}">보기</button></li>`).join('')}</ul></div>`:''}
+  ${pending.length?`<div class="card"><h3>기다리는 요청 ${pending.length}건</h3><ul class="list">${pending.map(l=>`<li><span class="t"><b>${esc(l.kn)}</b> ${esc(l.s)} ${esc(l.a)}${esc(l.u)} · <b>${fmtNyang(l.m)}</b><br><span class="muted">${fmtTime(l.t)}</span></span><button class="small" data-act="openreq" data-id="${esc(l.id)}">보기</button></li>`).join('')}</ul></div>`:''}
   ${pushCard()}
   ${kakaoIn(inbox('아이가 카톡으로 보낸 요청 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
   ${kidsHtml}
@@ -1037,15 +1037,15 @@ async function vParentReq(){
   const day=dayOf(l.t);const used=p.log.filter(x=>x.kk===l.kk&&x.st==='ok'&&dayOf(x.t)===day).reduce((a,b)=>a+b.g,0);
   const warns=[];
   const cks=parentChecks(l,code),bad=cks.filter(x=>x[0]!=='g').length;
-  if(used+l.m>p.rules.max)warns.push(`이걸 승인하면 그날 ${used+l.m}분으로 하루 최대치 ${p.rules.max}분을 넘어요.`);
+  if(used+l.m>p.rules.max)warns.push(`이걸 승인하면 오늘 ${fmtNyang(used+l.m)}으로 하루 최대 ${fmtNyang(p.rules.max)}을 넘어요.`);
   if(ui.g==null)ui.g=Math.max(0,Math.min(l.m,p.rules.max-used));
   return topbar('공부 인증 요청')+`<div class="card"><p class="muted">${fmtTime(l.t)} · 요청 번호 ${esc(l.id)}</p><h2>${esc(l.kn)} · ${esc(l.s)} ${esc(l.a)}${esc(l.u)}</h2>
-  <p>예상 <b class="num">${fmtNyang(l.m)}</b> (게임 ${l.m}분) · 사진에 적었다는 암호 <b>${esc(l.c)}</b></p>
+  <p>예상 <b class="num">${fmtNyang(l.m)}</b> · 사진에 적었다는 암호 <b>${esc(l.c)}</b></p>
   ${reqPhoto(l)}
   ${aiReqBtn(l)}
   ${warns.map(w=>`<div class="msg warn">${w}</div>`).join('')}</div>
   <div class="card"><h3>1차 검수</h3><div class="msg ${bad?'warn':'ok'}">${bad?`직접 볼 것이 ${bad}가지 있어요.`:'오늘 푼 것으로 보여요.'}</div>${chkList(cks.slice().sort((a,b)=>'wqg'.indexOf(a[0])-'wqg'.indexOf(b[0])))}<p class="muted">아이 기기가 자동으로 확인한 결과예요. 답이 맞는지는 채점하지 않아요.</p></div>
-  <div class="card"><h3>줄 냥 🪙 (버튼 ±100냥)</h3><div class="stepper"><button class="sub" data-act="gadj" data-d="-5" aria-label="5분 빼기">−</button><div class="v num">${fmtNyang(ui.g)}<div class="muted" style="font-size:13px">게임 ${ui.g}분</div></div><button class="sub" data-act="gadj" data-d="5" aria-label="5분 더하기">+</button></div>
+  <div class="card"><h3>줄 냥 🪙</h3><div class="stepper" style="gap:6px"><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="-5">-100</button><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="-1">-20</button><div class="v num" style="font-size:24px">${fmtNyang(ui.g)}</div><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="1">+20</button><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="5">+100</button></div>
   <button data-act="approve">${ready(l.kk)?'승인하기':'승인하고 코드 만들기'}</button></div>
   <div class="card"><h3>반려</h3><div class="chips">${['사진이 흐려요','암호가 안 보여요','공부 양이 달라요','다시 해 오기'].map(r=>`<button class="chip${ui.r===r?' on':''}" data-act="reason" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
   <button class="bad" data-act="reject">${ready(l.kk)?'반려하기':'반려 코드 만들기'}</button></div>
@@ -1131,7 +1131,7 @@ function vKidStudy(){
   const k=K();const r=k.rules;ui.si=ui.si??0;const rate=r.rates[ui.si]||r.rates[0];const amt=+ui.amt||0;const m=amt*rate.p;
   return topbar('공부 인증')+`<div class="card"><h2>무슨 공부 했어?</h2><div class="chips">${r.rates.map((x,i)=>`<button class="chip${i===ui.si?' on':''}" data-act="subj" data-i="${i}">${esc(x.s)}</button>`).join('')}</div>
   <label for="amt">얼마나? (${esc(rate.u)})</label><input id="amt" type="number" inputmode="numeric" min="1" value="${esc(ui.amt||'')}" placeholder="예: 3">
-  <p>${esc(rate.u)}마다 ${rate.p}분 → <b class="num" id="calc">${fmtNyang(m)} (${m}분)</b></p>
+  <p>${esc(rate.u)}마다 ${fmtNyang(rate.p)} → <b class="num" id="calc">${fmtNyang(m)}</b></p>
   ${rate.u==='쪽'?`<label for="bk">무슨 책이야?</label><input id="bk" list="bks" maxlength="20" value="${esc(ui.bk||'')}" placeholder="예: 수학 익힘"><datalist id="bks">${[...new Set((k.books||[]).map(x=>x.b))].map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
   <label for="pg">몇 쪽부터 했어?</label><input id="pg" type="number" inputmode="numeric" min="1" value="${esc(ui.pg||'')}" placeholder="예: 45">`:''}</div>
   <div class="card"><h2>사진 찍기</h2><p class="muted">공부한 종이와 오늘의 암호가 같이 나오게 찍어요.</p>
@@ -1466,6 +1466,34 @@ function vTutorialV2() {
     </div>`;
 }
 
+function vParentRulesV2() {
+  const r = P().rules;
+  return topbar('🪙 과목별 냥 환율') + `<div class="card"><h2>🪙 과목별 냥 환율</h2><p class="muted">공부 한 단위에 몇 냥을 줄지 정해요. (20냥 = 게임 1분)</p>
+  ${r.rates.map((x, i) => `<div class="row" style="align-items:center"><input id="rs${i}" value="${esc(x.s)}" aria-label="과목"><input id="ru${i}" value="${esc(x.u)}" aria-label="단위"><input id="rp${i}" type="number" inputmode="numeric" min="0" step="20" value="${toNyang(x.p)}" aria-label="냥" style="max-width:5.5em"><span>냥</span></div>`).join('')}
+  <button class="small sub" data-act="addrate">과목 더하기</button>
+  <label for="rmax">하루 최대 (냥)</label><input id="rmax" type="number" inputmode="numeric" min="0" step="100" value="${toNyang(r.max)}">
+  <button data-act="ny_saverules">${linked().length ? '저장하고 아이에게 보내기' : '저장하기'}</button></div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
+}
+
+function vParentGrantV2() {
+  const p = P();
+  const sign = ui.gsign || 1;
+  const amt = ui.gamt || 200;
+  return topbar('🪙 냥 주기 · 빼기') + `<div class="card"><h2>🪙 냥 직접 주기 · 빼기</h2>
+  <label for="gk">아이</label><select id="gk">${p.kids.map((k, i) => `<option value="${i}">${esc(k.kn)}</option>`).join('')}</select>
+  <div class="chips" style="margin:10px 0">
+    <button class="chip${sign > 0 ? ' on' : ''}" data-act="ny_gsign" data-v="1">➕ 냥 주기</button>
+    <button class="chip${sign < 0 ? ' on' : ''}" data-act="ny_gsign" data-v="-1">➖ 냥 빼기</button>
+  </div>
+  <label for="gm">${sign > 0 ? '줄 냥' : '뺄 냥'} (20냥 = 게임 1분)</label>
+  <input id="gm" type="number" inputmode="numeric" min="20" step="20" value="${amt}">
+  <div class="chips" style="margin:6px 0">
+    ${[100, 200, 500, 1000].map(v => `<button class="chip" data-act="ny_gpreset" data-v="${v}">${v.toLocaleString('ko-KR')}냥</button>`).join('')}
+  </div>
+  <label for="gr">이유</label><input id="gr" value="${esc(ui.greason || (sign > 0 ? '방 정리 잘했어요' : '약속을 못 지켰어요'))}">
+  <button class="${sign < 0 ? 'bad' : ''}" data-act="ny_grant">${sign > 0 ? '➕ 냥 주기' : '➖ 냥 빼기'}</button></div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
+}
+
 function vParentShopMgr() {
   const rewards = getParentRewards();
   return topbar('우리 집 가족 쿠폰 관리') +
@@ -1643,6 +1671,35 @@ document.addEventListener('click', async e => {
   e.stopImmediatePropagation();
   try {
     if (a === 'ny_aitab') { return go('ai', { aitab: b.dataset.t }); }
+    if (a === 'ny_gsign') { ui.gsign = +b.dataset.v; ui.gamt = parseInt($('#gm')?.value) || ui.gamt || 200; ui.greason = ui.gsign > 0 ? '방 정리 잘했어요' : '약속을 못 지켰어요'; return render(); }
+    if (a === 'ny_gpreset') { ui.gamt = +b.dataset.v; const el = $('#gm'); if (el) el.value = ui.gamt; return; }
+    if (a === 'ny_grant') {
+      const p = P(), kid = p.kids[+$('#gk').value]; if (!kid) return toast('먼저 아이를 연결해 주세요.');
+      const rawN = Math.abs(parseInt($('#gm')?.value) || 0);
+      if (rawN < 20) return toast('최소 20냥 이상 넣어 주세요.');
+      const mins = Math.max(1, Math.round(rawN / NYANG_RATE));
+      const d = (ui.gsign || 1) * mins;
+      const r = ($('#gr')?.value || '').trim();
+      p.serial++; const code = await pack('G', { f: p.fam, gid: rid(8), d, r, n: p.serial }, p.sk);
+      const out = { title: `${josa(kid.kn, '이에게', '에게')} 보내기`, text: `${d > 0 ? '🎁' : '⚠️'} ${kid.kn} ${d > 0 ? '+' : '-'}${fmtNyang(Math.abs(d))} (${r})`, code };
+      if (typeof deliver === 'function') return deliver([kid.kk], out);
+      return go('out', out);
+    }
+    if (a === 'ny_saverules') {
+      const p = P();
+      const rates = p.rules.rates.map((x, i) => {
+        const ny = Math.max(0, parseInt($('#rp' + i)?.value) || 0);
+        return { s: ($('#rs' + i)?.value || '').trim(), u: ($('#ru' + i)?.value || '').trim(), p: ny > 0 ? Math.max(1, Math.round(ny / NYANG_RATE)) : 0 };
+      }).filter(x => x.s);
+      const maxNy = Math.max(0, parseInt($('#rmax')?.value) || 0);
+      const maxM = maxNy > 0 ? Math.max(1, Math.round(maxNy / NYANG_RATE)) : 0;
+      p.rules = { v: p.rules.v + 1, max: maxM, rates, ...(p.rules.shop ? { shop: p.rules.shop } : {}), ...(p.rules.locks ? { locks: p.rules.locks } : {}) };
+      save();
+      const code = await pack('U', { f: p.fam, ...p.rules }, p.sk);
+      const out = { title: '규칙 보내기', text: `🪙 냥공부 환율이 바뀌었어요: ${rates.map(x => `${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join(', ')}, 하루 최대 ${fmtNyang(p.rules.max)}`, code };
+      if (typeof deliver === 'function' && p.kids.length) return deliver(p.kids.map(x => x.kk), out);
+      return go('out', out);
+    }
     if (a === 'ny_tut') { return go('tut', { tutStep: 0 }); }
     if (a === 'ny_tutstep') { ui.tutStep = Math.max(0, Math.min(2, (ui.tutStep || 0) + (+b.dataset.d || 0))); return render(); }
     if (a === 'ny_addrw') {
@@ -1968,10 +2025,12 @@ function aiQuickApproveCard(){
   return `<div class="card ny-inv">
     <h3>🪙 채점 확인 후 바로 승인하기</h3>
     <p class="muted">${esc(l.kn)} · ${esc(l.s)} ${esc(l.a)}${esc(l.u)} (예상 ${fmtNyang(l.m)})</p>
-    <div class="stepper" style="margin:8px 0">
-      <button class="sub" data-act="ai_gadj" data-d="-5" aria-label="100냥 빼기">−</button>
-      <div class="v num">${fmtNyang(ui.aig)}<div class="muted" style="font-size:13px">게임 ${ui.aig}분</div></div>
-      <button class="sub" data-act="ai_gadj" data-d="5" aria-label="100냥 더하기">+</button>
+    <div class="stepper" style="margin:8px 0;gap:6px">
+      <button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="ai_gadj" data-d="-5">-100</button>
+      <button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="ai_gadj" data-d="-1">-20</button>
+      <div class="v num" style="font-size:24px">${fmtNyang(ui.aig)}</div>
+      <button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="ai_gadj" data-d="1">+20</button>
+      <button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="ai_gadj" data-d="5">+100</button>
     </div>
     <div class="row">
       <button data-act="ai_quickok" data-id="${esc(l.id)}">✅ ${fmtNyang(ui.aig)} 바로 승인</button>
@@ -2761,7 +2820,7 @@ document.addEventListener('click',async e=>{
     if(a==='wipe'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}if(store.role==='kid')ckSave([]);store[store.role]=null;save();return go('home')}
   }catch(x){err(x)}
 });
-document.addEventListener('input',e=>{if((e.target.id==='bk'||e.target.id==='pg')&&store.role==='kid'){ui[e.target.id]=e.target.value;return}if(e.target.id==='amt'&&store.role==='kid'){const k=K();const rate=k.rules.rates[ui.si||0];ui.amt=e.target.value;const c=$('#calc');if(c){const _m=(parseInt(e.target.value)||0)*rate.p;c.textContent=fmtNyang(_m)+' ('+_m+'분)';}const btn=$('[data-act=sendreq]');if(btn){const ok=ui.photo&&(parseInt(e.target.value)||0)>0;btn.disabled=!ok;btn.classList.toggle('dim',!ok)}}});
+document.addEventListener('input',e=>{if((e.target.id==='bk'||e.target.id==='pg')&&store.role==='kid'){ui[e.target.id]=e.target.value;return}if(e.target.id==='amt'&&store.role==='kid'){const k=K();const rate=k.rules.rates[ui.si||0];ui.amt=e.target.value;const c=$('#calc');if(c){const _m=(parseInt(e.target.value)||0)*rate.p;c.textContent=fmtNyang(_m);}const btn=$('[data-act=sendreq]');if(btn){const ok=ui.photo&&(parseInt(e.target.value)||0)>0;btn.disabled=!ok;btn.classList.toggle('dim',!ok)}}});
 document.addEventListener('change',async e=>{
   const t=e.target;if((t.id==='bk'||t.id==='pg')&&store.role==='kid'){ui[t.id]=t.value;const n=$('#kchk');if(n&&ui.photo)n.innerHTML=chkList(kidChecks());return}
   if(t.type!=='file'||!t.files||!t.files[0])return;const f=t.files[0];t.value='';
