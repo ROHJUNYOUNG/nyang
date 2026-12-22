@@ -1748,6 +1748,29 @@ function vParentAiPrint(){
   </div>`;
 }
 
+function aiQuickApproveCard(){
+  if(!ui.aireqid)return '';
+  const p=P(),l=p&&p.log.find(x=>x.id===ui.aireqid);
+  if(!l)return '';
+  if(l.st==='ok')return `<div class="msg ok">✅ ${esc(l.kn)}에게 ${fmtNyang(l.g)} (${l.g}분) 승인 완료했어요!</div>`;
+  if(l.st==='no')return `<div class="msg warn">↩️ 반려 처리된 요청이에요.</div>`;
+  const day=dayOf(l.t),used=p.log.filter(x=>x.kk===l.kk&&x.st==='ok'&&dayOf(x.t)===day).reduce((a,b)=>a+b.g,0);
+  if(ui.aig==null)ui.aig=Math.max(0,Math.min(l.m,p.rules.max-used));
+  return `<div class="card ny-inv">
+    <h3>🪙 채점 확인 후 바로 승인하기</h3>
+    <p class="muted">${esc(l.kn)} · ${esc(l.s)} ${esc(l.a)}${esc(l.u)} (예상 ${fmtNyang(l.m)})</p>
+    <div class="stepper" style="margin:8px 0">
+      <button class="sub" data-act="ai_gadj" data-d="-5" aria-label="100냥 빼기">−</button>
+      <div class="v num">${fmtNyang(ui.aig)}<div class="muted" style="font-size:13px">게임 ${ui.aig}분</div></div>
+      <button class="sub" data-act="ai_gadj" data-d="5" aria-label="100냥 더하기">+</button>
+    </div>
+    <div class="row">
+      <button data-act="ai_quickok" data-id="${esc(l.id)}">✅ ${fmtNyang(ui.aig)} 바로 승인</button>
+      <button class="bad" data-act="ai_quickno" data-id="${esc(l.id)}">↩️ 반려</button>
+    </div>
+  </div>`;
+}
+
 function vParentAi(){
   if(ui.aiws)return vParentAiPrint();
   const p=P();
@@ -1867,8 +1890,8 @@ function vParentAi(){
   }
 
   return topbar('AI 채점 · 오답노트')+
-    (ui.aireqid?`<button class="ghost" style="margin-bottom:10px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 요청 승인 화면으로 돌아가기</button>`:'')+
-    tabs+body+
+    (ui.aireqid?`<button class="sub" style="margin-bottom:8px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 원래 요청 화면 보기</button>`:'')+
+    tabs+body+aiQuickApproveCard()+
     `<details style="margin:12px 0"><summary class="muted">AI 암호 · 학년 설정</summary><div class="card">
       <label for="aigrade2">학년</label><input id="aigrade2" value="${esc(aiStore.grade||'초등 2학년')}">
       <label for="aipin2">부모 AI 암호 변경</label><input id="aipin2" type="password" inputmode="numeric" value="${esc(aiStore.pin)}">
@@ -2021,6 +2044,19 @@ document.addEventListener('click',async e=>{
       const rec=aiStore.records.find(r=>r.id===b.dataset.rid);if(!rec)return;
       const it=rec.items[+b.dataset.idx];if(!it)return;
       it.reviewed=!it.reviewed;aiSave();return render();
+    }
+    if(a==='ai_gadj'){ui.aig=Math.max(0,(ui.aig||0)+ +b.dataset.d);return render()}
+    if(a==='ai_quickok'||a==='ai_quickno'){
+      const p=P(),l=p.log.find(x=>x.id===b.dataset.id);if(!l)return;
+      const g=a==='ai_quickok'?(ui.aig??l.m):0;
+      if(a==='ai_quickok'&&g<=0)return toast('0냥은 승인할 수 없어요. 반려를 눌러 주세요.');
+      const r=a==='ai_quickno'?'다시 해 오기':'';
+      p.serial++;const code=await pack('A',{f:p.fam,id:l.id,g,r,n:p.serial,x:now()+3*86400},p.sk);
+      l.st=g>0?'ok':'no';l.g=g;
+      const text=g>0?`✅ ${l.kn} ${l.s} ${l.a}${l.u} 승인! +${fmtNyang(g)} (${g}분)\n냥공부에 들어가면 지갑에 쌓여요.`:`↩️ ${l.kn} ${l.s} ${l.a}${l.u} 반려: ${r}\n냥공부에 이 메시지를 붙여 넣어 주세요.`;
+      l.out={title:g>0?`${josa(l.kn,'이에게','에게')} 승인 보내기`:`${josa(l.kn,'이에게','에게')} 반려 보내기`,text,code};save();
+      if(typeof deliver==='function')return deliver([l.kk],l.out,l);
+      return go('out',l.out);
     }
     if(a==='ai_gradereq'){
       const l=P().log.find(x=>x.id===b.dataset.id);if(!l)return;
