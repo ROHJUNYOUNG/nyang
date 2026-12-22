@@ -1689,7 +1689,7 @@ function reqPhoto(l){
   if(u)return `<img class="photo" src="${u}" alt="아이가 보낸 공부 사진"><p class="muted">공부한 흔적과 암호를 확인하세요. 승인하거나 반려하면 사진은 서버에서 바로 지워져요.</p>`;
   return `<div class="msg warn">${l.st==='exp'?'하루가 지나 사진이 지워졌어요. 아이가 다시 찍어 보내야 해요.':'사진을 불러오는 중이에요…'}</div>`;
 }
-const kakaoIn=h=>linked().length?`<details><summary>카톡으로 받은 글 넣기</summary>${h}</details>`:h;
+const kakaoIn=h=>FB?'':h;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 function boxCard(){
