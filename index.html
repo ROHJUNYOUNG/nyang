@@ -96,6 +96,7 @@ a.btn{text-decoration:none;box-sizing:border-box}
 .ai-ok{border-left:4px solid #16a34a}
 .ai-bad{border-left:4px solid #dc2626}
 .ai-warn{border-left:4px solid #d97706}
+.ai-tip{border-left:4px solid #2563eb;background:#f8fbff}
 .ai-sim{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1}
 .ws-sheet{background:#fff;color:#111;border:1px solid #d1d5db;border-radius:12px;padding:20px;margin:10px 0}
 .ws-head{border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
@@ -1331,26 +1332,37 @@ function aiRenderRecord(rec){
 }
 
 function aiWritingCopyText(w){
-  const corr=(w.corrections||[]).map((c,i)=>`${i+1}. [${c.category}] "${c.before}" → "${c.after}" (${c.reason})`).join('\n');
-  return `✍️ 냥공부 글쓰기 첨삭 (${w.date} · ${w.kidName||'아이'} · ${w.title})\n\n💭 글의 의도:\n${w.intent}\n\n🌟 잘 쓴 점:\n${w.praise}\n\n🔍 고쳐 볼 곳:\n${corr||'고칠 곳이 거의 없어요!'}\n\n✨ 가다듬은 글:\n${w.polishedText}\n\n💡 다음 팁: ${w.nextTip}`;
+  const fixes=(w.fixes||w.corrections||[]).map((c,i)=>`${i+1}. [${c.category}] "${c.before}" → "${c.after}" (${c.reason})`).join('\n');
+  const sugs=(w.suggestions||[]).map((s,i)=>`${i+1}. [${s.category}] "${s.original}" → "${s.idea}" (${s.comment})`).join('\n');
+  return `✍️ 냥공부 글쓰기 첨삭 (${w.date} · ${w.kidName||'아이'} · ${w.title})\n\n💭 글의 의도:\n${w.intent}\n\n🌟 잘 쓴 점:\n${w.praise}\n\n✏️ 바르게 고칠 곳:\n${fixes||'맞춤법과 문법이 아주 바르게 쓰였어요!'}\n\n💬 이렇게 써 보면 어떨까요? (제안):\n${sugs||'원래 표현이 자연스러워요!'}\n\n✨ 참고용 제안 글:\n${w.polishedText}\n\n💡 다음 팁: ${w.nextTip}`;
 }
 
 function aiRenderWriting(w){
-  const corrs=w.corrections||[];
+  const fixes=w.fixes||w.corrections||[];
+  const sugs=w.suggestions||[];
   return `<div class="card">
     <span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')} · ${esc(w.writingType||'글쓰기')}</span>
     <h2 style="margin:2px 0 8px">${esc(w.title||'글쓰기 첨삭')}</h2>
     ${w.intent?`<div class="msg ok">💭 <b>쓰려고 한 의도:</b> ${esc(w.intent)}</div>`:''}
     ${w.praise?`<p style="margin:8px 0">🌟 <b>잘 쓴 점:</b> ${esc(w.praise)}</p>`:''}
     <details style="margin:8px 0"><summary>아이가 쓴 원문 보기</summary><div class="ai-sim" style="white-space:pre-wrap">${esc(w.originalText||'')}</div></details>
-    <h3>5가지 기준 꼼꼼 첨삭 (${corrs.length}건)</h3>
-    ${!corrs.length?'<p class="muted">맞춤법·띄어쓰기·문법·주어술어 호응이 모두 훌륭해요!</p>':corrs.map(c=>`
+    <h3>✏️ 바르게 고칠 곳 (맞춤법 · 띄어쓰기 · 문법 · 주어·술어)</h3>
+    ${!fixes.length?'<p class="muted">맞춤법·띄어쓰기·문법·주어술어 호응이 모두 바르게 쓰였어요!</p>':fixes.map(c=>`
       <div class="ai-item ai-warn">
-        <b>[${esc(c.category||'첨삭')}]</b>
-        <p style="margin:6px 0 2px"><span style="text-decoration:line-through;color:#dc2626">${esc(c.before||'')}</span> → <b style="color:#16a34a">${esc(c.after||'')}</b></p>
+        <b>[${esc(c.category||'바로잡기')}]</b>
+        <p style="margin:6px 0 2px">${esc(c.before||'')} → <b style="color:#16a34a">${esc(c.after||'')}</b></p>
         <p class="muted" style="margin:0">💬 ${esc(c.reason||'')}</p>
       </div>`).join('')}
-    <h3 style="margin-top:14px">✨ 전체적으로 가다듬은 글</h3>
+    <h3 style="margin-top:14px">💬 이렇게 써 보면 어떨까요? (표현 · 단어 제안)</h3>
+    ${!sugs.length?'<p class="muted">원래 쓴 표현이 아이의 마음과 잘 어울려요!</p>':sugs.map(s=>`
+      <div class="ai-item ai-tip">
+        <b>[${esc(s.category||'표현 제안')}]</b>
+        <p style="margin:6px 0 2px"><span class="muted">원래 표현:</span> ${esc(s.original||'')}</p>
+        <p style="margin:2px 0 4px"><b>제안:</b> ${esc(s.idea||'')}</p>
+        <p class="muted" style="margin:0">💡 ${esc(s.comment||'')}</p>
+      </div>`).join('')}
+    <h3 style="margin-top:14px">✨ 참고용으로 가다듬어 본 글</h3>
+    <p class="muted" style="margin:0 0 6px">${esc(w.polishedNote||'원래 글의 마음을 살려 이렇게 다듬어 보면 어떨까요?')}</p>
     <div class="ai-sim" style="white-space:pre-wrap;line-height:1.65">${esc(w.polishedText||'')}</div>
     ${w.nextTip?`<p style="margin:10px 0 0">💡 <b>다음 글쓰기 팁:</b> ${esc(w.nextTip)}</p>`:''}
     <button class="sub" style="margin-top:10px" data-act="copy" data-text="${esc(aiWritingCopyText(w))}">첨삭 결과 복사</button>
@@ -1457,7 +1469,7 @@ function vParentAi(){
     const latestW=ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):aiStore.writings[0];
     body=`<div class="card">
       <h2>글쓰기 AI 첨삭</h2>
-      <p class="muted">맞춤법·띄어쓰기·적절한 단어·문법·주어술어 호응을 검사하고, 글의 의도를 살려 전체를 가다듬어 줘요. ${esc(usageStr)}</p>
+      <p class="muted">O/X 채점 없이 맞춤법·띄어쓰기·문법·주어술어만 바로잡고, 더 나은 표현은 의도에 맞춰 부드럽게 제안해 줘요. ${esc(usageStr)}</p>
       <div class="row" style="gap:8px">
         <div style="flex:1"><label for="aiwkid">아이</label><select id="aiwkid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
         <div style="flex:1"><label for="aiwtype">글 종류</label><select id="aiwtype">${['일기','독후감','체험문','글짓기'].map(t=>`<option value="${t}"${t===selType?' selected':''}>${t}</option>`).join('')}</select></div>
@@ -1467,7 +1479,7 @@ function vParentAi(){
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}
     </div>
     ${latestW?aiRenderWriting(latestW):''}
-    ${aiStore.writings.length>1?`<div class="card"><h3>최근 글쓰기 첨삭</h3><ul class="list">${aiStore.writings.slice(0,10).map(w=>`<li><span class="t"><b>${esc(w.title||w.writingType)}</b> (${(w.corrections||[]).length}건)<br><span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openw" data-wid="${esc(w.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
+    ${aiStore.writings.length>1?`<div class="card"><h3>최근 글쓰기 첨삭</h3><ul class="list">${aiStore.writings.slice(0,10).map(w=>`<li><span class="t"><b>${esc(w.title||w.writingType)}</b><br><span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openw" data-wid="${esc(w.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
   } else if(tab==='notes'){
     const filter=ui.aifilt||'open';
     const cards=[];
@@ -1594,7 +1606,7 @@ async function aiRunWriting(blobOrUrl,meta){
     aiStore.writings=aiStore.writings.slice(0,100);
     aiSave();
     ui.aibusy=false;ui.aiwid=w.id;ui.aitab='writing';
-    toast(`글쓰기 첨삭 완료! (${(w.corrections||[]).length}건)`);
+    toast('글쓰기 첨삭이 끝났어요!');
     go('ai',{aitab:'writing',aiwid:w.id,aiwprev:preview});
   }catch(e){
     ui.aibusy=false;ui.aierr=e.message||String(e);
