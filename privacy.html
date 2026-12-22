@@ -52,16 +52,58 @@
     <li>법정대리인은 언제든 기기 설정에서 아이의 기록을 삭제하거나 앱을 제거하여 모든 데이터를 즉시 파기할 수 있습니다.</li>
   </ul>
 
-  <h2>4. 완전 익명화된 학습 통계의 활용</h2>
+  <h2>4. 개인정보의 보유·이용 기간 및 파기 절차</h2>
+  <p>서비스는 법령에 따른 보유 기간 또는 이용자가 동의한 기간 동안만 최소한의 정보를 보관하며, 목적이 달성되거나 기간이 끝나면 지체 없이 복구 불가능한 방법으로 파기합니다.</p>
+  <table style="width:100%;border-collapse:collapse;font-size:14px;margin:10px 0">
+    <thead>
+      <tr style="background:#F3F4F6;text-align:left">
+        <th style="padding:8px;border:1px solid #E5E7EB">항목</th>
+        <th style="padding:8px;border:1px solid #E5E7EB">보관 기간 및 파기 시점</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="padding:8px;border:1px solid #E5E7EB">공부 인증 사진 (종단간 암호화)</td>
+        <td style="padding:8px;border:1px solid #E5E7EB">승인·반려 시 <strong>즉시 삭제</strong>, 미처리 시 <strong>24시간 후</strong> 읽기 차단 및 삭제</td>
+      </tr>
+      <tr>
+        <td style="padding:8px;border:1px solid #E5E7EB">AI 채점 · 글쓰기 첨삭 이미지</td>
+        <td style="padding:8px;border:1px solid #E5E7EB">결과 생성 직후 <strong>서버에 저장하지 않고 즉시 폐기</strong></td>
+      </tr>
+      <tr>
+        <td style="padding:8px;border:1px solid #E5E7EB">부모–아이 요청함 메시지 (암호화)</td>
+        <td style="padding:8px;border:1px solid #E5E7EB">상대방 수신 시 <strong>즉시 삭제</strong>, 미수신 시 <strong>7일 후</strong> 읽기 차단 및 삭제</td>
+      </tr>
+      <tr>
+        <td style="padding:8px;border:1px solid #E5E7EB">6자리 가족 초대 코드</td>
+        <td style="padding:8px;border:1px solid #E5E7EB">연결 완료 시 <strong>즉시 삭제</strong>, 미사용 시 <strong>10분 후</strong> 만료 및 삭제</td>
+      </tr>
+      <tr>
+        <td style="padding:8px;border:1px solid #E5E7EB">클라우드 백업 계정 (이메일 · 오답노트 · 리포트)</td>
+        <td style="padding:8px;border:1px solid #E5E7EB"><strong>회원 탈퇴 시 즉시 파기</strong> (장기 미접속 무료 계정은 1년 경과 시 30일 전 이메일 안내 후 파기)</td>
+      </tr>
+      <tr>
+        <td style="padding:8px;border:1px solid #E5E7EB">유료 결제 · 청약철회 기록 <em>(유료화 시)</em></td>
+        <td style="padding:8px;border:1px solid #E5E7EB">전자상거래법에 따라 <strong>5년 보관</strong> 후 파기 (소비자 불만·분쟁 기록 <strong>3년</strong>)</td>
+      </tr>
+      <tr>
+        <td style="padding:8px;border:1px solid #E5E7EB">완전 익명 학습 통계 (오류 태그 집계)</td>
+        <td style="padding:8px;border:1px solid #E5E7EB">개인을 알아볼 수 없는 통계 수치만 보관 (개인정보 미포함)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p><strong>파기 방법:</strong> 전자적 파일은 복구할 수 없는 기술적 방법(DB 문서 영구 삭제 및 인증 계정 삭제)으로 즉시 파기합니다. 앱 내 <code>설정 → 회원 탈퇴 · 데이터 삭제</code> 버튼으로 이용자가 직접 즉시 파기할 수 있습니다.</p>
+
+  <h2>5. 완전 익명화된 학습 통계의 활용</h2>
   <p>서비스 품질 개선, 초등 교과과정별 취약 유형 분석 및 학습 교재·콘텐츠 연구를 위해, <strong>특정 개인을 전혀 알아볼 수 없도록 이름·사진·원문을 완전히 제거한 통계 데이터</strong>(예: 학년, 과목, 단원, 표준 오답 유형 코드별 집계 수)만을 분리하여 활용할 수 있습니다.</p>
 
-  <h2>5. 제3자 제공 및 처리 위탁</h2>
+  <h2>6. 제3자 제공 및 처리 위탁</h2>
   <ul>
     <li>서비스는 이용자의 개인정보를 제3자에게 판매하거나 광고 목적으로 제공하지 않습니다.</li>
     <li>안정적인 메시지 전달 및 AI 채점을 위해 Google Cloud / Firebase 인프라(Cloud Firestore, Cloud Run, Vertex AI)를 이용합니다.</li>
   </ul>
 
-  <h2>6. 문의 및 권리 행사</h2>
+  <h2>7. 문의 및 권리 행사</h2>
   <p>개인정보 열람·삭제 요청 및 정책 문의는 아래 연락처로 보내 주시면 신속히 처리하겠습니다.</p>
   <p><strong>개인정보 보호책임자:</strong> 냥공부 운영자 (노준영)<br><strong>이메일:</strong> <a href="mailto:roharchitect@gmail.com">roharchitect@gmail.com</a></p>
   <p style="margin-top:20px"><a href="./">← 냥공부 부모 화면으로 돌아가기</a> · <a href="./terms.html">이용약관 보기</a></p>
