@@ -997,6 +997,7 @@ async function vParent(){
   if(s==='ai')return vParentAi();
   if(s==='tut')return vTutorialV2();
   if(s==='shopmgr')return vParentShopMgr();
+  if(s==='lockmgr')return vParentAppLockMgr();
   if(s==='spend')return vParentSpend();
   // 홈
   const fams=[...new Set(p.kids.map(x=>x.kf||p.fam))];if(!fams.length)fams.push(p.fam);
@@ -1016,7 +1017,7 @@ async function vParent(){
   <div class="card"><h3>AI 채점 · 오답노트</h3><p class="muted">문제집 사진을 채점하고, 틀린 문제와 비슷한 연습 문제·주간 리포트를 만들어요.</p><button data-act="go" data-s="ai">📝 AI 채점 · 오답노트${aiOpenWrongCount()?` (${aiOpenWrongCount()})`:""}</button></div>
   <div class="card"><h3>다른 일</h3>
   ${p.kids.length?'<button class="sub" data-act="go" data-s="grant">🪙 냥 직접 주기·빼기</button>':''}
-  <button class="sub" data-act="go" data-s="rules">🪙 과목별 냥 환율과 하루 최대치</button><button class="sub" data-act="go" data-s="shopmgr">🎁 우리 집 가족 쿠폰 관리</button>
+  <button class="sub" data-act="go" data-s="rules">🪙 과목별 냥 환율과 하루 최대치</button><button class="sub" data-act="go" data-s="shopmgr">🎁 우리 집 가족 쿠폰 관리</button><button class="sub" data-act="go" data-s="lockmgr">🔒 제한할 게임·영상 앱 고르기</button>
   <button class="sub" data-act="go" data-s="lockhelp">게임은 어떻게 잠기나요</button>
   ${p.kids.length?'<button class="sub" data-act="go" data-s="pair">아이 한 명 더 짝짓기</button>':''}</div>
   ${p.log.length?`<div class="card"><h3>최근 기록</h3><ul class="list">${p.log.slice(-8).reverse().map(l=>`<li><span class="t">${esc(l.kn)} ${esc(l.s)} ${esc(l.a)}${esc(l.u)}<br><span class="muted">${fmtTime(l.t)}</span></span><span class="num ${l.st==='ok'?'plus':l.st==='no'?'minus':''}">${l.st==='ok'?'+'+fmtNyang(l.g):l.st==='no'?'반려':l.st==='exp'?'만료':'대기'}</span></li>`).join('')}</ul></div>`:''}`;
@@ -1101,6 +1102,7 @@ async function vKid(){
   if(s==='out')return topbar(k.name)+(ui.note?`<div class="msg ok">${esc(ui.note)}</div>`:'')+shareBlock(ui.title,ui.text,ui.code,{photo:ui.photo,noqr:ui.noqr})+'<button class="sub" data-act="go" data-s="home">처음으로</button>';
   if(s==='sent')return topbar(k.name)+vSent();
   if(s==='tut')return vTutorialV2();
+  if(s==='shield')return vKidShieldPreview();
   if(s==='spend')return vKidShopV2();
   if(s==='settings')return vSettings();
   if(s==='got')return topbar(k.name)+`<div class="hero">${CAT_V2}<div><div class="big">${ui.plus?'+'+ui.plus+'분':'괜찮아'}</div><p>${esc(ui.msg)}</p></div></div><button data-act="go" data-s="home">좋아!</button>`;
@@ -1108,7 +1110,7 @@ async function vKid(){
   const pend=livePending();
   return topbar(k.name+'의 냥공부')+
   `<div class="hero">${CAT_V2}<div><div>내 냥 지갑 🪙</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
-  <div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">공부한 쪽의 빈 곳에 이 숫자를 크고 또박또박 적고 같이 찍어요.</p>
+  ${kidLockPreviewCard()}<div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">공부한 쪽의 빈 곳에 이 숫자를 크고 또박또박 적고 같이 찍어요.</p>
   <button data-act="go" data-s="study">📸 공부 인증하고 냥 벌기</button>
   ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}</div>
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${r.m}분<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
@@ -1213,7 +1215,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{})};save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 과목별 시간을 새로 정했어요.`});return;
+      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{})};save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 과목별 시간을 새로 정했어요.`});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -1264,6 +1266,113 @@ const DEFAULT_SHOP = [
   { id: 'r_ice', icon: '🍦', name: '간식 · 아이스크림 교환권', m: 50, kind: 'reward' },
   { id: 'r_mov', icon: '🎬', name: '주말 가족 영화 고르기', m: 100, kind: 'reward' }
 ];
+
+const DEFAULT_LOCK_APPS = [
+  { id: 'roblox', icon: '🎮', name: '로블록스' },
+  { id: 'youtube', icon: '📺', name: '유튜브' },
+  { id: 'minecraft', icon: '🧱', name: '마인크래프트' },
+  { id: 'brawl', icon: '⚔️', name: '브롤스타즈' },
+  { id: 'ytkids', icon: '🧸', name: '유튜브 키즈' },
+  { id: 'netflix', icon: '🍿', name: '넷플릭스' },
+  { id: 'tiktok', icon: '🎵', name: '틱톡' },
+  { id: 'insta', icon: '📷', name: '인스타그램' }
+];
+
+function getLockedApps() {
+  const m = store.role === 'kid' ? K() : P();
+  if (!m) return ['roblox', 'youtube'];
+  if (!m.rules) m.rules = {};
+  if (!Array.isArray(m.rules.locks)) m.rules.locks = ['roblox', 'youtube'];
+  return m.rules.locks;
+}
+
+function getAppMeta(id) {
+  return DEFAULT_LOCK_APPS.find(a => a.id === id) || { id, icon: '📱', name: id };
+}
+
+// 아이 웹 시험판용 실시간 열림 타이머 (localStorage)
+const SIM_KEY = 'nyang-sim-play-v1';
+function getSimPlay() {
+  try {
+    const j = JSON.parse(localStorage.getItem(SIM_KEY) || 'null');
+    if (j && j.endAt > Date.now()) return j;
+  } catch (e) {}
+  return null;
+}
+function setSimPlay(mins) {
+  if (!mins || mins <= 0) { localStorage.removeItem(SIM_KEY); return; }
+  localStorage.setItem(SIM_KEY, JSON.stringify({ mins, endAt: Date.now() + mins * 60000 }));
+}
+function fmtLeftSec(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(s / 60), r = s % 60;
+  return `${m}분 ${String(r).padStart(2, '0')}초`;
+}
+
+function vParentAppLockMgr() {
+  const chosen = getLockedApps();
+  const custom = chosen.filter(id => !DEFAULT_LOCK_APPS.some(a => a.id === id));
+  return topbar('🔒 제한할 앱 고르기') +
+    `<div class="card">
+      <h2>🔒 평소에 잠가 둘 게임 · 영상 앱</h2>
+      <p class="muted">고른 앱은 평소에 잠겨 있다가, 아이가 냥 상점에서 시간을 살 때만 열려요.<br>(아이폰 웹에서는 UI 미리보기로 체험할 수 있어요)</p>
+      <div class="chips" style="margin:12px 0">
+        ${DEFAULT_LOCK_APPS.map(a => `<button class="chip${chosen.includes(a.id) ? ' on' : ''}" data-act="ny_togapp" data-id="${esc(a.id)}">${a.icon} ${esc(a.name)}</button>`).join('')}
+        ${custom.map(name => `<button class="chip on" data-act="ny_togapp" data-id="${esc(name)}">📱 ${esc(name)} ✕</button>`).join('')}
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="newapp" placeholder="직접 앱 이름 추가 (예: 무한의 계단)" aria-label="앱 이름">
+        <button class="small sub" data-act="ny_addapp" style="flex:none">추가</button>
+      </div>
+      <p class="muted" style="margin-top:10px">현재 선택됨: <b>${chosen.length}개</b> (${chosen.map(id => getAppMeta(id).name).join(', ') || '없음'})</p>
+    </div>
+    <button data-act="ny_sendlocks">아이 기기에 잠금 목록 반영하기</button>
+    <button class="sub" data-act="go" data-s="home">처음으로</button>`;
+}
+
+function kidLockPreviewCard() {
+  if (typeof NATIVE !== 'undefined' && NATIVE) return '';
+  const chosen = getLockedApps();
+  if (!chosen.length) return '';
+  const sim = getSimPlay();
+  if (sim) {
+    const leftMs = sim.endAt - Date.now();
+    return `<div class="card" style="border:2px solid #16a34a">
+      <h3>🟢 게임 · 영상 열림 (남은 시간 <span id="nysimleft">${fmtLeftSec(leftMs)}</span>)</h3>
+      <div class="chips" style="margin:8px 0">${chosen.map(id => { const a = getAppMeta(id); return `<button class="chip on" style="background:#16a34a;border-color:#16a34a" data-act="ny_tryapp" data-id="${esc(id)}">${a.icon} ${esc(a.name)} 열림</button>`; }).join('')}</div>
+      <p class="muted">일찍 그만두면 남은 냥을 지갑으로 돌려받아요! (웹 UI 체험 모드)</p>
+      <button class="ghost" data-act="ny_simstop">⏹️ 그만 놀고 남은 냥 돌려받기</button>
+    </div>`;
+  }
+  return `<div class="card">
+    <h3>🔒 잠긴 게임 · 영상 (${chosen.length}개)</h3>
+    <div class="chips" style="margin:8px 0">${chosen.map(id => { const a = getAppMeta(id); return `<button class="chip" data-act="ny_tryapp" data-id="${esc(id)}">🔒 ${a.icon} ${esc(a.name)}</button>`; }).join('')}</div>
+    <p class="muted">앱을 눌러 잠금 화면을 미리 체험해 보세요. 냥 상점에서 시간을 사면 열려요!</p>
+  </div>`;
+}
+
+function vKidShieldPreview() {
+  const a = getAppMeta(ui.shieldApp || 'roblox');
+  return topbar('잠금 화면 미리보기') +
+    `<div class="card" style="text-align:center;padding:28px 18px">
+      <div style="width:116px;margin:0 auto 12px">${CAT_V2}</div>
+      <h2>🔒 ${a.icon} ${esc(a.name)} 잠겨 있어요!</h2>
+      <p style="margin:10px 0 18px;line-height:1.6">지금은 공부해서 <b>냥(🪙)</b>을 모을 시간이에요.<br>냥 상점에서 게임 이용권을 사면 바로 열려요!</p>
+      <button data-act="go" data-s="spend">🏪 냥 상점으로 가기</button>
+      <button class="sub" data-act="go" data-s="home">홈으로 돌아가기</button>
+      <p class="muted" style="margin-top:14px;font-size:13px">※ 아이폰 정식 앱에서는 실제로 이 앱을 누를 때 위 차단 화면이 뜹니다.</p>
+    </div>`;
+}
+
+// 1초마다 웹 시뮬레이터 카운트다운 갱신
+setInterval(() => {
+  if (store.role !== 'kid' || (typeof NATIVE !== 'undefined' && NATIVE)) return;
+  const el = document.getElementById('nysimleft');
+  if (!el) return;
+  const sim = getSimPlay();
+  if (!sim) { render(); return; }
+  el.textContent = fmtLeftSec(sim.endAt - Date.now());
+}, 1000);
 
 function getShopItems() {
   const m = store.role === 'kid' ? K() : P();
@@ -1503,6 +1612,40 @@ document.addEventListener('click', async e => {
       const out = { title: '가족 쿠폰 보내기', text: '🏪 우리 집 냥 상점 쿠폰이 새로 바뀌었어요!', code };
       if (typeof deliver === 'function' && p.kids.length) return deliver(p.kids.map(x => x.kk), out);
       return go('out', out);
+    }
+    if (a === 'ny_togapp') {
+      const list = getLockedApps(), id = b.dataset.id;
+      const i = list.indexOf(id);
+      if (i >= 0) list.splice(i, 1); else list.push(id);
+      save(); return render();
+    }
+    if (a === 'ny_addapp') {
+      const nm = ($('#newapp')?.value || '').trim().slice(0, 16); if (!nm) return toast('앱 이름을 입력해 주세요.');
+      const list = getLockedApps();
+      if (!list.includes(nm)) list.push(nm);
+      save(); toast(`'${nm}' 추가했어요`); return render();
+    }
+    if (a === 'ny_sendlocks') {
+      const p = P(); p.rules.v = (p.rules.v || 1) + 1; save();
+      const code = await pack('U', { f: p.fam, ...p.rules }, p.sk);
+      const out = { title: '잠금 앱 목록 보내기', text: `🔒 잠금 앱 목록이 바뀌었어요 (${getLockedApps().length}개)`, code };
+      if (typeof deliver === 'function' && p.kids.length) return deliver(p.kids.map(x => x.kk), out);
+      return go('out', out);
+    }
+    if (a === 'ny_tryapp') {
+      const sim = getSimPlay();
+      if (sim) return toast(`🟢 ${getAppMeta(b.dataset.id).name} 실행 가능! (${fmtLeftSec(sim.endAt - Date.now())} 남음)`);
+      return go('shield', { shieldApp: b.dataset.id });
+    }
+    if (a === 'ny_simstop') {
+      const sim = getSimPlay();
+      const refund = sim ? Math.floor((sim.endAt - Date.now()) / 60000) : 0;
+      setSimPlay(0);
+      if (refund > 0) {
+        const k = K(); k.wallet += refund; k.hist.push({ t: now(), d: refund, w: `그만 놀고 ${fmtNyang(refund)} 돌려받음` }); save();
+        toast(`${fmtNyang(refund)} (${refund}분)을 지갑에 돌려받았어요!`);
+      } else { toast('게임을 다시 잠갔어요!'); }
+      return render();
     }
     if (a === 'ny_mkinv') {
       b.disabled = true; b.textContent = '코드 만드는 중…';
@@ -2502,7 +2645,7 @@ document.addEventListener('click',async e=>{
     if(a==='addrate'){P().rules.rates.push({s:'새 과목',u:'쪽',p:1});save();return render()}
     if(a==='saverules'){
       const p=P();const rates=p.rules.rates.map((x,i)=>({s:$('#rs'+i).value.trim(),u:$('#ru'+i).value.trim(),p:Math.max(0,parseInt($('#rp'+i).value)||0)})).filter(x=>x.s);
-      p.rules={v:p.rules.v+1,max:Math.max(0,parseInt($('#rmax').value)||0),rates,...(p.rules.shop?{shop:p.rules.shop}:{})};save();
+      p.rules={v:p.rules.v+1,max:Math.max(0,parseInt($('#rmax').value)||0),rates,...(p.rules.shop?{shop:p.rules.shop}:{}),...(p.rules.locks?{locks:p.rules.locks}:{})};save();
       const code=await pack('U',{f:p.fam,...p.rules},p.sk);
       return deliver(P().kids.map(x=>x.kk),{title:'규칙 보내기',text:`📋 냥공부 규칙이 바뀌었어요: ${rates.map(x=>`${x.s} ${x.u}당 ${x.p}분`).join(', ')}, 하루 최대 ${p.rules.max}분\n냥공부에 이 메시지를 붙여 넣어 주세요.`,code});
     }
@@ -2532,7 +2675,7 @@ document.addEventListener('click',async e=>{
     }
     if(a==='resend'){const k=K();const r=k.pending[b.dataset.id];return go('out',{title:'다시 보내기',text:`📚 ${k.name} ${r.s} ${r.a}${r.u} 했어요! 오늘의 암호 ${r.c} · ${r.m}분 부탁해요\n냥공부 부모 화면에 이 메시지를 붙여 넣어 주세요.`,code:r.code})}
     if(a==='spend'){
-      const k=K();const m=Math.min(k.wallet,+b.dataset.m);if(m<=0)return;k.wallet-=m;const id=rid(8);k.hist.push({t:now(),d:-m,w:'게임 시간으로 씀'});save();
+      const k=K();const m=Math.min(k.wallet,+b.dataset.m);if(m<=0)return;k.wallet-=m;const id=rid(8);k.hist.push({t:now(),d:-m,w:'게임 시간으로 씀'});save();if(typeof NATIVE==='undefined'||!NATIVE)setSimPlay(m);
       const code=await pack('S',{f:k.fam,id,m,t:now()},k.sk);
       return go('out',{title:'열어 달라고 보내기',note:`지갑에서 ${m}분을 뺐어요. 엄마·아빠가 열어 주면 놀아요!`,text:`🎮 ${k.name} 지갑에서 ${m}분 쓸게요. 게임 ${m}분 열어 주세요!`,code,noqr:false});
     }
