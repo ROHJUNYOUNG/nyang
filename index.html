@@ -1017,7 +1017,7 @@ async function vParent(){
   ${kakaoIn(inbox('아이가 카톡으로 보낸 요청 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
   ${kidsHtml}
   <div class="card"><h3>관리</h3><div class="ny-grid">${p.kids.length?'<button class="sub" data-act="go" data-s="grant">🪙 냥 주기·빼기</button>':''}<button class="sub" data-act="go" data-s="lockmgr">🔒 잠금 앱 관리</button><button class="sub" data-act="go" data-s="shopmgr">🎁 가족 쿠폰</button><button class="sub" data-act="go" data-s="rules">⚙️ 환율·규칙</button></div></div>
-  ${p.log.length?`<div class="card"><h3>최근 기록</h3><ul class="list">${p.log.slice(-8).reverse().map(l=>`<li><span class="t">${esc(l.kn)} ${esc(l.s)} ${esc(l.a)}${esc(l.u)}<br><span class="muted">${fmtTime(l.t)}</span></span><span class="num ${l.st==='ok'?'plus':l.st==='no'?'minus':''}">${l.st==='ok'?'+'+fmtNyang(l.g):l.st==='no'?'반려':l.st==='exp'?'만료':'대기'}</span></li>`).join('')}</ul></div>`:''}`;
+  ${p.log.length?`<div class="card"><h3>최근 기록</h3><ul class="list">${p.log.slice(-8).reverse().map(l=>`<li><span class="t">${esc(l.kn)} ${esc(l.s)} ${esc(l.a)}${esc(l.u)}<br><span class="muted">${fmtTime(l.t)}</span></span><span class="num ${l.st==='ok'?'plus':l.st==='no'?'minus':''}">${l.st==='ok'?(l.by?l.by+' 승인 +':'+')+fmtNyang(l.g):l.st==='no'?(l.by?l.by+' 반려':'반려'):l.st==='other'?'처리됨':l.st==='exp'?'만료':'대기'}</span></li>`).join('')}</ul></div>`:''}`;
 }
 async function vParentPair(){
   const p=P();
@@ -1175,7 +1175,7 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p);save();return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p);save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
         const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
@@ -2443,8 +2443,14 @@ async function pullText(p,coll){
     if(srvNow()-d.t<LIMIT.textLife){
       let code;try{code=dec.decode(await unseal(r,coll,d.c))}catch(e){continue}
       const id=codeId(code),was=isKid()&&id&&K().pending[id]?K().pending[id].bx:null;
+      let parsedA=null;try{const ps=code.split('.');if(ps[1]==='A')parsedA=JSON.parse(dec.decode(ub64(ps[2])))}catch(e){}
       try{const n=await absorb(code);if(n)news.push(n)}catch(e){}
-      if(was)for(const x of was)if(x.to!==p.id)try{await commit([del(`boxes/${x.box}/req/${x.slot}`,x.ut)])}catch(e){}
+      if(was)for(const x of was)if(x.to!==p.id){
+        try{await commit([del(`boxes/${x.box}/req/${x.slot}`,x.ut)])}catch(e){}
+        if(parsedA){
+          try{const k=K(),note=await pack('S',{f:k.fam,id:rid(8),m:0,doneId:id,by:p.name,g:parsedA.g||0,r:parsedA.r||'',t:now()},k.sk);enqueue(x.to,'up',note)}catch(e){}
+        }
+      }
     }
     await commit([del(d.name,d.ut)]).catch(e=>{if(e.status==='NETWORK')throw e});
   }
@@ -2482,6 +2488,11 @@ async function doSync(){
         const q=await getDoc(`boxes/${r.box}/quota/q`),last=q?q.fields.last.timestampValue:'';
         if(last&&last!==r.last){for(const s of LIMIT.slots)if(await pullReq(p,s))fresh++;r.last=last}
         if((await pullText(p,'up')).length)upNew=true;
+        // 다른 부모가 이미 처리해 아이 기기가 req 슬롯을 지웠는지 확인
+        for(const l of P().log.filter(x=>x.kk===p.id&&x.st==='wait'&&x.bx)){
+          const still=await getDoc(`boxes/${r.box}/req/${l.bx.slot}`).catch(()=>true);
+          if(!still){l.st='other';l.by=l.by||'다른 부모';const u=pics.get(l.id);if(u){URL.revokeObjectURL(u);pics.delete(l.id)}save();upNew=true}
+        }
       }
     }catch(e){fail=e.status==='TAKEN'?`${p.name}: ${e.message}`:e.status==='NETWORK'?'지금은 요청함에 연결이 안 돼요. 인터넷을 확인해 주세요.':'요청함에 문제가 있어요: '+e.message;console.warn('inbox',e)}
   }
