@@ -1866,7 +1866,9 @@ function vParentAi(){
     </div>`:''}`;
   }
 
-  return topbar('AI 채점 · 오답노트')+tabs+body+
+  return topbar('AI 채점 · 오답노트')+
+    (ui.aireqid?`<button class="ghost" style="margin-bottom:10px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 요청 승인 화면으로 돌아가기</button>`:'')+
+    tabs+body+
     `<details style="margin:12px 0"><summary class="muted">AI 암호 · 학년 설정</summary><div class="card">
       <label for="aigrade2">학년</label><input id="aigrade2" value="${esc(aiStore.grade||'초등 2학년')}">
       <label for="aipin2">부모 AI 암호 변경</label><input id="aipin2" type="password" inputmode="numeric" value="${esc(aiStore.pin)}">
@@ -1876,14 +1878,22 @@ function vParentAi(){
 }
 
 function aiReqBtn(l){
-  if(!AI_URL||!l.bx||!pics.has(l.id))return '';
+  if(!AI_URL||!l.bx)return '';
   const exist=aiStore.records.find(r=>r.reqId===l.id);
-  if(exist)return `<button class="ghost" data-act="ai_openrec" data-rid="${esc(exist.id)}">📝 AI 채점 결과 보기 (${exist.correct}/${exist.total})</button>`;
-  return `<button class="ghost" data-act="ai_gradereq" data-id="${esc(l.id)}">🤖 이 사진 AI 채점하기</button>`;
+  const existW=aiStore.writings.find(w=>w.reqId===l.id);
+  let out='';
+  if(exist)out+=`<button class="ghost" data-act="ai_openrec" data-rid="${esc(exist.id)}" data-reqid="${esc(l.id)}">📝 AI 채점 결과 보기 (${exist.correct}/${exist.total})</button>`;
+  if(existW)out+=`<button class="ghost" data-act="ai_openw" data-wid="${esc(existW.id)}" data-reqid="${esc(l.id)}">✍️ 글쓰기 첨삭 결과 보기</button>`;
+  if(!pics.has(l.id))return out+(l.st==='wait'?'<p class="muted">사진을 불러오면 AI 채점·첨삭 버튼이 열려요…</p>':'');
+  if(ui.aibusy)return out+'<div class="msg ok">🤖 AI 선생님이 사진을 살펴보고 있어요… (5~20초)</div>';
+  return out+`<div class="row" style="margin-top:8px">
+    <button class="ghost" data-act="ai_gradereq" data-id="${esc(l.id)}">🤖 문제집 AI 채점</button>
+    <button class="ghost" data-act="ai_writereq" data-id="${esc(l.id)}">✍️ 글쓰기 첨삭</button>
+  </div>${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}`;
 }
 
 async function aiRunGrade(blobOrUrl,meta){
-  ui.aibusy=true;ui.aierr='';render();
+  go('ai',{aitab:'grade',aibusy:true,aierr:'',aiprev:typeof blobOrUrl==='string'?blobOrUrl:'',aireqid:meta.reqId||''});
   try{
     const {b64,preview,warn}=await aiResizeToB64(blobOrUrl);
     if(warn)toast(warn);
@@ -1909,7 +1919,7 @@ async function aiRunGrade(blobOrUrl,meta){
     aiSave();
     ui.aibusy=false;ui.airecid=rec.id;ui.aitab='grade';
     toast(`채점 완료! ${rec.correct}/${rec.total} 정답`);
-    go('ai',{aitab:'grade',airecid:rec.id,aiprev:preview});
+    go('ai',{aitab:'grade',airecid:rec.id,aiprev:preview,aireqid:meta.reqId||''});
   }catch(e){
     ui.aibusy=false;ui.aierr=e.message||String(e);
     toast(ui.aierr);render();
@@ -1917,9 +1927,10 @@ async function aiRunGrade(blobOrUrl,meta){
 }
 
 async function aiRunWriting(blobOrUrl,meta){
-  ui.aibusy=true;ui.aierr='';render();
+  go('ai',{aitab:'writing',aibusy:true,aierr:'',aiwprev:typeof blobOrUrl==='string'?blobOrUrl:'',aireqid:meta.reqId||''});
   try{
-    const {b64,preview}=await aiResizeToB64(blobOrUrl);
+    const {b64,preview,warn}=await aiResizeToB64(blobOrUrl);
+    if(warn)toast(warn);
     ui.aiwprev=preview;render();
     const res=await aiCall({
       action:'writing',
@@ -1930,6 +1941,7 @@ async function aiRunWriting(blobOrUrl,meta){
     });
     const w={
       id:rid(8),
+      reqId:meta.reqId||'',
       date:aiToday(),
       kidName:meta.kidName||'아이',
       writingType:meta.writingType||'일기',
@@ -1940,7 +1952,7 @@ async function aiRunWriting(blobOrUrl,meta){
     aiSave();
     ui.aibusy=false;ui.aiwid=w.id;ui.aitab='writing';
     toast('글쓰기 첨삭이 끝났어요!');
-    go('ai',{aitab:'writing',aiwid:w.id,aiwprev:preview});
+    go('ai',{aitab:'writing',aiwid:w.id,aiwprev:preview,aireqid:meta.reqId||''});
   }catch(e){
     ui.aibusy=false;ui.aierr=e.message||String(e);
     toast(ui.aierr);render();
@@ -2013,8 +2025,14 @@ document.addEventListener('click',async e=>{
     if(a==='ai_gradereq'){
       const l=P().log.find(x=>x.id===b.dataset.id);if(!l)return;
       const u=pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
-      if(!aiStore.pin){toast('먼저 부모 AI 암호를 입력해 주세요.');return go('ai',{aitab:'grade'})}
+      if(!aiStore.pin){toast('먼저 부모 AI 암호(1978)를 입력해 주세요.');return go('ai',{aitab:'grade',aireqid:l.id})}
       return aiRunGrade(u,{reqId:l.id,kidName:l.kn,subject:l.s,modelMode:'flash'});
+    }
+    if(a==='ai_writereq'){
+      const l=P().log.find(x=>x.id===b.dataset.id);if(!l)return;
+      const u=pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
+      if(!aiStore.pin){toast('먼저 부모 AI 암호(1978)를 입력해 주세요.');return go('ai',{aitab:'writing',aireqid:l.id})}
+      return aiRunWriting(u,{reqId:l.id,kidName:l.kn,writingType:l.s||'일기'});
     }
     if(a==='ai_makerep'){
       ui.aibusy=true;ui.aierr='';render();
