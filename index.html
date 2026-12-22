@@ -1577,6 +1577,34 @@ async function cldDownload() {
   cld.last = now(); cldSave();
 }
 
+async function cldSendReset(email) {
+  if (!FB) throw new Error('인터넷 연결이 필요해요.');
+  const r = await fetch(AUTH + 'accounts:sendOobCode?key=' + FB.apiKey, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ requestType: 'PASSWORD_RESET', email })
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error('재설정 메일을 보내지 못했어요. 이메일을 확인해 주세요.');
+}
+
+async function cldDeleteAccount() {
+  const tk = await cldToken();
+  // 1) 클라우드 백업 문서 먼저 삭제
+  await fetch(`${FS}${DB}/users/${cld.uid}/backup/main`, {
+    method: 'DELETE',
+    headers: { authorization: 'Bearer ' + tk }
+  }).catch(() => {});
+  // 2) Firebase Auth 계정 삭제
+  const r = await fetch(AUTH + 'accounts:delete?key=' + FB.apiKey, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ idToken: tk })
+  });
+  if (!r.ok) throw new Error('계정 삭제에 실패했어요. 다시 로그인한 뒤 시도해 주세요.');
+  cld = { email: '', uid: '', rt: '', last: 0 }; cldTok = ''; cldSave();
+}
+
 function parentCloudCard() {
   if (store.role !== 'parent' || !FB) return '';
   if (cld.rt && cld.email) {
@@ -1587,18 +1615,32 @@ function parentCloudCard() {
         <button data-act="ny_cldup">☁️ 지금 백업</button>
         <button class="sub" data-act="ny_clddn">📥 불러오기</button>
       </div>
-      <button class="small sub" data-act="ny_cldout" style="margin-top:6px">로그아웃</button>
+      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+        <button class="small sub" data-act="ny_cldout">로그아웃</button>
+        <button class="small sub" style="color:#dc2626" data-act="ny_clddel">회원 탈퇴 · 데이터 삭제</button>
+      </div>
     </div>`;
   }
+  const mode = ui.cldmode || 'in';
   return `<div class="card">
-    <h3>☁️ 클라우드 백업 로그인</h3>
-    <p class="muted">이메일로 로그인해 두면 폰을 바꾸거나 기록을 지워도 오답노트·리포트·짝짓기가 안전하게 남아요.</p>
-    <input id="cldem" type="email" placeholder="이메일 주소" aria-label="이메일">
-    <input id="cldpw" type="password" placeholder="비밀번호 (6자리 이상)" aria-label="비밀번호" style="margin-top:6px">
-    <div class="row" style="margin-top:6px">
-      <button data-act="ny_cldin">로그인</button>
-      <button class="sub" data-act="ny_cldsup">회원가입</button>
+    <h3>☁️ 클라우드 백업 계정</h3>
+    <div class="chips" style="margin:6px 0 10px">
+      <button class="chip${mode === 'in' ? ' on' : ''}" data-act="ny_cldmode" data-m="in">로그인</button>
+      <button class="chip${mode === 'up' ? ' on' : ''}" data-act="ny_cldmode" data-m="up">새로 회원가입</button>
     </div>
+    <input id="cldem" type="email" placeholder="이메일 주소" aria-label="이메일" value="${esc(ui.cldem || '')}">
+    <input id="cldpw" type="password" placeholder="${mode === 'up' ? '비밀번호 (영문+숫자 8자리 이상)' : '비밀번호'}" aria-label="비밀번호" style="margin-top:6px">
+    ${mode === 'up' ? `
+      <input id="cldpw2" type="password" placeholder="비밀번호 한 번 더 입력" aria-label="비밀번호 확인" style="margin-top:6px">
+      <label style="display:flex;align-items:flex-start;gap:8px;margin:10px 0 4px;color:var(--ink);font-size:14px">
+        <input id="cldagree" type="checkbox" style="width:20px;height:20px;flex:none;margin-top:2px">
+        <span><b>[필수]</b> 만 14세 이상(부모·보호자)이며 <a href="terms.html" target="_blank">이용약관</a> 및 <a href="privacy.html" target="_blank">개인정보 처리방침</a>에 동의합니다.</span>
+      </label>
+      <button data-act="ny_cldsup" style="margin-top:8px">회원가입 후 첫 백업</button>
+    ` : `
+      <button data-act="ny_cldin" style="margin-top:8px">로그인</button>
+      <button class="small sub" data-act="ny_cldreset" style="margin-top:6px">비밀번호를 잊으셨나요?</button>
+    `}
   </div>`;
 }
 
@@ -1807,9 +1849,31 @@ document.addEventListener('click', async e => {
   e.stopImmediatePropagation();
   try {
     if (a === 'ny_aitab') { return go('ai', { aitab: b.dataset.t }); }
+    if (a === 'ny_cldmode') { ui.cldem = $('#cldem')?.value || ''; ui.cldmode = b.dataset.m; return render(); }
+    if (a === 'ny_cldreset') {
+      const em = ($('#cldem')?.value || '').trim();
+      if (!em || !em.includes('@')) return toast('먼저 위 칸에 가입한 이메일을 입력해 주세요.');
+      b.disabled = true; b.textContent = '메일 보내는 중…';
+      try { await cldSendReset(em); toast('비밀번호 재설정 메일을 보냈어요. 메일함을 확인해 주세요!'); }
+      finally { b.disabled = false; render(); }
+      return;
+    }
+    if (a === 'ny_clddel') {
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '정말 탈퇴할까요? 한 번 더 누르면 클라우드 기록이 삭제돼요'; return; }
+      b.disabled = true; b.textContent = '삭제 중…';
+      await cldDeleteAccount(); toast('회원 탈퇴와 클라우드 데이터 삭제가 완료됐어요.'); return render();
+    }
     if (a === 'ny_cldin' || a === 'ny_cldsup') {
       const em = ($('#cldem')?.value || '').trim(), pw = ($('#cldpw')?.value || '');
-      if (!em || pw.length < 6) return toast('이메일과 6자리 이상 비밀번호를 입력해 주세요.');
+      if (!em || !em.includes('@')) return toast('올바른 이메일 주소를 입력해 주세요.');
+      if (a === 'ny_cldsup') {
+        if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return toast('비밀번호는 영문과 숫자를 섞어 8자리 이상으로 정해 주세요.');
+        const pw2 = ($('#cldpw2')?.value || '');
+        if (pw !== pw2) return toast('비밀번호 확인이 일치하지 않아요. 다시 입력해 주세요.');
+        if (!$('#cldagree')?.checked) return toast('만 14세 이상 확인 및 필수 약관에 동의해 주세요.');
+      } else if (pw.length < 6) {
+        return toast('비밀번호를 입력해 주세요.');
+      }
       b.disabled = true; b.textContent = '처리 중…';
       try {
         await cldAuth(a === 'ny_cldsup' ? 'up' : 'in', em, pw);
