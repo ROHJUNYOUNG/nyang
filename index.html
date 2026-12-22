@@ -1222,7 +1222,7 @@ async function render(){
   const my=++rendering;let html;
   try{html=!store.role?vStart():store.role==='parent'?await vParent():await vKid()}catch(e){html=`<div class="msg bad">${esc(e.message)}</div>`}
   if(my!==rendering)return;
-  $('#app').innerHTML=html+parentNavBar()+`<p class="foot">냥공부 엄마 화면 · 메시지 규격 NS1 · 기록은 이 휴대폰에만 남고, 오가는 사진은 암호화돼요</p>`;
+  $('#app').innerHTML=html+parentNavBar()+`<p class="foot"><a href="privacy.html" style="color:inherit">개인정보 처리방침</a> · <a href="terms.html" style="color:inherit">이용약관</a><br>냥공부 엄마 화면 · 메시지 규격 NS1 · 기록은 이 휴대폰에만 남고, 오가는 사진은 암호화돼요</p>`;
 }
 function err(e){toast(e.message||String(e))}
 // ============ 냥공부 v2: 브랜드 캐릭터 · 냥(🪙) 코인 상점 · 6자리 초대 코드 · 심플 UI ============
