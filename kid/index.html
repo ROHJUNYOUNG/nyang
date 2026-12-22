@@ -97,6 +97,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .ny-nav button{flex:1;min-height:48px;margin:0;padding:4px 2px;border-radius:10px;background:transparent;color:var(--muted);font-size:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .ny-nav button span{font-size:11px;font-weight:600}
 .ny-nav button.on{color:var(--acc);background:var(--soft)}
+.ny-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ny-grid button{margin:0;font-size:15px;padding:10px 8px;min-height:52px}
 body.parent main{padding-bottom:84px!important}
 </style>
 </head>
@@ -972,7 +974,7 @@ async function vParent(){
   if(!p.kids.length)kidsHtml=`<div class="card"><h2>아이 휴대폰과 짝짓기</h2><p>처음 한 번만 하면 돼요. 두 휴대폰을 나란히 두고 시작하세요.</p><button data-act="go" data-s="pair">짝짓기 시작</button></div>`;
   else kidsHtml=`<div class="card"><h3>이번 주 승인한 시간</h3>${p.kids.map(k=>{const its=wk.filter(l=>l.kk===k.kk);const tot=its.reduce((a,b)=>a+b.g,0);return `<p><b>${esc(k.kn)}</b> <span class="num">${tot}분</span> · ${its.length}건</p>${weekBars(its.map(l=>({s:l.s,m:l.g})))}`}).join('')}</div>`;
   return topbar(p.name+' · 부모')+
-  `<div class="hero"><div style="flex:1"><div class="muted" style="color:#fff;opacity:.85">오늘의 암호</div><div class="big">${esc(code)}</div><p style="margin:6px 0 0">아이 공부 사진에 이 글자가 적혀 있는지 보세요.</p></div></div>
+  `<div class="hero"><div style="flex:1"><div class="muted" style="color:#fff;opacity:.85">오늘의 암호</div><div class="big">${esc(code)}</div><p style="margin:6px 0 0">공부 사진에 적을 오늘의 암호</p></div></div>
   ${boxCard()}
   ${pending.length?`<div class="card"><h3>기다리는 요청 ${pending.length}건</h3><ul class="list">${pending.map(l=>`<li><span class="t"><b>${esc(l.kn)}</b> ${esc(l.s)} ${esc(l.a)}${esc(l.u)} · ${l.m}분<br><span class="muted">${fmtTime(l.t)}</span></span><button class="small" data-act="openreq" data-id="${esc(l.id)}">보기</button></li>`).join('')}</ul></div>`:''}
   ${pushCard()}
@@ -1066,18 +1068,18 @@ async function vKid(){
   if(s==='shield')return vKidShieldPreview();
   if(s==='spend')return vKidShopV2();
   if(s==='settings')return vSettings();
-  if(s==='got')return topbar(k.name)+`<div class="hero">${CAT_V2}<div><div class="big">${ui.plus?'+'+ui.plus+'분':'괜찮아'}</div><p>${esc(ui.msg)}</p></div></div><button data-act="go" data-s="home">좋아!</button>`;
+  if(s==='got')return topbar(k.name)+`<div class="hero">${CAT_V2}<div><div class="big">${ui.plus?'+'+fmtNyang(ui.plus):'확인!'}</div><p>${esc(ui.msg)}</p></div></div><button data-act="go" data-s="home">좋아!</button>`;
   const code=await dailyCode(k.fam);
   const pend=livePending();
   return topbar(k.name+'의 냥공부')+
   `<div class="hero">${CAT_V2}<div><div>내 냥 지갑 🪙</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
-  ${kidLockPreviewCard()}<div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">공부한 쪽의 빈 곳에 이 숫자를 크고 또박또박 적고 같이 찍어요.</p>
+  ${kidLockPreviewCard()}<div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">종이 빈 곳에 적고 사진 찍기!</p>
   <button data-act="go" data-s="study">📸 공부 인증하고 냥 벌기</button>
   ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}</div>
-  ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${r.m}분<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
+  ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
   ${boxCard()}
   ${kakaoIn(`<button data-act="clip">복사한 글 붙여 넣기</button>`+inbox('엄마·아빠가 카톡으로 보낸 승인 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
-  ${k.hist.length?`<div class="card"><h3>이번 주</h3>${weekBars(k.hist.filter(h=>h.d>0&&h.s&&h.t>weekAgo()).map(h=>({s:h.s,m:h.d})))}<ul class="list">${k.hist.slice(-8).reverse().map(h=>`<li><span class="t">${esc(h.w)}<br><span class="muted">${fmtTime(h.t)}</span></span><span class="num ${h.d>=0?'plus':'minus'}">${h.d>=0?'+':''}${h.d}분</span></li>`).join('')}</ul></div>`:''}`;
+  ${k.hist.length?`<div class="card"><h3>이번 주</h3>${weekBars(k.hist.filter(h=>h.d>0&&h.s&&h.t>weekAgo()).map(h=>({s:h.s,m:h.d})))}<ul class="list">${k.hist.slice(-8).reverse().map(h=>`<li><span class="t">${esc(h.w)}<br><span class="muted">${fmtTime(h.t)}</span></span><span class="num ${h.d>=0?'plus':'minus'}">${h.d>=0?'+':''}${fmtNyang(Math.abs(h.d))}</span></li>`).join('')}</ul></div>`:''}`;
 }
 async function vKidPair(){
   const k=K();
@@ -1994,11 +1996,11 @@ function boxCard(){
   const on=linked(),off=all.filter(p=>!ready(p.id));let h='';
   if(boxErr)h+=`<div class="msg warn">${esc(boxErr)}</div>`;
   if(isKid()){
-    if(on.length)h+=`<p class="muted">📮 ${esc(names(on.map(p=>p.name)))} 요청함과 이어졌어요</p>`;
+    if(on.length)h+=`<p class="muted">📮 ${esc(names(on.map(p=>p.name)))} 연결됨</p>`;
     else if(!boxErr)h+='<p class="muted">📮 엄마·아빠가 엄마 화면을 한 번 열면 요청함이 이어져요. 그 전에는 카톡으로 보내요.</p>';
     return h;
   }
-  if(on.length)h+=`<p class="muted">📮 ${esc(names(on.map(p=>p.name)))} 요청함과 이어졌어요. 새 요청은 여기에 바로 떠요.</p>`;
+  if(on.length)h+=`<p class="muted">📮 ${esc(names(on.map(p=>p.name)))} 연결됨</p>`;
   if(off.length&&!boxErr)h+=`<p class="muted">📮 ${esc(names(off.map(p=>p.name)))}: 아이 탭에서 새 냥공부 앱을 한 번 열면 요청함이 이어져요.</p>`;
   const sp=(P().spends||[]).filter(x=>dayOf(x.t)===today());
   if(sp.length)h+=`<div class="card"><h3>오늘 쓴 게임 시간</h3><ul class="list">${sp.slice(-5).reverse().map(x=>`<li><span class="t">${esc(x.kn)}<br><span class="muted">${fmtTime(x.t)}</span></span><span class="num minus">-${x.m}분</span></li>`).join('')}</ul></div>`;
