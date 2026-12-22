@@ -97,6 +97,25 @@ a.btn{text-decoration:none;box-sizing:border-box}
 .ai-bad{border-left:4px solid #dc2626}
 .ai-warn{border-left:4px solid #d97706}
 .ai-sim{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1}
+.ws-sheet{background:#fff;color:#111;border:1px solid #d1d5db;border-radius:12px;padding:20px;margin:10px 0}
+.ws-head{border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.ws-head h2{margin:0;font-size:1.35em}
+.ws-meta{font-size:.9em;color:#4b5563}
+.ws-q{margin-bottom:18px;page-break-inside:avoid}
+.ws-qt{font-size:1.05em;line-height:1.55;margin:4px 0 8px}
+.ws-badge{display:inline-block;font-size:.78em;background:#eef2ff;color:#3730a3;padding:2px 8px;border-radius:99px;margin-bottom:4px}
+.ws-box{border:1px solid #cbd5e1;border-radius:8px;min-height:92px;padding:8px 12px;display:flex;flex-direction:column;justify-content:space-between;background:#fcfcfd}
+.ws-ansline{text-align:right;font-weight:700;font-size:.95em;color:#374151;margin-top:24px}
+.ws-anspage{margin-top:24px;padding-top:16px;border-top:2px dashed #9ca3af;page-break-before:always}
+.ws-foot{margin-top:18px;text-align:center;font-size:.8em;color:#6b7280}
+@media print{
+  @page{size:A4 portrait;margin:14mm}
+  body{background:#fff!important}
+  main{max-width:none!important;padding:0!important;margin:0!important}
+  .top,.foot,.no-print{display:none!important}
+  .ws-sheet{border:none!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
+  .ws-box{min-height:110px}
+}
 </style>
 </head>
 <body class="parent">
@@ -1201,8 +1220,9 @@ function err(e){toast(e.message||String(e))}
 // 기존 짝짓기·지갑(nyang-web-v1)과 완전히 분리된 nyang-ai-v1에 저장해요.
 const AI_URL="https://nyang-ai-grade-216919234075.asia-northeast3.run.app";
 const AI_KEY='nyang-ai-v1';
-let aiStore={pin:'',grade:'초등 2학년',records:[],reports:[],usage:null};
+let aiStore={pin:'',grade:'초등 2학년',records:[],writings:[],reports:[],usage:null};
 try{const _a=localStorage.getItem(AI_KEY);if(_a)aiStore={...aiStore,...JSON.parse(_a)}}catch(e){}
+if(!Array.isArray(aiStore.writings))aiStore.writings=[];
 const aiSave=()=>{try{localStorage.setItem(AI_KEY,JSON.stringify(aiStore))}catch(e){}};
 
 function aiToday(){
@@ -1270,12 +1290,14 @@ function aiRenderRecord(rec){
   const items=rec.items||[];
   const correct=items.filter(x=>x.status==='correct').length;
   const total=items.length||rec.total||0;
+  const simCnt=items.filter(x=>x.status!=='correct'&&x.similar).length;
   return `<div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
       <div><span class="muted">${esc(rec.date)} · ${esc(rec.kidName||'아이')} · ${esc(rec.subject||'수학')}</span><h2 style="margin:2px 0">${esc(rec.unit||'채점 결과')}</h2></div>
       <div class="num" style="font-size:1.3em;font-weight:700">${correct}/${total}</div>
     </div>
     ${rec.summary?`<div class="msg ok">${esc(rec.summary)}</div>`:''}
+    ${simCnt?`<button class="ghost" style="margin-top:8px" data-act="ai_pdfrec" data-rid="${esc(rec.id)}">🖨️ 유사문제 ${simCnt}개 학습지 인쇄 / PDF</button>`:''}
     <p class="muted" style="margin-top:6px">AI가 헷갈린 문제는 아래 O/X 버튼을 눌러 바로 고칠 수 있어요.</p>
     ${items.map((it,idx)=>`
       <div class="ai-item ${it.status==='correct'?'ai-ok':it.status==='unsure'?'ai-warn':'ai-bad'}">
@@ -1308,13 +1330,85 @@ function aiRenderRecord(rec){
   </div>`;
 }
 
+function aiWritingCopyText(w){
+  const corr=(w.corrections||[]).map((c,i)=>`${i+1}. [${c.category}] "${c.before}" → "${c.after}" (${c.reason})`).join('\n');
+  return `✍️ 냥공부 글쓰기 첨삭 (${w.date} · ${w.kidName||'아이'} · ${w.title})\n\n💭 글의 의도:\n${w.intent}\n\n🌟 잘 쓴 점:\n${w.praise}\n\n🔍 고쳐 볼 곳:\n${corr||'고칠 곳이 거의 없어요!'}\n\n✨ 가다듬은 글:\n${w.polishedText}\n\n💡 다음 팁: ${w.nextTip}`;
+}
+
+function aiRenderWriting(w){
+  const corrs=w.corrections||[];
+  return `<div class="card">
+    <span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')} · ${esc(w.writingType||'글쓰기')}</span>
+    <h2 style="margin:2px 0 8px">${esc(w.title||'글쓰기 첨삭')}</h2>
+    ${w.intent?`<div class="msg ok">💭 <b>쓰려고 한 의도:</b> ${esc(w.intent)}</div>`:''}
+    ${w.praise?`<p style="margin:8px 0">🌟 <b>잘 쓴 점:</b> ${esc(w.praise)}</p>`:''}
+    <details style="margin:8px 0"><summary>아이가 쓴 원문 보기</summary><div class="ai-sim" style="white-space:pre-wrap">${esc(w.originalText||'')}</div></details>
+    <h3>5가지 기준 꼼꼼 첨삭 (${corrs.length}건)</h3>
+    ${!corrs.length?'<p class="muted">맞춤법·띄어쓰기·문법·주어술어 호응이 모두 훌륭해요!</p>':corrs.map(c=>`
+      <div class="ai-item ai-warn">
+        <b>[${esc(c.category||'첨삭')}]</b>
+        <p style="margin:6px 0 2px"><span style="text-decoration:line-through;color:#dc2626">${esc(c.before||'')}</span> → <b style="color:#16a34a">${esc(c.after||'')}</b></p>
+        <p class="muted" style="margin:0">💬 ${esc(c.reason||'')}</p>
+      </div>`).join('')}
+    <h3 style="margin-top:14px">✨ 전체적으로 가다듬은 글</h3>
+    <div class="ai-sim" style="white-space:pre-wrap;line-height:1.65">${esc(w.polishedText||'')}</div>
+    ${w.nextTip?`<p style="margin:10px 0 0">💡 <b>다음 글쓰기 팁:</b> ${esc(w.nextTip)}</p>`:''}
+    <button class="sub" style="margin-top:10px" data-act="copy" data-text="${esc(aiWritingCopyText(w))}">첨삭 결과 복사</button>
+  </div>`;
+}
+
+function vParentAiPrint(){
+  const ws=ui.aiws;
+  if(!ws||!ws.items||!ws.items.length)return topbar('학습지 인쇄')+'<div class="card"><p>인쇄할 문제가 없어요.</p></div><button class="sub" data-act="go" data-s="ai">돌아가기</button>';
+  return `<div class="no-print">
+    ${topbar('유사문제 학습지 · PDF')}
+    <div class="card">
+      <p class="muted" style="margin-top:0">1쪽은 <b>아이용 문제지</b>, 2쪽은 <b>부모님용 정답·힌트</b>로 나뉘어 출력돼요.<br>아이폰에서는 아래 버튼을 누른 뒤 공유 아이콘 → <b>파일에 저장</b>으로 PDF를 저장하거나 바로 인쇄할 수 있어요.</p>
+      <button data-act="ai_doprint">🖨️ 인쇄 / PDF 저장</button>
+      <button class="sub" data-act="ai_closeprint">돌아가기</button>
+    </div>
+  </div>
+  <div class="ws-sheet">
+    <div class="ws-head">
+      <div>
+        <h2>${esc(ws.title||'냥공부 맞춤 복습지')}</h2>
+        <div class="ws-meta">${esc(ws.date||aiToday())} · ${esc(aiStore.grade||'초등 2학년')} · 이름: <b>${esc(ws.kidName||'________')}</b></div>
+      </div>
+      <div class="ws-meta">점수: _____ / ${ws.items.length}</div>
+    </div>
+    ${ws.items.map((q,i)=>`
+      <div class="ws-q">
+        ${q.unit?`<span class="ws-badge">${esc(q.unit)}</span>`:''}
+        <div class="ws-qt"><b>${i+1}.</b> ${esc(q.question)}</div>
+        <div class="ws-box">
+          <div style="font-size:.82em;color:#9ca3af">풀이 과정</div>
+          <div class="ws-ansline">답: ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</div>
+        </div>
+      </div>`).join('')}
+    <div class="ws-foot">냥공부 · 공부해서 게임 시간 버는 AI 학습 매니저</div>
+    <div class="ws-anspage">
+      <div class="ws-head">
+        <div><h2>${esc(ws.title||'냥공부 맞춤 복습지')} — 정답 및 풀이</h2><div class="ws-meta">부모님 확인용</div></div>
+      </div>
+      ${ws.items.map((q,i)=>`
+        <div style="margin-bottom:12px;page-break-inside:avoid">
+          <b>${i+1}번 ${q.unit?`[${esc(q.unit)}] `:''}정답:</b> ${esc(q.answer||'')}
+          ${q.hint?`<div class="ws-meta" style="margin-top:2px">💡 힌트: ${esc(q.hint)}</div>`:''}
+        </div>`).join('')}
+      <div class="ws-foot">냥공부 · 공부해서 게임 시간 버는 AI 학습 매니저</div>
+    </div>
+  </div>`;
+}
+
 function vParentAi(){
+  if(ui.aiws)return vParentAiPrint();
   const p=P();
   const tab=ui.aitab||'grade';
   const openCnt=aiOpenWrongCount();
   const usageStr=aiStore.usage?`오늘 ${aiStore.usage.dayCount}/${aiStore.usage.dayLimit}회 · 이번 달 ${aiStore.usage.monthCount}/${aiStore.usage.monthLimit}회`:'';
   const tabs=`<div class="chips" style="margin-bottom:12px">
-    <button class="chip${tab==='grade'?' on':''}" data-act="ai_tab" data-t="grade">📷 사진 채점</button>
+    <button class="chip${tab==='grade'?' on':''}" data-act="ai_tab" data-t="grade">📷 문제집 채점</button>
+    <button class="chip${tab==='writing'?' on':''}" data-act="ai_tab" data-t="writing">✍️ 글쓰기 첨삭</button>
     <button class="chip${tab==='notes'?' on':''}" data-act="ai_tab" data-t="notes">📝 오답노트${openCnt?` (${openCnt})`:''}</button>
     <button class="chip${tab==='report'?' on':''}" data-act="ai_tab" data-t="report">📊 주간 리포트</button>
   </div>`;
@@ -1355,6 +1449,25 @@ function vParentAi(){
     </div>
     ${latest?aiRenderRecord(latest):''}
     ${aiStore.records.length>1?`<div class="card"><h3>최근 채점 기록</h3><ul class="list">${aiStore.records.slice(0,10).map(r=>`<li><span class="t"><b>${esc(r.unit||r.subject)}</b> (${r.correct}/${r.total})<br><span class="muted">${esc(r.date)} · ${esc(r.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openrec" data-rid="${esc(r.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
+  } else if(tab==='writing'){
+    const kids=p.kids.length?p.kids.map(x=>x.kn):['아이'];
+    const selKid=ui.aikid||kids[0];
+    const selType=ui.aiwtype||'일기';
+    const busy=!!ui.aibusy;
+    const latestW=ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):aiStore.writings[0];
+    body=`<div class="card">
+      <h2>글쓰기 AI 첨삭</h2>
+      <p class="muted">맞춤법·띄어쓰기·적절한 단어·문법·주어술어 호응을 검사하고, 글의 의도를 살려 전체를 가다듬어 줘요. ${esc(usageStr)}</p>
+      <div class="row" style="gap:8px">
+        <div style="flex:1"><label for="aiwkid">아이</label><select id="aiwkid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
+        <div style="flex:1"><label for="aiwtype">글 종류</label><select id="aiwtype">${['일기','독후감','체험문','글짓기'].map(t=>`<option value="${t}"${t===selType?' selected':''}>${t}</option>`).join('')}</select></div>
+      </div>
+      ${ui.aiwprev?`<img class="photo" src="${ui.aiwprev}" alt="첨삭할 글쓰기 사진">`:''}
+      ${busy?'<div class="msg ok">✍️ AI 선생님이 글의 의도를 읽고 꼼꼼히 첨삭하고 있어요… (10~25초)</div>':`<label class="file">${ui.aiwprev?'다른 글쓰기 사진 올리기':'공책 글쓰기 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiwriting"></label>`}
+      ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}
+    </div>
+    ${latestW?aiRenderWriting(latestW):''}
+    ${aiStore.writings.length>1?`<div class="card"><h3>최근 글쓰기 첨삭</h3><ul class="list">${aiStore.writings.slice(0,10).map(w=>`<li><span class="t"><b>${esc(w.title||w.writingType)}</b> (${(w.corrections||[]).length}건)<br><span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openw" data-wid="${esc(w.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
   } else if(tab==='notes'){
     const filter=ui.aifilt||'open';
     const cards=[];
@@ -1373,6 +1486,7 @@ function vParentAi(){
         <button class="chip${filter==='done'?' on':''}" data-act="ai_filt" data-f="done">복습 완료</button>
         <button class="chip${filter==='all'?' on':''}" data-act="ai_filt" data-f="all">전체</button>
       </div>
+      ${cards.some(x=>x.it.similar)?`<button class="ghost" style="margin-top:10px" data-act="ai_pdfnotes">🖨️ 지금 목록 유사문제 인쇄 / PDF (${cards.filter(x=>x.it.similar).length}문제)</button>`:''}
       ${!cards.length?'<p class="muted" style="margin-top:12px">해당하는 오답 문제가 없어요!</p>':cards.map(({rec,it,idx})=>`
         <div class="ai-item ${it.reviewed?'ai-ok':'ai-bad'}">
           <div class="muted">${esc(rec.date)} · ${esc(rec.kidName||'아이')} · ${esc(rec.unit||rec.subject)} ${esc(it.num||'')}번</div>
@@ -1403,7 +1517,7 @@ function vParentAi(){
       ${(rep.units||[]).length?`<h3>단원별 정답률</h3><div class="bars">${rep.units.map(u=>`<div class="r"><span>${esc(u.unit)}</span><div class="bar" style="width:${Math.max(6,u.rate||0)}%"></div><span class="num">${u.rate}%</span></div>`).join('')}</div>`:''}
       ${(rep.weakPoints||[]).length?`<h3>자주 틀리는 유형</h3><ul class="list">${rep.weakPoints.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
       ${rep.coachTip?`<p style="margin-top:10px">💡 <b>부모님 팁:</b> ${esc(rep.coachTip)}</p>`:''}
-      ${(rep.practice||[]).length?`<h3>맞춤 복습 문제 3개</h3>${rep.practice.map((q,i)=>`<div class="ai-sim"><b>${i+1}. [${esc(q.unit||'')}]</b><p style="margin:4px 0">${esc(q.question)}</p><details><summary>힌트 · 정답 보기</summary><p class="muted">💡 ${esc(q.hint)}</p><p>✅ ${esc(q.answer)}</p></details></div>`).join('')}`:''}
+      ${(rep.practice||[]).length?`<h3>맞춤 복습 문제 3개</h3>${rep.practice.map((q,i)=>`<div class="ai-sim"><b>${i+1}. [${esc(q.unit||'')}]</b><p style="margin:4px 0">${esc(q.question)}</p><details><summary>힌트 · 정답 보기</summary><p class="muted">💡 ${esc(q.hint)}</p><p>✅ ${esc(q.answer)}</p></details></div>`).join('')}<button class="ghost" style="margin-top:10px" data-act="ai_pdfrep">🖨️ 맞춤 복습지 인쇄 / PDF</button>`:''}
       <button class="sub" style="margin-top:10px" data-act="copy" data-text="${esc(copyRep)}">리포트·복습 문제 복사</button>
     </div>`:''}`;
   }
@@ -1457,6 +1571,37 @@ async function aiRunGrade(blobOrUrl,meta){
   }
 }
 
+async function aiRunWriting(blobOrUrl,meta){
+  ui.aibusy=true;ui.aierr='';render();
+  try{
+    const {b64,preview}=await aiResizeToB64(blobOrUrl);
+    ui.aiwprev=preview;render();
+    const res=await aiCall({
+      action:'writing',
+      imageBase64:b64,
+      mimeType:'image/jpeg',
+      writingType:meta.writingType||'일기',
+      gradeLevel:aiStore.grade||'초등 2학년'
+    });
+    const w={
+      id:rid(8),
+      date:aiToday(),
+      kidName:meta.kidName||'아이',
+      writingType:meta.writingType||'일기',
+      ...res.writing
+    };
+    aiStore.writings.unshift(w);
+    aiStore.writings=aiStore.writings.slice(0,100);
+    aiSave();
+    ui.aibusy=false;ui.aiwid=w.id;ui.aitab='writing';
+    toast(`글쓰기 첨삭 완료! (${(w.corrections||[]).length}건)`);
+    go('ai',{aitab:'writing',aiwid:w.id,aiwprev:preview});
+  }catch(e){
+    ui.aibusy=false;ui.aierr=e.message||String(e);
+    toast(ui.aierr);render();
+  }
+}
+
 document.addEventListener('click',async e=>{
   if(store.role!=='parent')return;
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT')return;const a=b.dataset.act;
@@ -1478,6 +1623,36 @@ document.addEventListener('click',async e=>{
     if(a==='ai_mode'){ui.aimode=b.dataset.m;return render()}
     if(a==='ai_filt'){ui.aifilt=b.dataset.f;return render()}
     if(a==='ai_openrec'){return go('ai',{aitab:'grade',airecid:b.dataset.rid})}
+    if(a==='ai_openw'){return go('ai',{aitab:'writing',aiwid:b.dataset.wid})}
+    if(a==='ai_doprint'){window.print();return}
+    if(a==='ai_closeprint'){ui.aiws=null;return render()}
+    if(a==='ai_pdfrec'){
+      const rec=aiStore.records.find(r=>r.id===b.dataset.rid);if(!rec)return;
+      const items=(rec.items||[]).filter(x=>x.status!=='correct'&&x.similar).map(x=>({unit:`${rec.unit||rec.subject} ${x.num||''}번 유사`,question:x.similar.question,hint:x.similar.hint,answer:x.similar.answer}));
+      if(!items.length)return toast('인쇄할 유사 문제가 없어요.');
+      ui.aiws={title:`${rec.unit||rec.subject} 유사문제 복습지`,kidName:rec.kidName||'아이',date:rec.date,items};
+      return render();
+    }
+    if(a==='ai_pdfnotes'){
+      const filter=ui.aifilt||'open';const items=[];let kidName='';
+      for(const rec of aiStore.records){
+        for(const it of (rec.items||[])){
+          if(it.status==='correct'||!it.similar)continue;
+          if(filter==='open'&&it.reviewed)continue;
+          if(filter==='done'&&!it.reviewed)continue;
+          if(!kidName)kidName=rec.kidName||'아이';
+          items.push({unit:`${rec.unit||rec.subject} ${it.num||''}번 유사`,question:it.similar.question,hint:it.similar.hint,answer:it.similar.answer});
+        }
+      }
+      if(!items.length)return toast('인쇄할 유사 문제가 없어요.');
+      ui.aiws={title:'오답노트 맞춤 복습지',kidName:kidName||'아이',date:aiToday(),items:items.slice(0,12)};
+      return render();
+    }
+    if(a==='ai_pdfrep'){
+      const rep=aiStore.reports[0];if(!rep||!(rep.practice||[]).length)return toast('인쇄할 복습 문제가 없어요.');
+      ui.aiws={title:'주간 맞춤 복습지',kidName:rep.kidName||'아이',date:rep.date,items:rep.practice};
+      return render();
+    }
     if(a==='ai_setst'){
       const rec=aiStore.records.find(r=>r.id===b.dataset.rid);if(!rec)return;
       const it=rec.items[+b.dataset.idx];if(!it)return;
@@ -1511,11 +1686,18 @@ document.addEventListener('click',async e=>{
 
 document.addEventListener('change',async e=>{
   if(store.role!=='parent')return;
-  const t=e.target;if(t.type!=='file'||t.dataset.act!=='aiphoto'||!t.files||!t.files[0])return;
-  const f=t.files[0];t.value='';
-  ui.aikid=$('#aikid')?.value||ui.aikid;
-  ui.aisubj=$('#aisubj')?.value||ui.aisubj||'수학';
-  await aiRunGrade(f,{kidName:ui.aikid,subject:ui.aisubj,modelMode:ui.aimode||'flash'});
+  const t=e.target;if(t.type!=='file'||!t.files||!t.files[0])return;
+  if(t.dataset.act==='aiphoto'){
+    const f=t.files[0];t.value='';
+    ui.aikid=$('#aikid')?.value||ui.aikid;
+    ui.aisubj=$('#aisubj')?.value||ui.aisubj||'수학';
+    await aiRunGrade(f,{kidName:ui.aikid,subject:ui.aisubj,modelMode:ui.aimode||'flash'});
+  } else if(t.dataset.act==='aiwriting'){
+    const f=t.files[0];t.value='';
+    ui.aikid=$('#aiwkid')?.value||ui.aikid;
+    ui.aiwtype=$('#aiwtype')?.value||ui.aiwtype||'일기';
+    await aiRunWriting(f,{kidName:ui.aikid,writingType:ui.aiwtype});
+  }
 },true);
 
 // ============ 요청함(Firebase) ============
