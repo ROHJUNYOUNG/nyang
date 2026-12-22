@@ -126,6 +126,8 @@ a.btn{text-decoration:none;box-sizing:border-box}
 .ny-nav button.on{color:var(--acc);background:var(--soft)}
 .ny-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ny-grid button{margin:0;font-size:15px;padding:10px 8px;min-height:52px}
+.ny-streak{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}
+.ny-streak span{background:var(--card);border:1.5px solid var(--soft);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;color:var(--ink)}
 body.parent main{padding-bottom:84px!important}
 </style>
 </head>
@@ -1107,7 +1109,7 @@ async function vKid(){
   const pend=livePending();
   return topbar(k.name+'의 냥공부')+
   `<div class="hero">${CAT_V2}<div><div>내 냥 지갑 🪙</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
-  ${kidLockPreviewCard()}<div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">종이 빈 곳에 적고 사진 찍기!</p>
+  ${kidStreakBadge()}${kidLockPreviewCard()}<div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">종이 빈 곳에 적고 사진 찍기!</p>
   <button data-act="go" data-s="study">📸 공부 인증하고 냥 벌기</button>
   ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}</div>
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
@@ -1153,10 +1155,10 @@ function vSettings(){
   const other=store.role==='kid'?'부모':'아이';
   const me=store.role==='kid'?K():P();
   return topbar('설정')+`
-  ${store.role==='kid'?`<div class="card"><h3>짝지은 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 짝짓기</button></div>`:`<div class="card"><h3>연결된 아이</h3><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 연결하기 (6자리 코드)</button></div>`}
-  <div class="card"><h3>백업</h3><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
+  ${store.role==='kid'?`<div class="card"><h3>짝지은 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 짝짓기</button></div>`:`${parentCloudCard()}<div class="card"><h3>연결된 아이</h3><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 연결하기 (6자리 코드)</button></div>`}
+  <div class="card"><details><summary>수동 백업 코드 (고급)</summary><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
   <button class="sub" data-act="backup">백업 코드 복사</button>
-  <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button></div>
+  <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button></details></div>
   <div class="card"><h3>처음부터</h3><button class="bad" data-act="wipe">이 역할 기록 지우기</button></div>
   <button data-act="go" data-s="home">처음으로</button>`;
 }
@@ -1466,6 +1468,135 @@ function vTutorialV2() {
     </div>`;
 }
 
+// ---------- 아이 연속 공부 스트릭(🔥) & 주간 성취 배지 ----------
+function kidStreakBadge() {
+  const k = K(); if (!k || !Array.isArray(k.hist)) return '';
+  const days = new Set(k.hist.filter(h => h.d > 0).map(h => dayOf(h.t)));
+  let streak = 0;
+  const cur = new Date();
+  for (let i = 0; i < 60; i++) {
+    const dStr = today(cur);
+    if (days.has(dStr)) streak++;
+    else if (i > 0) break;
+    cur.setDate(cur.getDate() - 1);
+  }
+  const wkM = k.hist.filter(h => h.d > 0 && h.t > weekAgo()).reduce((a, b) => a + b.d, 0);
+  const wkN = toNyang(wkM);
+  const badge = wkN >= 10000 ? '👑 만냥 마스터!' : wkN >= 1000 ? '🏅 천냥 돌파!' : wkN > 0 ? `🌟 이번 주 ${wkN.toLocaleString('ko-KR')}냥` : '';
+  if (!streak && !badge) return '';
+  return `<div class="ny-streak">${streak ? `<span>🔥 ${streak}일 연속 공부!</span>` : ''}${badge ? `<span>${badge}</span>` : ''}</div>`;
+}
+
+// ---------- 부모 클라우드 자동 백업 · 복원 (Firebase Auth 이메일/비밀번호) ----------
+const CLD_KEY = 'nyang-cloud-v1';
+let cld = { email: '', uid: '', rt: '', last: 0 };
+try { const _c = localStorage.getItem(CLD_KEY); if (_c) cld = { ...cld, ...JSON.parse(_c) }; } catch (e) {}
+const cldSave = () => { try { localStorage.setItem(CLD_KEY, JSON.stringify(cld)); } catch (e) {} };
+let cldTok = '', cldExp = 0;
+
+async function cldToken() {
+  if (!FB || !cld.rt) throw new Error('클라우드 계정에 먼저 로그인해 주세요.');
+  if (cldTok && Date.now() < cldExp) return cldTok;
+  const r = await fetch(TOK + '?key=' + FB.apiKey, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(cld.rt)
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error('로그인이 만료됐어요. 다시 로그인해 주세요.');
+  cldTok = j.id_token; cld.rt = j.refresh_token || cld.rt; cld.uid = j.user_id || cld.uid;
+  cldExp = Date.now() + (+j.expires_in - 300) * 1000; cldSave();
+  return cldTok;
+}
+
+async function cldAuth(mode, email, pw) {
+  if (!FB) throw new Error('인터넷 연결이 필요해요.');
+  const ep = mode === 'up' ? 'accounts:signUp' : 'accounts:signInWithPassword';
+  const r = await fetch(AUTH + ep + '?key=' + FB.apiKey, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password: pw, returnSecureToken: true })
+  });
+  const j = await r.json();
+  if (!r.ok) {
+    const m = j.error && j.error.message || '';
+    if (m.includes('EMAIL_EXISTS')) throw new Error('이미 가입된 이메일이에요. 로그인을 눌러 주세요.');
+    if (m.includes('INVALID_LOGIN_CREDENTIALS') || m.includes('INVALID_PASSWORD') || m.includes('EMAIL_NOT_FOUND')) throw new Error('이메일 또는 비밀번호가 맞지 않아요.');
+    if (m.includes('WEAK_PASSWORD')) throw new Error('비밀번호는 6자리 이상으로 정해 주세요.');
+    throw new Error('로그인 실패: ' + m);
+  }
+  cld = { email: j.email, uid: j.localId, rt: j.refreshToken, last: cld.last || 0 };
+  cldTok = j.idToken; cldExp = Date.now() + (+j.expiresIn - 300) * 1000;
+  cldSave();
+}
+
+async function cldUpload() {
+  const tk = await cldToken();
+  const pStr = JSON.stringify(store.parent || null);
+  const aiStr = typeof aiStore !== 'undefined' ? JSON.stringify(aiStore) : '{}';
+  const r = await fetch(FS + DB + ':commit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tk },
+    body: JSON.stringify({
+      writes: [{
+        update: {
+          name: `${DB}/users/${cld.uid}/backup/main`,
+          fields: { p: { stringValue: pStr }, ai: { stringValue: aiStr } }
+        },
+        updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }]
+      }]
+    })
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j[0]?.error?.message || j.error?.message || '백업 실패'));
+  cld.last = now(); cldSave();
+}
+
+async function cldDownload() {
+  const tk = await cldToken();
+  const r = await fetch(`${FS}${DB}/users/${cld.uid}/backup/main`, {
+    headers: { authorization: 'Bearer ' + tk },
+    cache: 'no-store'
+  });
+  if (r.status === 404) throw new Error('클라우드에 저장된 백업이 아직 없어요.');
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || '불러오기 실패');
+  if (j.fields?.p?.stringValue) {
+    const parsedP = JSON.parse(j.fields.p.stringValue);
+    if (parsedP) { store.parent = parsedP; save(); }
+  }
+  if (j.fields?.ai?.stringValue && typeof aiStore !== 'undefined') {
+    const parsedAi = JSON.parse(j.fields.ai.stringValue);
+    if (parsedAi) { Object.assign(aiStore, parsedAi); aiSave(); }
+  }
+  cld.last = now(); cldSave();
+}
+
+function parentCloudCard() {
+  if (store.role !== 'parent' || !FB) return '';
+  if (cld.rt && cld.email) {
+    return `<div class="card">
+      <h3>☁️ 클라우드 백업 (연결됨)</h3>
+      <p class="muted"><b>${esc(cld.email)}</b>${cld.last ? ` · 최근 백업 ${fmtTime(cld.last)}` : ''}<br>폰을 바꿔도 짝짓기·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.</p>
+      <div class="row">
+        <button data-act="ny_cldup">☁️ 지금 백업</button>
+        <button class="sub" data-act="ny_clddn">📥 불러오기</button>
+      </div>
+      <button class="small sub" data-act="ny_cldout" style="margin-top:6px">로그아웃</button>
+    </div>`;
+  }
+  return `<div class="card">
+    <h3>☁️ 클라우드 백업 로그인</h3>
+    <p class="muted">이메일로 로그인해 두면 폰을 바꾸거나 기록을 지워도 오답노트·리포트·짝짓기가 안전하게 남아요.</p>
+    <input id="cldem" type="email" placeholder="이메일 주소" aria-label="이메일">
+    <input id="cldpw" type="password" placeholder="비밀번호 (6자리 이상)" aria-label="비밀번호" style="margin-top:6px">
+    <div class="row" style="margin-top:6px">
+      <button data-act="ny_cldin">로그인</button>
+      <button class="sub" data-act="ny_cldsup">회원가입</button>
+    </div>
+  </div>`;
+}
+
 function vParentRulesV2() {
   const r = P().rules;
   return topbar('🪙 과목별 냥 환율') + `<div class="card"><h2>🪙 과목별 냥 환율</h2><p class="muted">공부 한 단위에 몇 냥을 줄지 정해요. (20냥 = 게임 1분)</p>
@@ -1671,6 +1802,29 @@ document.addEventListener('click', async e => {
   e.stopImmediatePropagation();
   try {
     if (a === 'ny_aitab') { return go('ai', { aitab: b.dataset.t }); }
+    if (a === 'ny_cldin' || a === 'ny_cldsup') {
+      const em = ($('#cldem')?.value || '').trim(), pw = ($('#cldpw')?.value || '');
+      if (!em || pw.length < 6) return toast('이메일과 6자리 이상 비밀번호를 입력해 주세요.');
+      b.disabled = true; b.textContent = '처리 중…';
+      try {
+        await cldAuth(a === 'ny_cldsup' ? 'up' : 'in', em, pw);
+        if (a === 'ny_cldsup') { await cldUpload(); toast('가입하고 첫 백업까지 마쳤어요!'); }
+        else { toast('로그인됐어요! 불러오기 또는 백업을 눌러 주세요.'); }
+        return render();
+      } catch (x) { b.disabled = false; render(); throw x; }
+    }
+    if (a === 'ny_cldup') {
+      b.disabled = true; b.textContent = '백업 중…';
+      await cldUpload(); toast('☁️ 클라우드에 안전하게 백업했어요!'); return render();
+    }
+    if (a === 'ny_clddn') {
+      b.disabled = true; b.textContent = '불러오는 중…';
+      await cldDownload(); toast('📥 클라우드 기록을 모두 복원했어요!'); return go('home');
+    }
+    if (a === 'ny_cldout') {
+      cld = { email: '', uid: '', rt: '', last: 0 }; cldTok = ''; cldSave();
+      toast('로그아웃했어요'); return render();
+    }
     if (a === 'ny_gsign') { ui.gsign = +b.dataset.v; ui.gamt = parseInt($('#gm')?.value) || ui.gamt || 200; ui.greason = ui.gsign > 0 ? '방 정리 잘했어요' : '약속을 못 지켰어요'; return render(); }
     if (a === 'ny_gpreset') { ui.gamt = +b.dataset.v; const el = $('#gm'); if (el) el.value = ui.gamt; return; }
     if (a === 'ny_grant') {
@@ -1898,6 +2052,7 @@ function aiRenderRecord(rec){
       <div><span class="muted">${esc(rec.date)} · ${esc(rec.kidName||'아이')} · ${esc(rec.subject||'수학')}${rec.ncicCode?` · [${esc(rec.ncicCode)}]`:''}</span><h2 style="margin:2px 0">${esc(rec.unit||'채점 결과')}</h2></div>
       <div class="num" style="font-size:1.3em;font-weight:700">${correct}/${total}</div>
     </div>
+    ${rec.codeCheck?`<div class="msg ${rec.codeCheck.found?'ok':'warn'}">${rec.codeCheck.found?`✅ 오늘의 암호(${esc(rec.expectedCode||rec.codeCheck.read)}) 사진에서 확인됨!`:`⚠️ 사진에서 암호(${esc(rec.expectedCode||'')})를 못 찾았어요${rec.codeCheck.note?' · '+esc(rec.codeCheck.note):''}`}</div>`:''}
     ${rec.summary?`<div class="msg ok">${esc(rec.summary)}</div>`:''}
     ${simCnt?`<button class="ghost" style="margin-top:8px" data-act="ai_pdfrec" data-rid="${esc(rec.id)}">🖨️ 유사문제 ${simCnt}개 학습지 인쇄 / PDF</button>`:''}
     <p class="muted" style="margin-top:6px">AI가 헷갈린 문제는 아래 O/X 버튼을 눌러 바로 고칠 수 있어요.</p>
@@ -2195,11 +2350,13 @@ async function aiRunGrade(blobOrUrl,meta){
       mimeType:'image/jpeg',
       subject:meta.subject||'수학',
       gradeLevel:aiStore.grade||'초등 2학년',
+      expectedCode:meta.expectedCode||'',
       modelMode:meta.modelMode||'flash'
     });
     const rec={
       id:rid(8),
       reqId:meta.reqId||'',
+      expectedCode:meta.expectedCode||'',
       date:aiToday(),
       kidName:meta.kidName||'아이',
       subject:meta.subject||'수학',
@@ -2330,7 +2487,7 @@ document.addEventListener('click',async e=>{
       const l=P().log.find(x=>x.id===b.dataset.id);if(!l)return;
       const u=pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
       if(!aiStore.pin){toast('먼저 부모 AI 암호(1978)를 입력해 주세요.');return go('ai',{aitab:'grade',aireqid:l.id})}
-      return aiRunGrade(u,{reqId:l.id,kidName:l.kn,subject:l.s,modelMode:'flash'});
+      return aiRunGrade(u,{reqId:l.id,kidName:l.kn,subject:l.s,expectedCode:l.c||'',modelMode:'flash'});
     }
     if(a==='ai_writereq'){
       const l=P().log.find(x=>x.id===b.dataset.id);if(!l)return;
