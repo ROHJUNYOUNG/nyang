@@ -117,6 +117,14 @@ a.btn{text-decoration:none;box-sizing:border-box}
   .ws-sheet{border:none!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
   .ws-box{min-height:110px}
 }
+
+.ny-gold{background:linear-gradient(135deg,#FF9F43 0%,#F59E0B 100%)!important;box-shadow:0 6px 18px rgba(245,158,11,.25)}
+.ny-inv{border:2px solid var(--acc)}
+.ny-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--soft);display:flex;justify-content:space-around;padding:6px 6px max(8px,env(safe-area-inset-bottom));z-index:8;box-shadow:0 -2px 10px rgba(0,0,0,.05)}
+.ny-nav button{flex:1;min-height:48px;margin:0;padding:4px 2px;border-radius:10px;background:transparent;color:var(--muted);font-size:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ny-nav button span{font-size:11px;font-weight:600}
+.ny-nav button.on{color:var(--acc);background:var(--soft)}
+body.parent main{padding-bottom:84px!important}
 </style>
 </head>
 <body class="parent">
@@ -945,7 +953,7 @@ const weekAgo=()=>now()-7*86400;
 // ============ 시작 ============
 function vStart(){
   document.body.className='start';
-  return `<div class="hero">${CAT}<div><h1>냥공부</h1><p>공부한 만큼 노는 시간이 쌓여요</p></div></div>
+  return `<div class="hero">${CAT_V2}<div><h1>냥공부</h1><p>공부한 만큼 노는 시간이 쌓여요</p></div></div>
   <div class="card"><h2>이 휴대폰은 누구 거예요?</h2>
   <button data-act="role" data-r="parent">부모 휴대폰이에요</button>
   <button data-act="role" data-r="kid" class="ghost">아이 휴대폰이에요</button>
@@ -1015,12 +1023,12 @@ async function vParentPair(){
   const p=P();
   if(ui.step==='done')return topbar('짝짓기')+`<div class="card"><h2>${esc(josa(ui.kn,'과','와'))} 짝을 지었어요</h2><p>아이 화면에도 아래 숫자가 똑같이 떠 있는지 확인하세요. 다르면 다시 짝지어요.</p><div class="verify">${esc(ui.vn)}</div></div><button data-act="go" data-s="home">확인했어요</button>`;
   const code=await pack('P',{f:p.fam,pn:p.name,pk:p.pk,t:now()},p.sk);
-  return topbar('짝짓기')+`<div class="card"><h2>1. 아이 기기로 이 QR을 찍어요</h2><p class="muted">아이 냥공부를 열고 이름 넣기 → '부모 QR 사진 찍기'를 눌러 이 화면을 찍어요. 갤럭시에서 부모 PIN을 물으면 넣어 주세요.</p><p class="muted">아이폰은 사파리에서 <b>${KID_URL.slice(8)}</b> 를 열어 시작해요.</p>
+  return topbar('짝짓기')+`${parentInviteCard()}<details><summary>또는 QR · 카톡으로 연결하기</summary><div class="card"><h2>1. 아이 기기로 이 QR을 찍어요</h2><p class="muted">아이 냥공부를 열고 이름 넣기 → '부모 QR 사진 찍기'를 눌러 이 화면을 찍어요. 갤럭시에서 부모 PIN을 물으면 넣어 주세요.</p><p class="muted">아이폰은 사파리에서 <b>${KID_URL.slice(8)}</b> 를 열어 시작해요.</p>
   <div class="qr">${qrSvg(code)}</div>
   <p class="muted">휴대폰 한 대로 시험하거나 떨어져 있으면, 글을 복사해 아이 화면에 붙여 넣어요.</p><button data-act="copy" data-text="${esc(msg('냥공부 짝짓기 코드예요.',code))}">짝짓기 글 복사</button></div>
   <div class="card"><h2>2. 아이 기기에 뜬 QR을 찍어요</h2>
   <label class="file">아이 QR 사진 찍기<input type="file" accept="image/*" ${self.NyangNative?'':'capture="environment"'} data-act="qrfile"></label>
-  <button data-act="clip">복사한 글 붙여 넣기</button><textarea id="paste" placeholder="또는 아이가 보낸 답 글을 붙여 넣어요" aria-label="아이 답 코드"></textarea><button class="sub" data-act="import">넣기</button></div>
+  <button data-act="clip">복사한 글 붙여 넣기</button><textarea id="paste" placeholder="또는 아이가 보낸 답 글을 붙여 넣어요" aria-label="아이 답 코드"></textarea><button class="sub" data-act="import">넣기</button></div></details>
   <button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 async function vParentReq(){
@@ -1037,7 +1045,7 @@ async function vParentReq(){
   ${aiReqBtn(l)}
   ${warns.map(w=>`<div class="msg warn">${w}</div>`).join('')}</div>
   <div class="card"><h3>1차 검수</h3><div class="msg ${bad?'warn':'ok'}">${bad?`직접 볼 것이 ${bad}가지 있어요.`:'오늘 푼 것으로 보여요.'}</div>${chkList(cks.slice().sort((a,b)=>'wqg'.indexOf(a[0])-'wqg'.indexOf(b[0])))}<p class="muted">아이 기기가 자동으로 확인한 결과예요. 답이 맞는지는 채점하지 않아요.</p></div>
-  <div class="card"><h3>줄 시간</h3><div class="stepper"><button class="sub" data-act="gadj" data-d="-5" aria-label="5분 빼기">−</button><div class="v num">${ui.g}분</div><button class="sub" data-act="gadj" data-d="5" aria-label="5분 더하기">+</button></div>
+  <div class="card"><h3>줄 시간</h3><div class="stepper"><button class="sub" data-act="gadj" data-d="-5" aria-label="5분 빼기">−</button><div class="v num">${fmtNyang(ui.g)}<div class="muted" style="font-size:13px">게임 ${ui.g}분</div></div><button class="sub" data-act="gadj" data-d="5" aria-label="5분 더하기">+</button></div>
   <button data-act="approve">${ready(l.kk)?'승인하기':'승인하고 코드 만들기'}</button></div>
   <div class="card"><h3>반려</h3><div class="chips">${['사진이 흐려요','암호가 안 보여요','공부 양이 달라요','다시 해 오기'].map(r=>`<button class="chip${ui.r===r?' on':''}" data-act="reason" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
   <button class="bad" data-act="reject">${ready(l.kk)?'반려하기':'반려 코드 만들기'}</button></div>
@@ -1084,22 +1092,22 @@ const K=()=>store.kid;
 async function vKid(){
   document.body.className='kid';
   const k=K();
-  if(!k)return `<div class="top"><div class="who">아이 휴대폰</div></div><div class="hero">${CAT}<div><h2 style="color:#fff">안녕! 나는 나비야</h2><p>이름을 알려 줄래?</p></div></div><div class="card"><input id="kname" placeholder="사랑" value="" aria-label="아이 이름"><button data-act="kinit">시작!</button></div>`;
+  if(!k)return `<div class="top"><div class="who">아이 휴대폰</div></div><div class="hero">${CAT_V2}<div><h2 style="color:#fff">안녕! 나는 나비야</h2><p>이름을 알려 줄래?</p></div></div><div class="card"><input id="kname" placeholder="사랑" value="" aria-label="아이 이름"><button data-act="kinit">시작!</button></div>`;
   if(!k.parents.length||ui.screen==='kpair')return vKidPair();
   const s=ui.screen;
   if(s==='study')return vKidStudy();
   if(s==='out')return topbar(k.name)+(ui.note?`<div class="msg ok">${esc(ui.note)}</div>`:'')+shareBlock(ui.title,ui.text,ui.code,{photo:ui.photo,noqr:ui.noqr})+'<button class="sub" data-act="go" data-s="home">처음으로</button>';
   if(s==='sent')return topbar(k.name)+vSent();
-  if(s==='spend')return vKidSpend();
+  if(s==='spend')return vKidShopV2();
   if(s==='settings')return vSettings();
-  if(s==='got')return topbar(k.name)+`<div class="hero">${CAT}<div><div class="big">${ui.plus?'+'+ui.plus+'분':'괜찮아'}</div><p>${esc(ui.msg)}</p></div></div><button data-act="go" data-s="home">좋아!</button>`;
+  if(s==='got')return topbar(k.name)+`<div class="hero">${CAT_V2}<div><div class="big">${ui.plus?'+'+ui.plus+'분':'괜찮아'}</div><p>${esc(ui.msg)}</p></div></div><button data-act="go" data-s="home">좋아!</button>`;
   const code=await dailyCode(k.fam);
   const pend=livePending();
   return topbar(k.name+'의 냥공부')+
-  `<div class="hero">${CAT}<div><div>내 지갑</div><div class="big">${k.wallet}분</div></div></div>
+  `<div class="hero">${CAT_V2}<div><div>내 냥 지갑 🪙</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
   <div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">공부한 쪽의 빈 곳에 이 숫자를 크고 또박또박 적고 같이 찍어요.</p>
-  <button data-act="go" data-s="study">공부 인증하기</button>
-  ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">시간 쓰기</button>':''}</div>
+  <button data-act="go" data-s="study">📸 공부 인증하고 냥 벌기</button>
+  ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}</div>
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${r.m}분<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
   ${boxCard()}
   ${kakaoIn(inbox('엄마·아빠가 카톡으로 보낸 승인 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
@@ -1111,17 +1119,17 @@ async function vKidPair(){
   <p>두 휴대폰에 같은 숫자가 뜨면 짝짓기 끝!</p><div class="verify">${esc(ui.vn)}</div>
   <details><summary>떨어져 있으면 카톡으로 보내기</summary><button data-act="copy" data-text="${esc(msg('냥공부 짝짓기 답이에요.',ui.code))}">답 글 복사</button></details></div>
   <button data-act="go" data-s="home">다 했어요</button>`;
-  return topbar(k.name)+`<div class="hero">${CAT}<div><h2 style="color:#fff">엄마·아빠 휴대폰이랑 짝지어요</h2></div></div>
-  <div class="card"><p>엄마·아빠 휴대폰에 뜬 QR을 찍어요.</p>
+  return topbar(k.name)+`<div class="hero">${CAT_V2}<div><h2 style="color:#fff">엄마·아빠 휴대폰이랑 짝지어요</h2></div></div>
+  ${kidInviteCard()}<details><summary>또는 QR · 카톡으로 연결하기</summary><div class="card"><p>엄마·아빠 휴대폰에 뜬 QR을 찍어요.</p>
   <label class="file">부모 QR 사진 찍기<input type="file" accept="image/*" ${self.NyangNative?'':'capture="environment"'} data-act="qrfile"></label>
-  <textarea id="paste" placeholder="또는 카톡으로 받은 짝짓기 코드를 붙여 넣어요" aria-label="짝짓기 코드"></textarea><button class="sub" data-act="import">넣기</button></div>
+  <textarea id="paste" placeholder="또는 카톡으로 받은 짝짓기 코드를 붙여 넣어요" aria-label="짝짓기 코드"></textarea><button class="sub" data-act="import">넣기</button></div></details>
   ${k.parents.length?'<button class="sub" data-act="go" data-s="home">처음으로</button>':''}`;
 }
 function vKidStudy(){
   const k=K();const r=k.rules;ui.si=ui.si??0;const rate=r.rates[ui.si]||r.rates[0];const amt=+ui.amt||0;const m=amt*rate.p;
   return topbar('공부 인증')+`<div class="card"><h2>무슨 공부 했어?</h2><div class="chips">${r.rates.map((x,i)=>`<button class="chip${i===ui.si?' on':''}" data-act="subj" data-i="${i}">${esc(x.s)}</button>`).join('')}</div>
   <label for="amt">얼마나? (${esc(rate.u)})</label><input id="amt" type="number" inputmode="numeric" min="1" value="${esc(ui.amt||'')}" placeholder="예: 3">
-  <p>${esc(rate.u)}마다 ${rate.p}분 → <b class="num" id="calc">${m}분</b></p>
+  <p>${esc(rate.u)}마다 ${rate.p}분 → <b class="num" id="calc">${fmtNyang(m)} (${m}분)</b></p>
   ${rate.u==='쪽'?`<label for="bk">무슨 책이야?</label><input id="bk" list="bks" maxlength="20" value="${esc(ui.bk||'')}" placeholder="예: 수학 익힘"><datalist id="bks">${[...new Set((k.books||[]).map(x=>x.b))].map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
   <label for="pg">몇 쪽부터 했어?</label><input id="pg" type="number" inputmode="numeric" min="1" value="${esc(ui.pg||'')}" placeholder="예: 45">`:''}</div>
   <div class="card"><h2>사진 찍기</h2><p class="muted">공부한 종이와 오늘의 암호가 같이 나오게 찍어요.</p>
@@ -1133,7 +1141,7 @@ function vKidStudy(){
 }
 function vKidSpend(){
   const k=K();const opts=[15,30,60].filter(x=>x<=k.wallet);if(k.wallet&&!opts.includes(k.wallet))opts.push(k.wallet);
-  return topbar('시간 쓰기')+`<div class="hero">${CAT}<div><div>내 지갑</div><div class="big">${k.wallet}분</div></div></div>
+  return topbar('시간 쓰기')+`<div class="hero">${CAT_V2}<div><div>내 냥 지갑 🪙</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
   <div class="card"><h2>몇 분 쓸래?</h2>${opts.map(x=>`<button class="ghost" data-act="spend" data-m="${x}">${x}분 쓰기</button>`).join('')}
   <p class="muted">누르면 지갑에서 빠지고, 엄마·아빠한테 열어 달라는 메시지를 보낼 수 있어요.</p></div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
@@ -1214,9 +1222,229 @@ async function render(){
   const my=++rendering;let html;
   try{html=!store.role?vStart():store.role==='parent'?await vParent():await vKid()}catch(e){html=`<div class="msg bad">${esc(e.message)}</div>`}
   if(my!==rendering)return;
-  $('#app').innerHTML=html+`<p class="foot">냥공부 엄마 화면 · 메시지 규격 NS1 · 기록은 이 휴대폰에만 남고, 오가는 사진은 암호화돼요</p>`;
+  $('#app').innerHTML=html+parentNavBar()+`<p class="foot">냥공부 엄마 화면 · 메시지 규격 NS1 · 기록은 이 휴대폰에만 남고, 오가는 사진은 암호화돼요</p>`;
 }
 function err(e){toast(e.message||String(e))}
+// ============ 냥공부 v2: 브랜드 캐릭터 · 냥(🪙) 코인 상점 · 6자리 초대 코드 · 심플 UI ============
+// 1분 = 20냥 (기존 NS1 서명 규격·갤럭시 잠금과 100% 호환되면서 화폐 경제 시스템 구현)
+const NYANG_RATE = 20;
+const toNyang = m => Math.round((Number(m) || 0) * NYANG_RATE);
+const fmtNyang = m => toNyang(m).toLocaleString('ko-KR') + '냥';
+
+// 브랜드 마스코트: 황금 '냥' 엽전을 안은 고양이 나비
+const CAT_V2 = `<svg viewBox="0 0 120 120" aria-label="냥공부 고양이 나비">
+  <defs>
+    <linearGradient id="nyFur" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE0B5"/><stop offset="100%" stop-color="#FFBE7B"/></linearGradient>
+    <linearGradient id="nyCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE66D"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+  </defs>
+  <path d="M22 48 L24 14 L48 34 Z" fill="url(#nyFur)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M98 48 L96 14 L72 34 Z" fill="url(#nyFur)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M28 42 L29 24 L42 35 Z" fill="#FFA69E"/>
+  <path d="M92 42 L91 24 L78 35 Z" fill="#FFA69E"/>
+  <ellipse cx="60" cy="60" rx="38" ry="34" fill="url(#nyFur)" stroke="#8B5A2B" stroke-width="2.5"/>
+  <path d="M52 28 L55 37 M60 26 L60 36 M68 28 L65 37" stroke="#D97736" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="42.5" cy="54.2" r="1.8" fill="#fff"/>
+  <circle cx="76" cy="56" r="5.5" fill="#2D1E12"/><circle cx="74.5" cy="54.2" r="1.8" fill="#fff"/>
+  <ellipse cx="35" cy="64" rx="5.5" ry="3" fill="#FF9AA2" opacity=".65"/>
+  <ellipse cx="85" cy="64" rx="5.5" ry="3" fill="#FF9AA2" opacity=".65"/>
+  <path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/>
+  <path d="M60 69 Q54 75 48 72 M60 69 Q66 75 72 72" stroke="#2D1E12" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <circle cx="60" cy="96" r="18" fill="url(#nyCoin)" stroke="#B45309" stroke-width="2.5"/>
+  <rect x="55" y="91" width="10" height="10" rx="1.5" fill="#FFF6E5" stroke="#B45309" stroke-width="1.8"/>
+  <text x="60" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#92400E">냥</text>
+</svg>`;
+
+const DEFAULT_SHOP = [
+  { id: 'g15', icon: '🎮', name: '게임 · 유튜브 15분', m: 15, kind: 'game' },
+  { id: 'g30', icon: '🎮', name: '게임 · 유튜브 30분', m: 30, kind: 'game' },
+  { id: 'g60', icon: '🕹️', name: '게임 · 유튜브 60분', m: 60, kind: 'game' },
+  { id: 'r_ice', icon: '🍦', name: '간식 · 아이스크림 교환권', m: 50, kind: 'reward' },
+  { id: 'r_mov', icon: '🎬', name: '주말 가족 영화 고르기', m: 100, kind: 'reward' }
+];
+
+// ---------- 6자리 초대 코드 (QR보다 10배 쉬운 간편 연결) ----------
+let invPollT = null;
+function stopInvitePoll() { if (invPollT) { clearInterval(invPollT); invPollT = null; } }
+
+async function makeInviteCode() {
+  if (!FB) throw new Error('인터넷 연결이 필요해요.');
+  const p = P(); if (!p) throw new Error('먼저 부모 이름을 넣어 주세요.');
+  await ensureBox(); await token();
+  const uid = p.box.uid;
+  const pCode = await pack('P', { f: p.fam, pn: p.name, pk: p.pk, t: now() }, p.sk);
+  for (let tries = 0; tries < 5; tries++) {
+    const num = String(Math.floor(100000 + Math.random() * 900000));
+    try {
+      await commit([{
+        update: {
+          name: `${DB}/invites/${num}`,
+          fields: { p: { stringValue: pCode }, puid: { stringValue: uid } }
+        },
+        updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }],
+        currentDocument: { exists: false }
+      }]);
+      return num;
+    } catch (e) {
+      if (e.status === 'ALREADY_EXISTS' || e.status === 'PERMISSION_DENIED') continue;
+      throw e;
+    }
+  }
+  throw new Error('초대 코드를 만들지 못했어요. 다시 눌러 주세요.');
+}
+
+function startInvitePoll(num) {
+  stopInvitePoll();
+  invPollT = setInterval(async () => {
+    if (ui.screen !== 'pair' || ui.inv !== num) { stopInvitePoll(); return; }
+    try {
+      const d = await getDoc(`invites/${num}`);
+      if (d && d.fields && d.fields.k && d.fields.k.stringValue) {
+        stopInvitePoll();
+        const kCode = d.fields.k.stringValue;
+        commit([del(`invites/${num}`)]).catch(() => {});
+        await handleCode(kCode);
+        sync().catch(() => {});
+      }
+    } catch (e) {}
+  }, 2500);
+}
+
+async function joinWithInviteCode(raw) {
+  const num = String(raw || '').replace(/\D/g, '');
+  if (num.length !== 6) throw new Error('숫자 6자리를 입력해 주세요.');
+  if (!FB) throw new Error('인터넷 연결이 필요해요.');
+  const k = K(); if (!k) throw new Error('먼저 아이 이름을 넣어 주세요.');
+  if (typeof NATIVE !== 'undefined' && NATIVE && !(await nativePin('부모 휴대폰과 연결해요. 부모 PIN을 넣어 주세요.'))) {
+    throw new Error('부모 확인이 필요해요.');
+  }
+  await ensureBox(); await token();
+  const d = await getDoc(`invites/${num}`);
+  if (!d || !d.fields || !d.fields.p) throw new Error('초대 코드를 찾지 못했어요. 숫자를 확인하거나 부모 화면에서 새로 만들어 주세요.');
+  const pCode = d.fields.p.stringValue;
+  const r = await unpack(pCode, (t, o) => [o.pk]);
+  const o = r.obj;
+  if (!k.parents.find(x => x.pk === o.pk)) k.parents.push({ pn: o.pn, pk: o.pk, f: o.f });
+  if (!k.fam) k.fam = o.f;
+  save();
+  const isIosWeb = typeof NATIVE === 'undefined' || !NATIVE;
+  const reply = await pack('K', { f: o.f, kf: k.fam, kn: k.name, kk: k.pk, pk: o.pk, ...(isIosWeb ? { os: 'ios' } : {}), t: now() }, k.sk);
+  await commit([{
+    update: {
+      name: `${DB}/invites/${num}`,
+      fields: {
+        p: d.fields.p,
+        puid: d.fields.puid,
+        t: d.fields.t,
+        k: { stringValue: reply },
+        kuid: { stringValue: k.box.uid }
+      }
+    }
+  }]);
+  const vn = await verifyNumber(o.pk, k.pk);
+  sync().catch(() => {});
+  go('got', { plus: 0, msg: `${josa(o.pn, '과', '와')} 5초 만에 연결됐어요! 확인 번호 ${vn}` });
+}
+
+// ---------- 부모 하단 간편 탭 바 ----------
+function parentNavBar() {
+  if (store.role !== 'parent' || !P() || (ui && ui.aiws)) return '';
+  const s = ui.screen || 'home';
+  const aiOn = s === 'ai';
+  const curTab = aiOn ? (ui.aitab || 'grade') : s;
+  const hasAi = typeof AI_URL !== 'undefined' && !!AI_URL;
+  const pendCnt = P().log.filter(l => l.st === 'wait').length;
+  const openW = typeof aiOpenWrongCount === 'function' ? aiOpenWrongCount() : 0;
+  return `<nav class="ny-nav no-print" aria-label="부모 메뉴">
+    <button class="${s === 'home' || s === 'req' ? 'on' : ''}" data-act="go" data-s="home">🏠<span>홈${pendCnt ? `(${pendCnt})` : ''}</span></button>
+    ${hasAi ? `<button class="${aiOn && (curTab === 'grade' || curTab === 'writing') ? 'on' : ''}" data-act="ny_aitab" data-t="grade">🤖<span>AI 채점</span></button>` : ''}
+    ${hasAi ? `<button class="${aiOn && (curTab === 'notes' || curTab === 'report') ? 'on' : ''}" data-act="ny_aitab" data-t="notes">📝<span>오답${openW ? `(${openW})` : ''}</span></button>` : ''}
+    <button class="${s === 'settings' || s === 'rules' || s === 'pair' ? 'on' : ''}" data-act="go" data-s="settings">⚙️<span>설정</span></button>
+  </nav>`;
+}
+
+// ---------- 아이 냥 상점 화면 ----------
+function vKidShopV2() {
+  const k = K();
+  const walletN = toNyang(k.wallet);
+  const items = DEFAULT_SHOP;
+  return topbar('🏪 냥 상점') +
+    `<div class="hero ny-gold">${CAT_V2}<div><div>내 냥 지갑</div><div class="big">${walletN.toLocaleString('ko-KR')}냥</div><p style="margin:4px 0 0;opacity:.92">게임 시간 ${k.wallet}분과 바꿀 수 있어요</p></div></div>
+    <div class="card"><h2>🎮 게임 · 유튜브 시간 사기</h2>
+      ${items.filter(x => x.kind === 'game').map(x => {
+        const cost = toNyang(x.m);
+        const can = k.wallet >= x.m;
+        return `<button class="${can ? '' : 'sub dim'}" ${can ? '' : 'disabled'} data-act="spend" data-m="${x.m}">${x.icon} ${esc(x.name)} · <b>${cost.toLocaleString('ko-KR')}냥</b></button>`;
+      }).join('')}
+      ${k.wallet > 0 && ![15, 30, 60].includes(k.wallet) ? `<button class="ghost" data-act="spend" data-m="${k.wallet}">🎮 남은 전부 쓰기 (${k.wallet}분 · ${walletN.toLocaleString('ko-KR')}냥)</button>` : ''}
+    </div>
+    <div class="card"><h2>🎁 가족 보상 교환하기</h2>
+      <p class="muted">모은 냥으로 게임 대신 가족 보상도 살 수 있어요!</p>
+      ${items.filter(x => x.kind === 'reward').map(x => {
+        const cost = toNyang(x.m);
+        const can = k.wallet >= x.m;
+        return `<button class="${can ? 'ghost' : 'sub dim'}" ${can ? '' : 'disabled'} data-act="ny_buyreward" data-m="${x.m}" data-name="${esc(x.icon + ' ' + x.name)}">${x.icon} ${esc(x.name)} · <b>${cost.toLocaleString('ko-KR')}냥</b></button>`;
+      }).join('')}
+    </div>
+    <button class="sub" data-act="go" data-s="home">처음으로</button>`;
+}
+
+// ---------- 간편 6자리 초대 코드 카드 ----------
+function parentInviteCard() {
+  if (!FB) return '';
+  return `<div class="card ny-inv">
+    <h2>⚡ 5초 만에 연결하기 (6자리 코드)</h2>
+    <p class="muted">QR 찍기보다 훨씬 쉬워요! 아래 숫자 6자리를 아이 화면에 입력하면 바로 연결돼요.</p>
+    ${ui.inv
+      ? `<div class="verify" style="margin:12px 0">${esc(ui.inv.slice(0, 3) + ' ' + ui.inv.slice(3))}</div>
+         <p class="muted" style="text-align:center">⏳ 아이 기기에서 입력을 기다리는 중… (10분 유효)</p>
+         <button class="small sub" data-act="ny_mkinv">새 번호 만들기</button>`
+      : `<button data-act="ny_mkinv">6자리 초대 코드 만들기</button>`}
+  </div>`;
+}
+
+function kidInviteCard() {
+  if (!FB) return '';
+  return `<div class="card ny-inv">
+    <h2>⚡ 6자리 숫자로 5초 연결</h2>
+    <p class="muted">엄마·아빠 화면에 뜬 숫자 6자리를 입력해요!</p>
+    <input id="invcode" type="tel" inputmode="numeric" maxlength="7" placeholder="예: 482915" aria-label="6자리 초대 코드" style="font-size:26px;text-align:center;letter-spacing:6px;font-weight:700">
+    <button data-act="ny_joininv">연결하기!</button>
+  </div>`;
+}
+
+// ---------- 이벤트 핸들러 ----------
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'INPUT') return;
+  const a = b.dataset.act;
+  if (!a.startsWith('ny_')) return;
+  e.stopImmediatePropagation();
+  try {
+    if (a === 'ny_aitab') { return go('ai', { aitab: b.dataset.t }); }
+    if (a === 'ny_mkinv') {
+      b.disabled = true; b.textContent = '코드 만드는 중…';
+      const num = await makeInviteCode();
+      ui.inv = num; render(); startInvitePoll(num);
+      return;
+    }
+    if (a === 'ny_joininv') {
+      b.disabled = true; b.textContent = '연결하는 중…';
+      try { await joinWithInviteCode($('#invcode')?.value); }
+      catch (x) { b.disabled = false; b.textContent = '연결하기!'; throw x; }
+      return;
+    }
+    if (a === 'ny_buyreward') {
+      const k = K(); const m = Math.min(k.wallet, +b.dataset.m); if (m <= 0) return;
+      const rname = b.dataset.name || '가족 보상';
+      k.wallet -= m; const id = rid(8);
+      k.hist.push({ t: now(), d: -m, w: `${rname} 구매 (${fmtNyang(m)})` }); save();
+      const code = await pack('S', { f: k.fam, id, m, rw: rname, t: now() }, k.sk);
+      const out = { title: '엄마·아빠에게 보상 알리기', note: `${fmtNyang(m)}으로 ${rname}을 샀어요!`, text: `🎁 ${k.name} ${fmtNyang(m)}으로 '${rname}'을 샀어요!`, code, noqr: true };
+      if (typeof spendOut === 'function') return spendOut(out);
+      return go('out', out);
+    }
+  } catch (x) { err(x); }
+}, true);
+
 // ============ AI 채점 · 오답노트 · 리포트 (부모 전용) ============
 // 기존 짝짓기·지갑(nyang-web-v1)과 완전히 분리된 nyang-ai-v1에 저장해요.
 const AI_URL="https://nyang-ai-grade-216919234075.asia-northeast3.run.app";
@@ -1449,11 +1677,7 @@ function vParentAi(){
       <p class="muted">채점 전 사진을 찍으면 가장 정확해요. ${esc(usageStr)}</p>
       <div class="row" style="gap:8px">
         <div style="flex:1"><label for="aikid">아이</label><select id="aikid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
-        <div style="flex:1"><label for="aisubj">과목</label><input id="aisubj" value="${esc(selSubj)}"></div>
-      </div>
-      <div class="chips" style="margin:8px 0">
-        <button class="chip${selMode==='flash'?' on':''}" data-act="ai_mode" data-m="flash">빠른 채점 (약 12원)</button>
-        <button class="chip${selMode==='pro'?' on':''}" data-act="ai_mode" data-m="pro">정밀 채점 (시계·그림, 약 50원)</button>
+        <div style="flex:1"><label for="aisubj">과목</label><select id="aisubj">${['수학','국어','영어'].map(s=>`<option value="${s}"${s===selSubj?' selected':''}>${s}</option>`).join('')}</select></div>
       </div>
       ${ui.aiprev?`<img class="photo" src="${ui.aiprev}" alt="채점할 사진">`:''}
       ${busy?'<div class="msg ok">🤖 AI 선생님이 꼼꼼히 채점하고 있어요… (5~15초)</div>':`<label class="file">${ui.aiprev?'다른 사진으로 채점하기':'문제집 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiphoto"></label>`}
@@ -2154,7 +2378,7 @@ document.addEventListener('click',async e=>{
     if(a==='wipe'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}if(store.role==='kid')ckSave([]);store[store.role]=null;save();return go('home')}
   }catch(x){err(x)}
 });
-document.addEventListener('input',e=>{if((e.target.id==='bk'||e.target.id==='pg')&&store.role==='kid'){ui[e.target.id]=e.target.value;return}if(e.target.id==='amt'&&store.role==='kid'){const k=K();const rate=k.rules.rates[ui.si||0];ui.amt=e.target.value;const c=$('#calc');if(c)c.textContent=(parseInt(e.target.value)||0)*rate.p+'분';const btn=$('[data-act=sendreq]');if(btn){const ok=ui.photo&&(parseInt(e.target.value)||0)>0;btn.disabled=!ok;btn.classList.toggle('dim',!ok)}}});
+document.addEventListener('input',e=>{if((e.target.id==='bk'||e.target.id==='pg')&&store.role==='kid'){ui[e.target.id]=e.target.value;return}if(e.target.id==='amt'&&store.role==='kid'){const k=K();const rate=k.rules.rates[ui.si||0];ui.amt=e.target.value;const c=$('#calc');if(c){const _m=(parseInt(e.target.value)||0)*rate.p;c.textContent=fmtNyang(_m)+' ('+_m+'분)';}const btn=$('[data-act=sendreq]');if(btn){const ok=ui.photo&&(parseInt(e.target.value)||0)>0;btn.disabled=!ok;btn.classList.toggle('dim',!ok)}}});
 document.addEventListener('change',async e=>{
   const t=e.target;if((t.id==='bk'||t.id==='pg')&&store.role==='kid'){ui[t.id]=t.value;const n=$('#kchk');if(n&&ui.photo)n.innerHTML=chkList(kidChecks());return}
   if(t.type!=='file'||!t.files||!t.files[0])return;const f=t.files[0];t.value='';
