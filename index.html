@@ -91,6 +91,12 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .chk{list-style:none;padding:0;margin:8px 0}.chk li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--soft)}.chk li:last-child{border-bottom:0}
 .chk .i{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:700;text-align:center;line-height:26px;font-size:15px}.chk .g{background:var(--ok)}.chk .w{background:#B77400}.chk .q{background:#777}
 a.btn{text-decoration:none;box-sizing:border-box}
+
+.ai-item{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin-top:10px;background:#fff}
+.ai-ok{border-left:4px solid #16a34a}
+.ai-bad{border-left:4px solid #dc2626}
+.ai-warn{border-left:4px solid #d97706}
+.ai-sim{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1}
 </style>
 </head>
 <body class="parent">
@@ -960,6 +966,7 @@ async function vParent(){
   if(s==='settings')return vSettings();
   if(s==='sent')return topbar(p.name+' · 부모')+vSent();
   if(s==='lockhelp')return topbar(p.name+' · 부모')+lockHelp()+'<button class="sub" data-act="go" data-s="home">처음으로</button>';
+  if(s==='ai')return vParentAi();
   if(s==='spend')return vParentSpend();
   // 홈
   const fams=[...new Set(p.kids.map(x=>x.kf||p.fam))];if(!fams.length)fams.push(p.fam);
@@ -976,6 +983,7 @@ async function vParent(){
   ${pushCard()}
   ${kakaoIn(inbox('아이가 카톡으로 보낸 요청 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
   ${kidsHtml}
+  <div class="card"><h3>AI 채점 · 오답노트</h3><p class="muted">문제집 사진을 채점하고, 틀린 문제와 비슷한 연습 문제·주간 리포트를 만들어요.</p><button data-act="go" data-s="ai">📝 AI 채점 · 오답노트${aiOpenWrongCount()?` (${aiOpenWrongCount()})`:""}</button></div>
   <div class="card"><h3>다른 일</h3>
   ${p.kids.length?'<button class="sub" data-act="go" data-s="grant">시간 직접 주기·빼기</button>':''}
   <button class="sub" data-act="go" data-s="rules">과목별 환율과 하루 최대치</button>
@@ -1006,6 +1014,7 @@ async function vParentReq(){
   return topbar('공부 인증 요청')+`<div class="card"><p class="muted">${fmtTime(l.t)} · 요청 번호 ${esc(l.id)}</p><h2>${esc(l.kn)} · ${esc(l.s)} ${esc(l.a)}${esc(l.u)}</h2>
   <p>예상 <b class="num">${l.m}분</b> · 사진에 적었다는 암호 <b>${esc(l.c)}</b></p>
   ${reqPhoto(l)}
+  ${aiReqBtn(l)}
   ${warns.map(w=>`<div class="msg warn">${w}</div>`).join('')}</div>
   <div class="card"><h3>1차 검수</h3><div class="msg ${bad?'warn':'ok'}">${bad?`직접 볼 것이 ${bad}가지 있어요.`:'오늘 푼 것으로 보여요.'}</div>${chkList(cks.slice().sort((a,b)=>'wqg'.indexOf(a[0])-'wqg'.indexOf(b[0])))}<p class="muted">아이 기기가 자동으로 확인한 결과예요. 답이 맞는지는 채점하지 않아요.</p></div>
   <div class="card"><h3>줄 시간</h3><div class="stepper"><button class="sub" data-act="gadj" data-d="-5" aria-label="5분 빼기">−</button><div class="v num">${ui.g}분</div><button class="sub" data-act="gadj" data-d="5" aria-label="5분 더하기">+</button></div>
@@ -1188,10 +1197,331 @@ async function render(){
   $('#app').innerHTML=html+`<p class="foot">냥공부 엄마 화면 · 메시지 규격 NS1 · 기록은 이 휴대폰에만 남고, 오가는 사진은 암호화돼요</p>`;
 }
 function err(e){toast(e.message||String(e))}
+// ============ AI 채점 · 오답노트 · 리포트 (부모 전용) ============
+// 기존 짝짓기·지갑(nyang-web-v1)과 완전히 분리된 nyang-ai-v1에 저장해요.
+const AI_URL="https://nyang-ai-grade-216919234075.asia-northeast3.run.app";
+const AI_KEY='nyang-ai-v1';
+let aiStore={pin:'',grade:'초등 2학년',records:[],reports:[],usage:null};
+try{const _a=localStorage.getItem(AI_KEY);if(_a)aiStore={...aiStore,...JSON.parse(_a)}}catch(e){}
+const aiSave=()=>{try{localStorage.setItem(AI_KEY,JSON.stringify(aiStore))}catch(e){}};
+
+function aiToday(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+async function aiResizeToB64(blobOrFile){
+  const url=typeof blobOrFile==='string'?blobOrFile:URL.createObjectURL(blobOrFile);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const max=1400,sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const dataUrl=c.toDataURL('image/jpeg',0.85);
+    return {b64:dataUrl.split(',')[1],preview:dataUrl};
+  }finally{
+    if(typeof blobOrFile!=='string')URL.revokeObjectURL(url);
+  }
+}
+
+async function aiCall(payload){
+  if(!AI_URL)throw new Error('AI 채점 서버 주소가 아직 연결되지 않았어요.');
+  if(!aiStore.pin)throw new Error('먼저 부모 AI 암호를 입력해 주세요.');
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),115000);
+  let r;
+  try{
+    r=await fetch(AI_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Nyang-Pin':aiStore.pin},
+      body:JSON.stringify(payload),
+      signal:ac.signal,
+      cache:'no-store'
+    });
+  }catch(e){
+    throw new Error(e.name==='AbortError'?'채점 시간이 오래 걸려 취소됐어요. 다시 눌러 주세요.':'인터넷 연결을 확인해 주세요.');
+  }finally{clearTimeout(to)}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok||!j.ok)throw new Error(j.error||('AI 서버 오류 '+r.status));
+  if(j.usage){aiStore.usage=j.usage;aiSave()}
+  return j;
+}
+
+function aiOpenWrongCount(){
+  let n=0;
+  for(const rec of aiStore.records){
+    for(const it of (rec.items||[])){
+      if(it.status!=='correct'&&!it.reviewed)n++;
+    }
+  }
+  return n;
+}
+
+function aiStatusLabel(st){
+  return st==='correct'?'⭕ 정답':st==='unsure'?'⚠️ 확인 필요':'❌ 오답';
+}
+
+function aiSimilarText(it,unit){
+  if(!it.similar)return '';
+  return `📝 냥공부 유사 문제 (${unit||''} ${it.num||''}번)\n\n${it.similar.question}\n\n💡 힌트: ${it.similar.hint}\n✅ 정답: ${it.similar.answer}`;
+}
+
+function aiRenderRecord(rec){
+  const items=rec.items||[];
+  const correct=items.filter(x=>x.status==='correct').length;
+  const total=items.length||rec.total||0;
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div><span class="muted">${esc(rec.date)} · ${esc(rec.kidName||'아이')} · ${esc(rec.subject||'수학')}</span><h2 style="margin:2px 0">${esc(rec.unit||'채점 결과')}</h2></div>
+      <div class="num" style="font-size:1.3em;font-weight:700">${correct}/${total}</div>
+    </div>
+    ${rec.summary?`<div class="msg ok">${esc(rec.summary)}</div>`:''}
+    <p class="muted" style="margin-top:6px">AI가 헷갈린 문제는 아래 O/X 버튼을 눌러 바로 고칠 수 있어요.</p>
+    ${items.map((it,idx)=>`
+      <div class="ai-item ${it.status==='correct'?'ai-ok':it.status==='unsure'?'ai-warn':'ai-bad'}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <b>${esc(it.num||String(idx+1))}번 · ${aiStatusLabel(it.status)}</b>
+          <div style="display:flex;gap:4px">
+            <button class="small ${it.status==='correct'?'':'sub'}" data-act="ai_setst" data-rid="${esc(rec.id)}" data-idx="${idx}" data-st="correct">O</button>
+            <button class="small ${it.status==='wrong'?'bad':'sub'}" data-act="ai_setst" data-rid="${esc(rec.id)}" data-idx="${idx}" data-st="wrong">X</button>
+          </div>
+        </div>
+        <p style="margin:6px 0 4px">${esc(it.question||'')}</p>
+        <p class="muted" style="margin:0">아이 답: <b>${esc(it.studentAnswer||'')}</b> · 정답: <b>${esc(it.correctAnswer||'')}</b></p>
+        ${it.reason?`<p style="margin:6px 0 0;font-size:.95em">💬 ${esc(it.reason)}</p>`:''}
+        ${it.status!=='correct'&&it.similar?`
+          <div class="ai-sim">
+            <b>✏️ 비슷한 연습 문제</b>
+            <p style="margin:4px 0">${esc(it.similar.question)}</p>
+            <details><summary>힌트 · 정답 보기</summary>
+              <p class="muted" style="margin:4px 0">💡 ${esc(it.similar.hint)}</p>
+              <p style="margin:4px 0">✅ ${esc(it.similar.answer)}</p>
+            </details>
+            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+              <button class="small sub" data-act="copy" data-text="${esc(aiSimilarText(it,rec.unit))}">문제 복사</button>
+              <button class="small ${it.reviewed?'':'sub'}" data-act="ai_rev" data-rid="${esc(rec.id)}" data-idx="${idx}">${it.reviewed?'✅ 복습 완료':'복습 완료 표시'}</button>
+            </div>
+          </div>
+        `:''}
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+function vParentAi(){
+  const p=P();
+  const tab=ui.aitab||'grade';
+  const openCnt=aiOpenWrongCount();
+  const usageStr=aiStore.usage?`오늘 ${aiStore.usage.dayCount}/${aiStore.usage.dayLimit}회 · 이번 달 ${aiStore.usage.monthCount}/${aiStore.usage.monthLimit}회`:'';
+  const tabs=`<div class="chips" style="margin-bottom:12px">
+    <button class="chip${tab==='grade'?' on':''}" data-act="ai_tab" data-t="grade">📷 사진 채점</button>
+    <button class="chip${tab==='notes'?' on':''}" data-act="ai_tab" data-t="notes">📝 오답노트${openCnt?` (${openCnt})`:''}</button>
+    <button class="chip${tab==='report'?' on':''}" data-act="ai_tab" data-t="report">📊 주간 리포트</button>
+  </div>`;
+
+  if(!aiStore.pin){
+    return topbar('AI 채점 · 오답노트')+`<div class="card">
+      <h2>부모 전용 AI 암호 입력</h2>
+      <p class="muted">남이 내 크레딧을 쓰지 못하게 처음 한 번만 암호를 입력해 두어요.</p>
+      <input id="aipin" type="password" inputmode="numeric" placeholder="암호 입력 (예: 숫자 4자리)" aria-label="부모 AI 암호">
+      <label for="aigrade">아이 학년</label>
+      <input id="aigrade" value="${esc(aiStore.grade||'초등 2학년')}" aria-label="아이 학년">
+      <button data-act="ai_savepin">연결하기</button>
+    </div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
+  }
+
+  let body='';
+  if(tab==='grade'){
+    const kids=p.kids.length?p.kids.map(x=>x.kn):['아이'];
+    const selKid=ui.aikid||kids[0];
+    const selSubj=ui.aisubj||'수학';
+    const selMode=ui.aimode||'flash';
+    const busy=!!ui.aibusy;
+    const latest=ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):aiStore.records[0];
+    body=`<div class="card">
+      <h2>문제집 사진 AI 채점</h2>
+      <p class="muted">채점 전 사진을 찍으면 가장 정확해요. ${esc(usageStr)}</p>
+      <div class="row" style="gap:8px">
+        <div style="flex:1"><label for="aikid">아이</label><select id="aikid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
+        <div style="flex:1"><label for="aisubj">과목</label><input id="aisubj" value="${esc(selSubj)}"></div>
+      </div>
+      <div class="chips" style="margin:8px 0">
+        <button class="chip${selMode==='flash'?' on':''}" data-act="ai_mode" data-m="flash">빠른 채점 (약 12원)</button>
+        <button class="chip${selMode==='pro'?' on':''}" data-act="ai_mode" data-m="pro">정밀 채점 (시계·그림, 약 50원)</button>
+      </div>
+      ${ui.aiprev?`<img class="photo" src="${ui.aiprev}" alt="채점할 사진">`:''}
+      ${busy?'<div class="msg ok">🤖 AI 선생님이 꼼꼼히 채점하고 있어요… (5~15초)</div>':`<label class="file">${ui.aiprev?'다른 사진으로 채점하기':'문제집 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiphoto"></label>`}
+      ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}
+    </div>
+    ${latest?aiRenderRecord(latest):''}
+    ${aiStore.records.length>1?`<div class="card"><h3>최근 채점 기록</h3><ul class="list">${aiStore.records.slice(0,10).map(r=>`<li><span class="t"><b>${esc(r.unit||r.subject)}</b> (${r.correct}/${r.total})<br><span class="muted">${esc(r.date)} · ${esc(r.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openrec" data-rid="${esc(r.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
+  } else if(tab==='notes'){
+    const filter=ui.aifilt||'open';
+    const cards=[];
+    for(const rec of aiStore.records){
+      (rec.items||[]).forEach((it,idx)=>{
+        if(it.status==='correct')return;
+        if(filter==='open'&&it.reviewed)return;
+        if(filter==='done'&&!it.reviewed)return;
+        cards.push({rec,it,idx});
+      });
+    }
+    body=`<div class="card">
+      <h2>오답노트</h2>
+      <div class="chips">
+        <button class="chip${filter==='open'?' on':''}" data-act="ai_filt" data-f="open">다시 풀 문제 (${openCnt})</button>
+        <button class="chip${filter==='done'?' on':''}" data-act="ai_filt" data-f="done">복습 완료</button>
+        <button class="chip${filter==='all'?' on':''}" data-act="ai_filt" data-f="all">전체</button>
+      </div>
+      ${!cards.length?'<p class="muted" style="margin-top:12px">해당하는 오답 문제가 없어요!</p>':cards.map(({rec,it,idx})=>`
+        <div class="ai-item ${it.reviewed?'ai-ok':'ai-bad'}">
+          <div class="muted">${esc(rec.date)} · ${esc(rec.kidName||'아이')} · ${esc(rec.unit||rec.subject)} ${esc(it.num||'')}번</div>
+          <p style="margin:6px 0 4px"><b>${esc(it.question||'')}</b></p>
+          <p class="muted" style="margin:0">아이 답: ${esc(it.studentAnswer||'')} → 정답: <b>${esc(it.correctAnswer||'')}</b></p>
+          ${it.reason?`<p style="margin:6px 0 0">💬 ${esc(it.reason)}</p>`:''}
+          ${it.similar?`<div class="ai-sim"><b>✏️ 유사 문제</b><p style="margin:4px 0">${esc(it.similar.question)}</p>
+            <details><summary>힌트 · 정답 보기</summary><p class="muted">💡 ${esc(it.similar.hint)}</p><p>✅ ${esc(it.similar.answer)}</p></details>
+            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+              <button class="small sub" data-act="copy" data-text="${esc(aiSimilarText(it,rec.unit))}">문제 복사</button>
+              <button class="small ${it.reviewed?'':'sub'}" data-act="ai_rev" data-rid="${esc(rec.id)}" data-idx="${idx}">${it.reviewed?'✅ 복습 완료':'복습 완료 표시'}</button>
+            </div></div>`:`<button class="small sub" style="margin-top:6px" data-act="ai_rev" data-rid="${esc(rec.id)}" data-idx="${idx}">${it.reviewed?'✅ 복습 완료':'복습 완료 표시'}</button>`}
+        </div>`).join('')}
+    </div>`;
+  } else {
+    const rep=aiStore.reports[0];
+    const busy=!!ui.aibusy;
+    const copyRep=rep?`📊 ${rep.kidName||'아이'} 주간 학습 리포트 (${rep.date})\n\n🌟 잘한 점: ${rep.praise}\n\n📌 보완할 점:\n${(rep.weakPoints||[]).map(w=>'- '+w).join('\n')}\n\n✏️ 맞춤 복습 문제:\n${(rep.practice||[]).map((q,i)=>`${i+1}. [${q.unit}] ${q.question}\n   (정답: ${q.answer})`).join('\n\n')}`:'';
+    body=`<div class="card">
+      <h2>주간 학습 리포트</h2>
+      <p class="muted">지금까지 쌓인 채점 기록 ${aiStore.records.length}쪽을 분석해요. (1회 5원 미만)</p>
+      ${busy?'<div class="msg ok">📊 리포트를 만들고 있어요…</div>':`<button data-act="ai_makerep" ${aiStore.records.length?'':'disabled class="dim"'}>새 리포트 만들기</button>`}
+      ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}
+    </div>
+    ${rep?`<div class="card">
+      <p class="muted">${esc(rep.date)} · ${esc(rep.kidName||'아이')}</p>
+      <div class="msg ok">🌟 ${esc(rep.praise||'')}</div>
+      ${(rep.units||[]).length?`<h3>단원별 정답률</h3><div class="bars">${rep.units.map(u=>`<div class="r"><span>${esc(u.unit)}</span><div class="bar" style="width:${Math.max(6,u.rate||0)}%"></div><span class="num">${u.rate}%</span></div>`).join('')}</div>`:''}
+      ${(rep.weakPoints||[]).length?`<h3>자주 틀리는 유형</h3><ul class="list">${rep.weakPoints.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
+      ${rep.coachTip?`<p style="margin-top:10px">💡 <b>부모님 팁:</b> ${esc(rep.coachTip)}</p>`:''}
+      ${(rep.practice||[]).length?`<h3>맞춤 복습 문제 3개</h3>${rep.practice.map((q,i)=>`<div class="ai-sim"><b>${i+1}. [${esc(q.unit||'')}]</b><p style="margin:4px 0">${esc(q.question)}</p><details><summary>힌트 · 정답 보기</summary><p class="muted">💡 ${esc(q.hint)}</p><p>✅ ${esc(q.answer)}</p></details></div>`).join('')}`:''}
+      <button class="sub" style="margin-top:10px" data-act="copy" data-text="${esc(copyRep)}">리포트·복습 문제 복사</button>
+    </div>`:''}`;
+  }
+
+  return topbar('AI 채점 · 오답노트')+tabs+body+
+    `<details style="margin:12px 0"><summary class="muted">AI 암호 · 학년 설정</summary><div class="card">
+      <label for="aigrade2">학년</label><input id="aigrade2" value="${esc(aiStore.grade||'초등 2학년')}">
+      <label for="aipin2">부모 AI 암호 변경</label><input id="aipin2" type="password" inputmode="numeric" value="${esc(aiStore.pin)}">
+      <button class="small sub" data-act="ai_updcfg">저장</button>
+    </div></details>
+    <button class="sub" data-act="go" data-s="home">처음으로</button>`;
+}
+
+function aiReqBtn(l){
+  if(!AI_URL||!l.bx||!pics.has(l.id))return '';
+  const exist=aiStore.records.find(r=>r.reqId===l.id);
+  if(exist)return `<button class="ghost" data-act="ai_openrec" data-rid="${esc(exist.id)}">📝 AI 채점 결과 보기 (${exist.correct}/${exist.total})</button>`;
+  return `<button class="ghost" data-act="ai_gradereq" data-id="${esc(l.id)}">🤖 이 사진 AI 채점하기</button>`;
+}
+
+async function aiRunGrade(blobOrUrl,meta){
+  ui.aibusy=true;ui.aierr='';render();
+  try{
+    const {b64,preview}=await aiResizeToB64(blobOrUrl);
+    ui.aiprev=preview;render();
+    const res=await aiCall({
+      action:'grade',
+      imageBase64:b64,
+      mimeType:'image/jpeg',
+      subject:meta.subject||'수학',
+      gradeLevel:aiStore.grade||'초등 2학년',
+      modelMode:meta.modelMode||'flash'
+    });
+    const rec={
+      id:rid(8),
+      reqId:meta.reqId||'',
+      date:aiToday(),
+      kidName:meta.kidName||'아이',
+      subject:meta.subject||'수학',
+      ...res.result
+    };
+    aiStore.records.unshift(rec);
+    aiStore.records=aiStore.records.slice(0,200);
+    aiSave();
+    ui.aibusy=false;ui.airecid=rec.id;ui.aitab='grade';
+    toast(`채점 완료! ${rec.correct}/${rec.total} 정답`);
+    go('ai',{aitab:'grade',airecid:rec.id,aiprev:preview});
+  }catch(e){
+    ui.aibusy=false;ui.aierr=e.message||String(e);
+    toast(ui.aierr);render();
+  }
+}
+
+document.addEventListener('click',async e=>{
+  if(store.role!=='parent')return;
+  const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT')return;const a=b.dataset.act;
+  if(!a.startsWith('ai_'))return;
+  e.stopImmediatePropagation();
+  try{
+    if(a==='ai_savepin'){
+      const pin=($('#aipin')?.value||'').trim();if(!pin)return toast('암호를 입력해 주세요.');
+      aiStore.pin=pin;aiStore.grade=($('#aigrade')?.value||'초등 2학년').trim();aiSave();
+      try{await aiCall({action:'ping'});toast('AI 채점 서버에 연결됐어요!')}catch(x){aiStore.pin='';aiSave();return toast(x.message)}
+      return render();
+    }
+    if(a==='ai_updcfg'){
+      const pin=($('#aipin2')?.value||'').trim();if(!pin)return toast('암호를 입력해 주세요.');
+      aiStore.pin=pin;aiStore.grade=($('#aigrade2')?.value||'초등 2학년').trim();aiSave();
+      toast('설정을 저장했어요');return render();
+    }
+    if(a==='ai_tab'){ui.aitab=b.dataset.t;ui.aierr='';return render()}
+    if(a==='ai_mode'){ui.aimode=b.dataset.m;return render()}
+    if(a==='ai_filt'){ui.aifilt=b.dataset.f;return render()}
+    if(a==='ai_openrec'){return go('ai',{aitab:'grade',airecid:b.dataset.rid})}
+    if(a==='ai_setst'){
+      const rec=aiStore.records.find(r=>r.id===b.dataset.rid);if(!rec)return;
+      const it=rec.items[+b.dataset.idx];if(!it)return;
+      it.status=b.dataset.st;
+      rec.correct=rec.items.filter(x=>x.status==='correct').length;
+      aiSave();return render();
+    }
+    if(a==='ai_rev'){
+      const rec=aiStore.records.find(r=>r.id===b.dataset.rid);if(!rec)return;
+      const it=rec.items[+b.dataset.idx];if(!it)return;
+      it.reviewed=!it.reviewed;aiSave();return render();
+    }
+    if(a==='ai_gradereq'){
+      const l=P().log.find(x=>x.id===b.dataset.id);if(!l)return;
+      const u=pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
+      if(!aiStore.pin){toast('먼저 부모 AI 암호를 입력해 주세요.');return go('ai',{aitab:'grade'})}
+      return aiRunGrade(u,{reqId:l.id,kidName:l.kn,subject:l.s,modelMode:'flash'});
+    }
+    if(a==='ai_makerep'){
+      ui.aibusy=true;ui.aierr='';render();
+      try{
+        const kidName=(P().kids[0]&&P().kids[0].kn)||'아이';
+        const res=await aiCall({action:'report',kidName,gradeLevel:aiStore.grade||'초등 2학년',records:aiStore.records});
+        const rep={id:rid(8),date:aiToday(),kidName,...res.report};
+        aiStore.reports.unshift(rep);aiStore.reports=aiStore.reports.slice(0,20);aiSave();
+        ui.aibusy=false;toast('주간 리포트를 만들었어요!');return render();
+      }catch(x){ui.aibusy=false;ui.aierr=x.message||String(x);toast(ui.aierr);return render()}
+    }
+  }catch(x){err(x)}
+},true);
+
+document.addEventListener('change',async e=>{
+  if(store.role!=='parent')return;
+  const t=e.target;if(t.type!=='file'||t.dataset.act!=='aiphoto'||!t.files||!t.files[0])return;
+  const f=t.files[0];t.value='';
+  ui.aikid=$('#aikid')?.value||ui.aikid;
+  ui.aisubj=$('#aisubj')?.value||ui.aisubj||'수학';
+  await aiRunGrade(f,{kidName:ui.aikid,subject:ui.aisubj,modelMode:ui.aimode||'flash'});
+},true);
+
 // ============ 요청함(Firebase) ============
 // 카톡으로 나르던 NS1 코드를 서버의 '함'에 넣고 꺼내요. 사진과 글은 두 기기만 아는 열쇠로 암호화해서 올려요.
 // 규칙(삭제·용량·횟수)은 server/firestore.rules가 서버에서 막고, 여기 LIMIT은 화면 안내용이에요. 같이 바꿔요.
-const FB={"apiKey": "AIzaSyC3IZ-TYpMCf2UDPehvjNT3vKYx8SDb24Q", "projectId": "nyang-4f867"};
+const FB={"apiKey": "AIzaSyC3IZ-TYpMCf2UDPehvjNT3vKYx8SDb24Q", "projectId": "nyang-4f867", "aiUrl": "https://nyang-ai-grade-216919234075.asia-northeast3.run.app"};
 const LIMIT={gap:60,day:10,slots:['s0','s1','s2'],photo:200000,photoLife:86400,textLife:7*86400,remind:20*3600};
 const SITE='https://rohjunyoung.github.io/nyang/';
 const isKid=()=>store.role==='kid';
@@ -1426,7 +1756,8 @@ async function trySend(){
   return open.length?{open}:stop?{stop}:null;
 }
 async function sendBoxed(open,req,code,photoUrl){
-  const jpg=await fitPhoto(photoUrl),cb=enc.encode(code),n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,cb.length);
+  let jpg;try{jpg=await fitPhoto(photoUrl)}catch(e){console.warn('inbox',e);return[]}
+  const cb=enc.encode(code),n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,cb.length);
   const plain=cat(n,cb,jpg),k=K(),bx=[];
   for(const {p,r,q} of open){
     const used=livePending().flatMap(x=>x.bx||[]).filter(x=>x.to===p.id).map(x=>x.slot),c=await seal(r,'req',plain);
@@ -1604,11 +1935,11 @@ document.addEventListener('click',async e=>{
       toast('암호 읽는 중…');const ck=ui.chk;await new Promise(r=>setTimeout(r,40));if(ui.chk!==ck)return;
       const want=await dailyCode(K().fam);if($('#amt'))ui.amt=$('#amt').value;ui.cd={x,y,want,...NyangCheck.readCode(ui.chk.c,x,y,want)};return render()}
     if(a==='sendreq'){
-      if(b.disabled)return;b.disabled=true;const label=b.textContent;b.textContent='보내는 중…';
-      const way=await trySend();if(way&&way.stop){b.disabled=false;b.textContent=label;return toast(way.stop)}
+      const U=ui;if(U.sending)return;U.sending=true;U.amt=$('#amt').value;b.disabled=true;b.textContent='보내는 중…';
+      const way=await trySend();if(ui!==U)return;if(way&&way.stop){U.sending=false;await render();return toast(way.stop)}
       const k=K();const rate=k.rules.rates[ui.si];const amt=parseInt($('#amt').value)||0;if(!ui.photo||amt<=0)return;
       const c=await dailyCode(k.fam);const id=rid(8);
-      ui.amt=String(amt);ui.sending=true;if(ui.find)await ui.find;const z=ui.chk||{},bk=kidBook(),newDev=!!(z.dev&&(k.devs||[]).length&&!k.devs.includes(z.dev));
+      ui.amt=String(amt);ui.sending=true;if(ui.find)await ui.find;if(ui!==U)return;const z=ui.chk||{},bk=kidBook(),newDev=!!(z.dev&&(k.devs||[]).length&&!k.devs.includes(z.dev));
       const req={id,s:rate.s,a:amt,u:rate.u,m:amt*rate.p,c,h:ui.photo.hash,t:now(),...(bk||{}),k:{c:ui.cd?(ui.cd.ok?1:0):-1,t:z.at||0,d:newDev?z.dev:'',s:z.same||0,q:z.q||''}};
       const code=await pack('R',{f:k.fam,...req},k.sk);
       k.pending[id]={...req,code,dv:z.dev||''};if(z.dev&&!(k.devs||[]).length)k.devs=[z.dev];
