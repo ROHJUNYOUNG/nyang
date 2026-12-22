@@ -1426,7 +1426,8 @@ async function trySend(){
   return open.length?{open}:stop?{stop}:null;
 }
 async function sendBoxed(open,req,code,photoUrl){
-  const jpg=await fitPhoto(photoUrl),cb=enc.encode(code),n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,cb.length);
+  let jpg;try{jpg=await fitPhoto(photoUrl)}catch(e){console.warn('inbox',e);return[]}
+  const cb=enc.encode(code),n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,cb.length);
   const plain=cat(n,cb,jpg),k=K(),bx=[];
   for(const {p,r,q} of open){
     const used=livePending().flatMap(x=>x.bx||[]).filter(x=>x.to===p.id).map(x=>x.slot),c=await seal(r,'req',plain);
@@ -1604,11 +1605,11 @@ document.addEventListener('click',async e=>{
       toast('암호 읽는 중…');const ck=ui.chk;await new Promise(r=>setTimeout(r,40));if(ui.chk!==ck)return;
       const want=await dailyCode(K().fam);if($('#amt'))ui.amt=$('#amt').value;ui.cd={x,y,want,...NyangCheck.readCode(ui.chk.c,x,y,want)};return render()}
     if(a==='sendreq'){
-      if(b.disabled)return;b.disabled=true;const label=b.textContent;b.textContent='보내는 중…';
-      const way=await trySend();if(way&&way.stop){b.disabled=false;b.textContent=label;return toast(way.stop)}
+      const U=ui;if(U.sending)return;U.sending=true;U.amt=$('#amt').value;b.disabled=true;b.textContent='보내는 중…';
+      const way=await trySend();if(ui!==U)return;if(way&&way.stop){U.sending=false;await render();return toast(way.stop)}
       const k=K();const rate=k.rules.rates[ui.si];const amt=parseInt($('#amt').value)||0;if(!ui.photo||amt<=0)return;
       const c=await dailyCode(k.fam);const id=rid(8);
-      ui.amt=String(amt);ui.sending=true;if(ui.find)await ui.find;const z=ui.chk||{},bk=kidBook(),newDev=!!(z.dev&&(k.devs||[]).length&&!k.devs.includes(z.dev));
+      ui.amt=String(amt);ui.sending=true;if(ui.find)await ui.find;if(ui!==U)return;const z=ui.chk||{},bk=kidBook(),newDev=!!(z.dev&&(k.devs||[]).length&&!k.devs.includes(z.dev));
       const req={id,s:rate.s,a:amt,u:rate.u,m:amt*rate.p,c,h:ui.photo.hash,t:now(),...(bk||{}),k:{c:ui.cd?(ui.cd.ok?1:0):-1,t:z.at||0,d:newDev?z.dev:'',s:z.same||0,q:z.q||''}};
       const code=await pack('R',{f:k.fam,...req},k.sk);
       k.pending[id]={...req,code,dv:z.dev||''};if(z.dev&&!(k.devs||[]).length)k.devs=[z.dev];
