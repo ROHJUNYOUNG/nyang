@@ -1177,7 +1177,7 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p);save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.rules&&(o.sync.rules.v>(p.rules.v||0)||((p.rules.v||1)<=1&&o.sync.rules.v>=1))){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
         const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
@@ -1214,7 +1214,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{})};if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));k.lastAppsRaw='';}save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 과목별 시간을 새로 정했어요.`});return;
+      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{})};k.lastSyncSig='';if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 과목별 시간을 새로 정했어요.`});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -1355,24 +1355,29 @@ function vParentAppLockMgr() {
     <button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 
-// 갤럭시 아이 앱: 실제 설치된 앱 목록을 암호화 요청함으로 부모에게 자동 동기화
+// 아이 기기 → 연결된 모든 부모(엄마·아빠)에게 현재 설정(환율·가족쿠폰·잠금앱·실제설치앱·지갑) 자동 동기화
+// 두 번째 부모(예: 아빠)가 나중에 연결돼도 엄마가 이미 세팅해 둔 설정과 잠금 목록을 자동으로 받아 맞춰요!
 async function syncInstalledAppsToParent() {
-  if (typeof NATIVE === 'undefined' || !NATIVE || !NyangNative.installedApps) return;
   if (store.role !== 'kid' || !K() || !FB || typeof linked !== 'function') return;
   const ps = linked(); if (!ps.length) return;
   try {
-    const raw = NyangNative.installedApps();
-    if (!raw || raw === K().lastAppsRaw) return;
-    const apps = JSON.parse(raw);
-    if (!Array.isArray(apps) || !apps.length) return;
     const k = K();
-    const code = await pack('S', { f: k.fam, id: rid(8), m: 0, ap: apps, t: now() }, k.sk);
+    let ap = null;
+    if (typeof NATIVE !== 'undefined' && NATIVE && NyangNative.installedApps) {
+      try { const parsed = JSON.parse(NyangNative.installedApps()); if (Array.isArray(parsed) && parsed.length) ap = parsed; } catch (e) {}
+    }
+    const payload = { rules: k.rules, w: k.wallet };
+    const sigObj = { ps: ps.map(p => p.id).sort(), rules: k.rules, w: k.wallet, ap };
+    const sig = JSON.stringify(sigObj);
+    if (sig === k.lastSyncSig) return;
+    const body = { f: k.fam, id: rid(8), m: 0, sync: payload, ...(ap ? { ap } : {}), t: now() };
+    const code = await pack('S', body, k.sk);
     ps.forEach(p => enqueue(p.id, 'up', code));
-    k.lastAppsRaw = raw; save();
+    k.lastSyncSig = sig; save();
     flush().catch(() => {});
   } catch (e) {}
 }
-setInterval(() => { if (!document.hidden) syncInstalledAppsToParent(); }, 15000);
+setInterval(() => { if (!document.hidden) syncInstalledAppsToParent(); }, 10000);
 document.addEventListener('input', e => {
   if (e.target && e.target.id === 'appq') {
     ui.appq = e.target.value;
