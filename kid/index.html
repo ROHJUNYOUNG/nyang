@@ -1139,7 +1139,7 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p);save();return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
         const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
@@ -1176,7 +1176,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{})};save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 과목별 시간을 새로 정했어요.`});return;
+      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{})};if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));k.lastAppsRaw='';}save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 과목별 시간을 새로 정했어요.`});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -1271,12 +1271,38 @@ function fmtLeftSec(ms) {
 }
 
 function vParentAppLockMgr() {
+  const p = P();
+  const realKids = (p && p.kids || []).filter(k => Array.isArray(k.apps) && k.apps.length);
+  if (realKids.length) {
+    const kid = realKids.find(k => k.kk === ui.lockKid) || realKids[0];
+    if (!Array.isArray(kid.lockPkgs)) kid.lockPkgs = kid.apps.filter(a => a.l).map(a => a.p);
+    const chosen = kid.lockPkgs;
+    const q = (ui.appq || '').trim().toLowerCase();
+    const list = q ? kid.apps.filter(a => a.n.toLowerCase().includes(q) || a.p.toLowerCase().includes(q)) : kid.apps;
+    return topbar('🔒 아이 기기 앱 원격 잠금') +
+      `<div class="card">
+        <h2>🔒 ${esc(kid.kn)} 기기에 깔린 실제 앱 (${kid.apps.length}개)</h2>
+        <p class="muted">최근 동기화: ${kid.appsAt ? fmtTime(kid.appsAt) : '방금'} · 새로 깔린 게임은 자동 잠금돼요. 여기서 원격으로 잠그거나 풀 수 있어요!</p>
+        ${realKids.length > 1 ? `<div class="chips">${realKids.map(k => `<button class="chip${k.kk === kid.kk ? ' on' : ''}" data-act="ny_lockkid" data-kk="${esc(k.kk)}">${esc(k.kn)}</button>`).join('')}</div>` : ''}
+        <input id="appq" placeholder="앱 이름 검색…" value="${esc(ui.appq || '')}" style="margin:8px 0">
+        <div class="chips" style="margin:8px 0">
+          ${list.map(a => {
+            const ico = a.c === 'g' ? '🎮' : a.c === 'v' ? '📺' : '📱';
+            const on = chosen.includes(a.p);
+            return `<button class="chip${on ? ' on' : ''}" data-act="ny_togpkg" data-kk="${esc(kid.kk)}" data-pkg="${esc(a.p)}">${ico} ${esc(a.n)}</button>`;
+          }).join('') || '<p class="muted">검색된 앱이 없어요.</p>'}
+        </div>
+        <p class="muted" style="margin-top:8px">잠금 선택됨: <b>${chosen.length}개</b></p>
+      </div>
+      <button data-act="ny_sendpkgs" data-kk="${esc(kid.kk)}">🔒 ${esc(kid.kn)} 기기에 원격 반영하기</button>
+      <button class="sub" data-act="go" data-s="home">처음으로</button>`;
+  }
   const chosen = getLockedApps();
   const custom = chosen.filter(id => !DEFAULT_LOCK_APPS.some(a => a.id === id));
   return topbar('🔒 제한할 앱 고르기') +
     `<div class="card">
       <h2>🔒 평소에 잠가 둘 게임 · 영상 앱</h2>
-      <p class="muted">고른 앱은 평소에 잠겨 있다가, 아이가 냥 상점에서 시간을 살 때만 열려요.<br>(아이폰 웹에서는 UI 미리보기로 체험할 수 있어요)</p>
+      <p class="muted">갤럭시 아이 앱(0.4.0+)이 연결되면 아이 탭에 실제로 깔린 앱 목록이 여기에 자동으로 떠요.<br>지금은 아이폰 웹 UI 미리보기로 체험할 수 있어요.</p>
       <div class="chips" style="margin:12px 0">
         ${DEFAULT_LOCK_APPS.map(a => `<button class="chip${chosen.includes(a.id) ? ' on' : ''}" data-act="ny_togapp" data-id="${esc(a.id)}">${a.icon} ${esc(a.name)}</button>`).join('')}
         ${custom.map(name => `<button class="chip on" data-act="ny_togapp" data-id="${esc(name)}">📱 ${esc(name)} ✕</button>`).join('')}
@@ -1290,6 +1316,32 @@ function vParentAppLockMgr() {
     <button data-act="ny_sendlocks">아이 기기에 잠금 목록 반영하기</button>
     <button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
+
+// 갤럭시 아이 앱: 실제 설치된 앱 목록을 암호화 요청함으로 부모에게 자동 동기화
+async function syncInstalledAppsToParent() {
+  if (typeof NATIVE === 'undefined' || !NATIVE || !NyangNative.installedApps) return;
+  if (store.role !== 'kid' || !K() || !FB || typeof linked !== 'function') return;
+  const ps = linked(); if (!ps.length) return;
+  try {
+    const raw = NyangNative.installedApps();
+    if (!raw || raw === K().lastAppsRaw) return;
+    const apps = JSON.parse(raw);
+    if (!Array.isArray(apps) || !apps.length) return;
+    const k = K();
+    const code = await pack('S', { f: k.fam, id: rid(8), m: 0, ap: apps, t: now() }, k.sk);
+    ps.forEach(p => enqueue(p.id, 'up', code));
+    k.lastAppsRaw = raw; save();
+    flush().catch(() => {});
+  } catch (e) {}
+}
+setInterval(() => { if (!document.hidden) syncInstalledAppsToParent(); }, 15000);
+document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'appq') {
+    ui.appq = e.target.value;
+    const pos = e.target.selectionStart;
+    render().then(() => { const el = $('#appq'); if (el) { el.focus(); el.setSelectionRange(pos, pos); } });
+  }
+});
 
 function kidLockPreviewCard() {
   if (typeof NATIVE !== 'undefined' && NATIVE) return '';
@@ -1585,6 +1637,23 @@ document.addEventListener('click', async e => {
       const list = getLockedApps();
       if (!list.includes(nm)) list.push(nm);
       save(); toast(`'${nm}' 추가했어요`); return render();
+    }
+    if (a === 'ny_lockkid') { ui.lockKid = b.dataset.kk; return render(); }
+    if (a === 'ny_togpkg') {
+      const kid = P().kids.find(x => x.kk === b.dataset.kk); if (!kid) return;
+      if (!Array.isArray(kid.lockPkgs)) kid.lockPkgs = (kid.apps || []).filter(x => x.l).map(x => x.p);
+      const i = kid.lockPkgs.indexOf(b.dataset.pkg);
+      if (i >= 0) kid.lockPkgs.splice(i, 1); else kid.lockPkgs.push(b.dataset.pkg);
+      save(); return render();
+    }
+    if (a === 'ny_sendpkgs') {
+      const p = P(), kid = p.kids.find(x => x.kk === b.dataset.kk); if (!kid) return;
+      p.rules.v = (p.rules.v || 1) + 1; save();
+      const pkgs = Array.isArray(kid.lockPkgs) ? kid.lockPkgs : [];
+      const code = await pack('U', { f: p.fam, ...p.rules, lockPkgs: pkgs }, p.sk);
+      const out = { title: `${kid.kn} 잠금 앱 원격 반영`, text: `🔒 ${kid.kn} 기기의 잠금 앱 ${pkgs.length}개를 원격으로 바꿨어요.`, code };
+      if (typeof deliver === 'function') return deliver([kid.kk], out);
+      return go('out', out);
     }
     if (a === 'ny_sendlocks') {
       const p = P(); p.rules.v = (p.rules.v || 1) + 1; save();
