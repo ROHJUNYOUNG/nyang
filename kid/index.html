@@ -102,6 +102,13 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .ny-streak{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}
 .ny-streak span{background:var(--card);border:1.5px solid var(--soft);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;color:var(--ink)}
 .ny-bell{background:#EF4444!important;color:#fff!important;border-radius:999px!important;padding:6px 10px!important;font-weight:700!important;box-shadow:0 2px 8px rgba(239,68,68,.35)}
+@keyframes nyDance{0%,100%{transform:translateY(0) rotate(-5deg) scale(1)}25%{transform:translateY(-10px) rotate(6deg) scale(1.05)}50%{transform:translateY(0) rotate(5deg) scale(.98)}75%{transform:translateY(-8px) rotate(-6deg) scale(1.04)}}
+@keyframes nyPulse{0%,100%{opacity:.35}50%{opacity:1}}
+.ny-busy{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 14px;background:var(--soft);border-radius:14px;margin:10px 0}
+.ny-busy .ny-cat{width:84px;height:84px;animation:nyDance .95s ease-in-out infinite}
+.ny-busy .ny-dots span{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin:0 3px;animation:nyPulse 1s infinite}
+.ny-busy .ny-dots span:nth-child(2){animation-delay:.2s}
+.ny-busy .ny-dots span:nth-child(3){animation-delay:.4s}
 body.parent main{padding-bottom:84px!important}
 </style>
 </head>
@@ -1866,6 +1873,43 @@ function parentNavBar() {
 }
 
 // ---------- 아이 냥 상점 화면 ----------
+function kidStudyPhotosHtml(amt, unit) {
+  const list = ui.photos || (ui.photo ? [ui.photo] : []);
+  const thumbs = list.map((ph, i) => `
+    <div style="position:relative;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span class="muted" style="font-size:13px">📸 사진 ${i + 1} / ${list.length}장</span>
+        <button class="small sub" style="color:#dc2626" data-act="ny_delphoto" data-i="${i}">삭제</button>
+      </div>
+      <img class="photo" src="${ph.url}" alt="찍은 사진 ${i + 1}">
+    </div>`).join('');
+  const needHint = amt > 1 && list.length < Math.min(amt, 4)
+    ? `<p class="muted" style="margin:6px 0;color:var(--acc)">💡 ${amt}${esc(unit)} 공부했으면 사진도 여러 장 추가할 수 있어요! (최대 4장)</p>` : '';
+  const addBtn = list.length < 4
+    ? `<label class="file ${list.length ? 'sub' : ''}">${list.length ? `📸 사진 추가하기 (${list.length}/4장)` : '📸 사진 찍기 (최대 4장)'}<input type="file" accept="image/*" capture="environment" data-act="photo"></label>`
+    : `<p class="muted">최대 4장까지 모두 찍었어요!</p>`;
+  return thumbs + needHint + addBtn;
+}
+
+// 다중 사진 캡처 (최대 4장 누적)
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (store.role !== 'kid' || t.type !== 'file' || t.dataset.act !== 'photo' || !t.files || !t.files[0]) return;
+  e.stopImmediatePropagation();
+  const f = t.files[0]; t.value = '';
+  try {
+    const k = K();
+    ui.amt = $('#amt')?.value || ui.amt;
+    const ph = await shrinkPhoto(f);
+    if (!Array.isArray(ui.photos)) ui.photos = ui.photo ? [ui.photo] : [];
+    if (ui.photos.length >= 4) return toast('사진은 최대 4장까지 보낼 수 있어요.');
+    ui.photos.push(ph);
+    ui.photo = ui.photos[0];
+    ui.dup = ui.photos.some(x => k.photos.some(h => hamming(h, x.hash) <= 10));
+    render();
+  } catch (x) { err(x); }
+}, true);
+
 function vKidShopV2() {
   const k = K();
   const walletN = toNyang(k.wallet);
@@ -2043,6 +2087,14 @@ document.addEventListener('click', async e => {
   if (!a.startsWith('ny_')) return;
   e.stopImmediatePropagation();
   try {
+    if (a === 'ny_delphoto') {
+      const i = +b.dataset.i;
+      if (Array.isArray(ui.photos)) {
+        ui.photos.splice(i, 1);
+        ui.photo = ui.photos[0] || null;
+      } else { ui.photo = null; }
+      return render();
+    }
     if (a === 'ny_pinit') {
       if (!$('#pagree')?.checked) return toast('만 14세 이상 보호자 확인 및 필수 약관에 동의해 주세요.');
       await parentInit(($('#pname')?.value || '엄마').trim().slice(0, 12));
@@ -2312,7 +2364,8 @@ let skew=0;const srvNow=()=>now()+skew;
 const setSkew=iso=>{const t=Date.parse(iso);if(t)skew=Math.round(t/1000)-now()};
 let boxErr='';           // 화면에 보일 연결 상태
 const rt={};             // 상대별 실행 중 정보 {box,key,push,last,tried}
-const pics=new Map();    // 요청 번호 → 사진 주소(메모리에만)
+const pics=new Map();    // 요청 번호 → 첫 사진 주소(메모리에만)
+const picsAll=new Map(); // 요청 번호 → 전체 사진 배열(1~4장)
 
 class BoxError extends Error{constructor(m,status){super(m);this.status=status}}
 async function call(url,opt={},auth=true){
@@ -2459,7 +2512,24 @@ async function pullReq(p,slot){
   const l=q.log.find(x=>x.id===id&&x.kk===p.id);if(!l)return false;
   l.bx={slot,ut:d.updateTime,t:Date.parse(d.fields.t.timestampValue)/1000};save();
   if(l.st!=='wait'&&l.out){if(!q.box.out.some(o=>o.code===l.out.code))enqueue(p.id,'dn',l.out.code,{slot,ut:l.bx.ut});return false} // 이미 답했는데 못 받은 것
-  if(!pics.has(id)){picNew=true;pics.set(id,URL.createObjectURL(new Blob([b.subarray(4+n)],{type:'image/jpeg'})))}
+  if(!pics.has(id)){
+    picNew=true;
+    const pc=Number(l.pc)||1;
+    if(pc>1){
+      const urls=[];let off=4+n+4;const dv=new DataView(b.buffer,b.byteOffset);
+      const cnt=dv.getUint32(4+n);
+      for(let i=0;i<cnt&&off+4<=b.length;i++){
+        const len=dv.getUint32(off);off+=4;
+        if(off+len>b.length)break;
+        urls.push(URL.createObjectURL(new Blob([b.subarray(off,off+len)],{type:'image/jpeg'})));
+        off+=len;
+      }
+      if(urls.length){pics.set(id,urls[0]);picsAll.set(id,urls)}
+    }else{
+      const u=URL.createObjectURL(new Blob([b.subarray(4+n)],{type:'image/jpeg'}));
+      pics.set(id,u);picsAll.set(id,[u]);
+    }
+  }
   return !had;
 }
 let syncP=null,picNew=false;
@@ -2515,12 +2585,13 @@ async function expireKid(){
 }
 
 // ---------- 아이: 인증 요청 보내기 ----------
-async function fitPhoto(url){
+async function fitPhoto(url,maxBytes){
+  const cap=maxBytes||LIMIT.photo;
   const img=new Image();img.src=url;await img.decode();let max=1080,best;
-  for(let i=0;i<12;i++){
+  for(let i=0;i<14;i++){
     const sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
     c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    for(const q of [.8,.7,.6,.5]){best=ub64(c.toDataURL('image/jpeg',q).split(',')[1]);if(best.length<=LIMIT.photo)return best}
+    for(const q of [.8,.7,.6,.5,.4]){best=ub64(c.toDataURL('image/jpeg',q).split(',')[1]);if(best.length<=cap)return best}
     max=Math.round(max*.8);
   }
   return best;
@@ -2550,10 +2621,20 @@ async function trySend(){
   }
   return open.length?{open}:stop?{stop}:null;
 }
-async function sendBoxed(open,req,code,photoUrl){
-  let jpg;try{jpg=await fitPhoto(photoUrl)}catch(e){console.warn('inbox',e);return[]}
+async function sendBoxed(open,req,code,photoUrls){
+  const list=Array.isArray(photoUrls)?photoUrls:[photoUrls];
+  const perCap=list.length>1?Math.floor(420000/list.length):LIMIT.photo;
+  let jpgs=[];try{for(const u of list)jpgs.push(await fitPhoto(u,perCap))}catch(e){console.warn('inbox',e);return[]}
   const cb=enc.encode(code),n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,cb.length);
-  const plain=cat(n,cb,jpg),k=K(),bx=[];
+  let plain;
+  if(jpgs.length<=1){plain=cat(n,cb,jpgs[0])}
+  else{
+    const cnt=new Uint8Array(4);new DataView(cnt.buffer).setUint32(0,jpgs.length);
+    const chunks=[n,cb,cnt];
+    for(const j of jpgs){const lb=new Uint8Array(4);new DataView(lb.buffer).setUint32(0,j.length);chunks.push(lb,j)}
+    plain=cat(...chunks);
+  }
+  const k=K(),bx=[];
   for(const {p,r,q} of open){
     const used=livePending().flatMap(x=>x.bx||[]).filter(x=>x.to===p.id).map(x=>x.slot),c=await seal(r,'req',plain);
     for(const s of LIMIT.slots.filter(s=>!used.includes(s))){
@@ -2603,9 +2684,14 @@ async function spendOut(x){
   return go('sent',{...x,head:x.head||'냥을 썼어요!',sub:x.note+' 엄마·아빠 화면에도 바로 알려 뒀어요.'});
 }
 function reqPhoto(l){
-  if(!l.bx)return '<p class="muted">카톡으로 온 사진에서 공부한 흔적과 암호를 확인하세요.</p>';
+  if(!l.bx)return '<p class="muted">카톡으로 온 사진에서 공부한 흔적과 인증번호를 확인하세요.</p>';
+  const all=picsAll.get(l.id);
+  if(all&&all.length>1){
+    return all.map((u,i)=>`<div style="margin-bottom:10px"><div class="muted" style="font-size:13px;margin-bottom:4px">📸 사진 ${i+1} / ${all.length}장</div><img class="photo" src="${u}" alt="공부 사진 ${i+1}"></div>`).join('')+
+      '<p class="muted">모든 사진에서 공부한 흔적과 인증번호를 확인하세요. 승인하거나 반려하면 사진은 서버에서 바로 지워져요.</p>';
+  }
   const u=pics.get(l.id);
-  if(u)return `<img class="photo" src="${u}" alt="아이가 보낸 공부 사진"><p class="muted">공부한 흔적과 암호를 확인하세요. 승인하거나 반려하면 사진은 서버에서 바로 지워져요.</p>`;
+  if(u)return `<img class="photo" src="${u}" alt="아이가 보낸 공부 사진"><p class="muted">공부한 흔적과 인증번호를 확인하세요. 승인하거나 반려하면 사진은 서버에서 바로 지워져요.</p>`;
   return `<div class="msg warn">${l.st==='exp'?'하루가 지나 사진이 지워졌어요. 아이가 다시 찍어 보내야 해요.':'사진을 불러오는 중이에요…'}</div>`;
 }
 const kakaoIn=h=>FB?'':h;
@@ -2754,7 +2840,7 @@ document.addEventListener('click',async e=>{
       if(bk){k.books=(k.books||[]).concat({id,s:rate.s,...bk}).slice(-300)}
       if(z.f)ckSave(ckLoad().concat({id,t:req.t,f:z.f}));k.photos=k.photos.slice(-60);save();
       const text=`📚 ${k.name} ${req.s} ${req.a}${req.u} 했어요! 오늘의 암호 ${c} · ${req.m}분 부탁해요\n냥공부 부모 화면에 이 메시지를 붙여 넣어 주세요.`;
-      if(way&&way.open){const to=await sendBoxed(way.open,req,code,ui.photo.url);if(to.length)return go('sent',{title:'카톡으로 보내기',text,code,photo:ui.photo.url,head:`${josa(names(to),'이한테','한테')} 보냈어요!`,sub:'답이 오면 알려 줄게요. 하루가 지나면 요청이 사라져요.'})}
+      if(way&&way.open){const to=await sendBoxed(way.open,req,code,(Array.isArray(ui.photos)&&ui.photos.length?ui.photos.map(x=>x.url):ui.photo.url));if(to.length)return go('sent',{title:'카톡으로 보내기',text,code,photo:ui.photo.url,head:`${josa(names(to),'이한테','한테')} 보냈어요!`,sub:'답이 오면 알려 줄게요. 하루가 지나면 요청이 사라져요.'})}
       return go('out',{title:'엄마·아빠한테 보내기',note:(way?'요청함에 연결이 안 돼서 카톡으로 보내요. ':'')+'먼저 사진을 보내고, 그다음 글을 보내요.',text,code,photo:ui.photo.url});
     }
     if(a==='resend'){const k=K();const r=k.pending[b.dataset.id];return go('out',{title:'다시 보내기',text:`📚 ${k.name} ${r.s} ${r.a}${r.u} 했어요! 오늘의 암호 ${r.c} · ${r.m}분 부탁해요\n냥공부 부모 화면에 이 메시지를 붙여 넣어 주세요.`,code:r.code})}
