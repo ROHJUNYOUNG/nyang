@@ -1158,7 +1158,7 @@ function vSettings(){
   const other=store.role==='kid'?'부모':'아이';
   const me=store.role==='kid'?K():P();
   return topbar('설정')+`
-  ${store.role==='kid'?`<div class="card"><h3>짝지은 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 짝짓기</button></div>`:`${parentCloudCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${me.pin?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>`}
+  ${store.role==='kid'?`${alarmCard()}<div class="card"><h3>짝지은 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 짝짓기</button></div>`:`${parentCloudCard()}${alarmCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${me.pin?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>`}
   <div class="card"><details><summary>수동 백업 코드 (고급)</summary><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
   <button class="sub" data-act="backup">백업 코드 복사</button>
   <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button></details></div>
@@ -1217,7 +1217,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{})};k.lastSyncSig='';if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 과목별 시간을 새로 정했어요.`});return;
+      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 과목별 시간을 새로 정했어요.`});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -1303,8 +1303,80 @@ function getSimPlay() {
 }
 function setSimPlay(mins) {
   if (!mins || mins <= 0) { localStorage.removeItem(SIM_KEY); return; }
-  localStorage.setItem(SIM_KEY, JSON.stringify({ mins, endAt: Date.now() + mins * 60000 }));
+  localStorage.setItem(SIM_KEY, JSON.stringify({ mins, endAt: Date.now() + mins * 60000, w5: false, w1: false }));
 }
+
+// ---------- 알람 · 알림 소리 · 매일 공부 시간 알람 ----------
+const ALM_KEY = 'nyang-alarm-v1';
+let almCfg = (() => {
+  try { return Object.assign({ sound: true, on: false, time: '17:00', lastDay: '' }, JSON.parse(localStorage.getItem(ALM_KEY) || '{}')); }
+  catch (e) { return { sound: true, on: false, time: '17:00', lastDay: '' }; }
+})();
+function almSave() {
+  try { localStorage.setItem(ALM_KEY, JSON.stringify(almCfg)); } catch (e) {}
+  if (typeof NATIVE !== 'undefined' && NATIVE && NyangNative.setStudyAlarm) {
+    try { NyangNative.setStudyAlarm(!!almCfg.on, almCfg.time || '17:00'); } catch (e) {}
+  }
+}
+function nyangBeep(kind) {
+  if (!almCfg.sound) return;
+  try { if (navigator.vibrate) navigator.vibrate(kind === 'warn' ? [180, 80, 180] : [100, 50, 120]); } catch (e) {}
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const ctx = new AC();
+    const notes = kind === 'warn' ? [660, 520] : [587, 880];
+    notes.forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.14);
+      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.14 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.22);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + i * 0.14); o.stop(ctx.currentTime + i * 0.14 + 0.24);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 800);
+  } catch (e) {}
+}
+function nyangNotify(title, body, kind) {
+  nyangBeep(kind);
+  try {
+    if ('Notification' in self && Notification.permission === 'granted') {
+      new Notification(title, { body, icon: 'icon-192.png' });
+    }
+  } catch (e) {}
+}
+function alarmCard() {
+  const isP = store.role === 'parent';
+  return `<div class="card">
+    <h3>⏰ 알람 · 알림 설정</h3>
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--ink)">
+      <input id="almsnd" type="checkbox" ${almCfg.sound ? 'checked' : ''} style="width:20px;height:20px;flex:none">
+      <span>🔔 새 요청·쿠폰·승인 시 알림 소리·진동 켜기</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--ink)">
+      <input id="almon" type="checkbox" ${almCfg.on ? 'checked' : ''} style="width:20px;height:20px;flex:none">
+      <span>⏰ 매일 공부 시간 알람 켜기</span>
+    </label>
+    <div class="row" style="align-items:center;margin-top:6px">
+      <input id="almtime" type="time" value="${esc(almCfg.time || '17:00')}" aria-label="공부 알람 시간" style="flex:1">
+      <button class="small" data-act="ny_savealm">${isP && typeof linked === 'function' && linked().length ? '저장 · 아이 기기 반영' : '저장'}</button>
+    </div>
+    <p class="muted" style="margin:6px 0 0">갤럭시 냥공부 키즈 앱에서는 앱이 꺼져 있어도 매일 지정된 시간에 공부 알람이 울리고, 게임 종료 5분·1분 전에 미리 알려 줘요.</p>
+  </div>`;
+}
+// 30초마다 매일 공부 시간 알람 체크 (웹)
+setInterval(() => {
+  if (!almCfg.on || !almCfg.time) return;
+  const d = new Date();
+  const hhmm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const day = today(d);
+  if (hhmm === almCfg.time && almCfg.lastDay !== day) {
+    almCfg.lastDay = day; almSave();
+    const msg = store.role === 'kid' ? '공부해서 황금 냥 모을 시간이야! 🪙' : '아이와 약속한 냥공부 공부 시간이에요! 🪙';
+    toast('⏰ ' + msg);
+    nyangNotify('⏰ 냥공부 공부 시간!', msg, 'chime');
+  }
+}, 30000);
 function fmtLeftSec(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(s / 60), r = s % 60;
@@ -1423,14 +1495,27 @@ function vKidShieldPreview() {
     </div>`;
 }
 
-// 1초마다 웹 시뮬레이터 카운트다운 갱신
+// 1초마다 웹 시뮬레이터 카운트다운 갱신 + 5분/1분 전 종료 예고 알람
 setInterval(() => {
   if (store.role !== 'kid' || (typeof NATIVE !== 'undefined' && NATIVE)) return;
-  const el = document.getElementById('nysimleft');
-  if (!el) return;
   const sim = getSimPlay();
-  if (!sim) { render(); return; }
-  el.textContent = fmtLeftSec(sim.endAt - Date.now());
+  if (!sim) {
+    if (document.getElementById('nysimleft')) render();
+    return;
+  }
+  const leftMs = sim.endAt - Date.now();
+  if (leftMs <= 5 * 60000 && leftMs > 60000 && !sim.w5 && sim.mins > 5) {
+    sim.w5 = true; localStorage.setItem(SIM_KEY, JSON.stringify(sim));
+    toast('⏳ 게임 시간 5분 남았어요! 정리할 준비해요');
+    nyangNotify('⏳ 게임 시간 5분 전', '정리할 준비를 해요!', 'warn');
+  }
+  if (leftMs <= 60000 && leftMs > 0 && !sim.w1) {
+    sim.w1 = true; localStorage.setItem(SIM_KEY, JSON.stringify(sim));
+    toast('⚠️ 1분 뒤 게임이 잠겨요! 저장해 두세요');
+    nyangNotify('⚠️ 게임 시간 1분 전', '저장하고 마무리할 준비를 해요!', 'warn');
+  }
+  const el = document.getElementById('nysimleft');
+  if (el) el.textContent = fmtLeftSec(leftMs);
 }, 1000);
 
 function getShopItems() {
@@ -1946,6 +2031,27 @@ document.addEventListener('click', async e => {
   if (!a.startsWith('ny_')) return;
   e.stopImmediatePropagation();
   try {
+    if (a === 'ny_savealm') {
+      almCfg.sound = !!$('#almsnd')?.checked;
+      almCfg.on = !!$('#almon')?.checked;
+      almCfg.time = ($('#almtime')?.value || '17:00').slice(0, 5);
+      almCfg.lastDay = '';
+      almSave();
+      nyangBeep('chime');
+      if (store.role === 'parent' && P()) {
+        const p = P();
+        p.rules.alarm = { on: almCfg.on, time: almCfg.time };
+        p.rules.v = (p.rules.v || 1) + 1;
+        save();
+        if (typeof deliver === 'function' && p.kids.length) {
+          const code = await pack('U', { f: p.fam, ...p.rules }, p.sk);
+          const out = { title: '공부 알람 반영', text: almCfg.on ? `⏰ 매일 ${almCfg.time} 공부 알람을 켰어요!` : '⏰ 매일 공부 알람을 껐어요.', code };
+          return deliver(p.kids.map(x => x.kk), out);
+        }
+      }
+      toast(almCfg.on ? `⏰ 매일 ${almCfg.time} 공부 알람을 저장했어요!` : '알림 설정을 저장했어요!');
+      return render();
+    }
     if (a === 'ny_aitab') { return go('ai', { aitab: b.dataset.t }); }
     if (a === 'ny_cldmode') { ui.cldem = $('#cldem')?.value || ''; ui.cldmode = b.dataset.m; return render(); }
     if (a === 'ny_cldreset') {
@@ -3022,10 +3128,11 @@ async function doSync(){
   const calm=['home','got','sent'].includes(ui.screen)&&!($('#paste')&&$('#paste').value);
   if(news.length){
     const plus=news.reduce((a,n)=>a+(n[1].plus||0),0),lastN=news[news.length-1][1];
+    if(typeof nyangNotify==='function')nyangNotify('🪙 엄마·아빠 답이 왔어요!',lastN.plus?`+${plus*20}냥! ${lastN.msg}`:lastN.msg,'chime');
     if(calm)go('got',{plus,msg:news.map(n=>n[1].msg).join('\n')});else toast(lastN.plus?`+${plus}분! ${lastN.msg}`:lastN.msg);
   }else if((fresh||gone||upNew||before!==boxErr+linked().length)&&(calm&&ui.screen==='home'||(!isKid()&&(fresh||upNew)&&(!document.activeElement||!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)))))render();
-  if(fresh){toast(`새 인증 요청이 ${fresh}개 왔어요`)}
-  if(upNew&&!fresh){toast('🔔 아이 기기에서 새 알림이 왔어요')}
+  if(fresh){toast(`새 인증 요청이 ${fresh}개 왔어요`);if(typeof nyangNotify==='function')nyangNotify('📸 새 공부 인증 요청',`${fresh}건의 공부 사진이 도착했어요!`,'chime')}
+  if(upNew&&!fresh){toast('🔔 아이 기기에서 새 알림이 왔어요');if(typeof nyangNotify==='function')nyangNotify('🎁 냥공부 새 알림','아이가 가족 쿠폰이나 냥을 사용했어요!','chime')}
   if(picNew){picNew=false;if(ui.screen==='req')render()}
 }
 async function expireKid(){
@@ -3117,6 +3224,15 @@ async function spendOut(x){
   if(!linked().length)return go('out',x);
   linked().forEach(p=>enqueue(p.id,'up',x.code));
   await flush().catch(()=>{});
+  // 갤럭시 아이 앱에서 가족 쿠폰 사용 시 부모 폰으로 웹 푸시도 즉시 발송
+  if(native()){
+    for(const p of linked()){
+      const r=rt[p.id];
+      if(r&&r.push){
+        try{const a=await makePush(r.push,{title:`${x.head||'🪙 냥을 썼어요'}`,body:x.note||x.text||'',tag:'spend-'+now()});NyangNative.pushNow(JSON.stringify(a))}catch(e){}
+      }
+    }
+  }
   return go('sent',{...x,head:x.head||'냥을 썼어요!',sub:x.note+' 엄마·아빠 화면에도 바로 알려 뒀어요.'});
 }
 function reqPhoto(l){
