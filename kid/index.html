@@ -101,6 +101,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .ny-grid button{margin:0;font-size:15px;padding:10px 8px;min-height:52px}
 .ny-streak{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}
 .ny-streak span{background:var(--card);border:1.5px solid var(--soft);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;color:var(--ink)}
+.ny-bell{background:#EF4444!important;color:#fff!important;border-radius:999px!important;padding:6px 10px!important;font-weight:700!important;box-shadow:0 2px 8px rgba(239,68,68,.35)}
 body.parent main{padding-bottom:84px!important}
 </style>
 </head>
@@ -918,7 +919,7 @@ const fmtTime=t=>{const d=new Date(t*1000);return `${d.getMonth()+1}/${d.getDate
 const dayOf=t=>today(new Date(t*1000));
 function topbar(title){
   const other=store.role==='kid'?'parent':'kid';
-  return `<div class="top"><div class="who">${esc(title)}</div><button class="small sub" data-act="ny_tut" aria-label="사용법">?</button><button class="small sub" data-act="go" data-s="settings">설정</button></div>`;
+  return `<div class="top"><div class="who">${esc(title)}</div><div style="display:flex;gap:6px;align-items:center">${parentAlertBtn()}<button class="small sub" data-act="ny_tut" aria-label="사용법">?</button><button class="small sub" data-act="go" data-s="settings">설정</button></div></div>`;
 }
 function weekBars(items){ // items: [{s,m}]
   const by={};items.forEach(i=>by[i.s]=(by[i.s]||0)+i.m);const ks=Object.keys(by);if(!ks.length)return '<p class="muted">이번 주 승인된 공부가 아직 없어요.</p>';
@@ -1583,6 +1584,7 @@ function parentCloudCard() {
         <button data-act="ny_cldup">☁️ 지금 백업</button>
         <button class="sub" data-act="ny_clddn">📥 불러오기</button>
       </div>
+      <button class="ghost" style="margin-top:6px" data-act="ai_openport">📚 학습·일기 모음집 PDF / 파일 저장</button>
       <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
         <button class="small sub" data-act="ny_cldout">로그아웃</button>
         <button class="small sub" style="color:#dc2626" data-act="ny_clddel">회원 탈퇴 · 데이터 삭제</button>
@@ -1749,7 +1751,7 @@ function parentNavBar() {
   const aiOn = s === 'ai';
   const curTab = aiOn ? (ui.aitab || 'grade') : s;
   const hasAi = typeof AI_URL !== 'undefined' && !!AI_URL;
-  const pendCnt = P().log.filter(l => l.st === 'wait').length;
+  const { tot: pendCnt } = parentAlertCount();
   const openW = typeof aiOpenWrongCount === 'function' ? aiOpenWrongCount() : 0;
   return `<nav class="ny-nav no-print" aria-label="부모 메뉴">
     <button class="${s === 'home' || s === 'req' ? 'on' : ''}" data-act="go" data-s="home">🏠<span>홈${pendCnt ? `(${pendCnt})` : ''}</span></button>
@@ -1797,6 +1799,19 @@ function parentInviteCard() {
          <button class="small sub" data-act="ny_mkinv">새 번호 만들기</button>`
       : `<button data-act="ny_mkinv">6자리 초대 코드 만들기</button>`}
   </div>`;
+}
+
+function parentAlertCount() {
+  if (store.role !== 'parent' || !P()) return { pend: 0, cpn: 0, tot: 0 };
+  const pend = (P().log || []).filter(l => l.st === 'wait').length;
+  const cpn = (P().coupons || []).filter(c => !c.done).length;
+  return { pend, cpn, tot: pend + cpn };
+}
+
+function parentAlertBtn() {
+  const { tot } = parentAlertCount();
+  if (!tot) return '';
+  return `<button class="small ny-bell" data-act="ny_bell" aria-label="새 알림 ${tot}건">🔔 ${tot}</button>`;
 }
 
 function kidInviteCard() {
@@ -2002,6 +2017,18 @@ document.addEventListener('click', async e => {
       try { await joinWithInviteCode($('#invcode')?.value); }
       catch (x) { b.disabled = false; b.textContent = '연결하기!'; throw x; }
       return;
+    }
+    if (a === 'ny_bell') {
+      const { pend, cpn } = parentAlertCount();
+      if (pend > 0) {
+        const first = (P().log || []).find(l => l.st === 'wait');
+        if (first) {
+          toast(`📸 승인 대기 ${pend}건${cpn ? ` · 🎁 쿠폰 ${cpn}건` : ''}`);
+          return go('req', { id: first.id });
+        }
+      }
+      if (cpn > 0) toast(`🎁 아이가 쓴 가족 쿠폰 ${cpn}건을 확인해 주세요!`);
+      return go('home');
     }
     if (a === 'ny_donecpn') {
       const c = (P().coupons || []).find(x => x.id === b.dataset.id);
@@ -2217,7 +2244,7 @@ async function doSync(){
   if(news.length){
     const plus=news.reduce((a,n)=>a+(n[1].plus||0),0),lastN=news[news.length-1][1];
     if(calm)go('got',{plus,msg:news.map(n=>n[1].msg).join('\n')});else toast(lastN.plus?`+${plus}분! ${lastN.msg}`:lastN.msg);
-  }else if(calm&&(fresh||gone||upNew||before!==boxErr+linked().length)&&ui.screen==='home')render();
+  }else if((fresh||gone||upNew||before!==boxErr+linked().length)&&(calm&&ui.screen==='home'||(!isKid()&&(fresh||upNew)&&(!document.activeElement||!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)))))render();
   if(fresh){toast(`새 인증 요청이 ${fresh}개 왔어요`)}
   if(upNew&&!fresh){toast('🔔 아이 기기에서 새 알림이 왔어요')}
   if(picNew){picNew=false;if(ui.screen==='req')render()}
