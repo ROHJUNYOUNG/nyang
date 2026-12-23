@@ -1107,14 +1107,14 @@ async function vKidPair(){
   <p class="muted">휴대폰 한 대로 시험하거나 떨어져 있으면, 엄마 화면에서 짝짓기 글을 복사해 와요.</p><button data-act="clip">복사한 글 붙여 넣기</button><textarea id="paste" placeholder="또는 여기에 짝짓기 글을 붙여 넣어요" aria-label="짝짓기 코드"></textarea><button class="sub" data-act="import">넣기</button></div></details>
   ${k.parents.length?'<button class="sub" data-act="go" data-s="home">처음으로</button>':''}`;
 }
-function vKidStudy(){
+async function vKidStudy(){const _dcode=await dailyCode(K().fam);
   const k=K();const r=k.rules;ui.si=ui.si??0;const rate=r.rates[ui.si]||r.rates[0];const amt=+ui.amt||0;const m=amt*rate.p;
   return topbar('공부 인증')+`<div class="card"><h2>무슨 공부 했어?</h2><div class="chips">${r.rates.map((x,i)=>`<button class="chip${i===ui.si?' on':''}" data-act="subj" data-i="${i}">${esc(x.s)}</button>`).join('')}</div>
   <label for="amt">얼마나? (${esc(rate.u)})</label><input id="amt" type="number" inputmode="numeric" min="1" value="${esc(ui.amt||'')}" placeholder="예: 3">
   <p>${esc(rate.u)}마다 ${fmtNyang(rate.p)} → <b class="num" id="calc">${fmtNyang(m)}</b></p>
   ${rate.u==='쪽'?`<label for="bk">무슨 책이야?</label><input id="bk" list="bks" maxlength="20" value="${esc(ui.bk||'')}" placeholder="예: 수학 익힘"><datalist id="bks">${[...new Set((k.books||[]).map(x=>x.b))].map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
   <label for="pg">몇 쪽부터 했어?</label><input id="pg" type="number" inputmode="numeric" min="1" value="${esc(ui.pg||'')}" placeholder="예: 45">`:''}</div>
-  <div class="card"><h2>사진 찍기</h2><p class="muted">공부한 종이와 오늘의 인증번호가 같이 나오게 찍어요!</p>
+  <div class="card"><h2>사진 찍기</h2><div style="display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0"><span class="muted">종이에 적을 오늘의 인증번호</span><b style="font-size:22px;letter-spacing:3px;color:var(--acc)">${esc(_dcode)}</b></div><p class="muted">공부한 종이 빈 곳에 위 번호를 적고 같이 찍어요!</p>
   ${ui.photo?`<p><b>${ui.cd&&ui.cd.ok?'암호를 찾았어요!':ui.find?'암호를 찾고 있어요…':'암호 숫자 4개의 가운데를 톡 눌러 줘'}</b></p><div class="tap" data-act="tapcode"><img class="photo" src="${ui.photo.url}" alt="찍은 사진. 암호를 쓴 곳을 누르세요">${codeMark(ui.cd)}</div>`:''}
   <label class="file ${ui.photo?'sub':''}">${ui.photo?'다시 찍기':'사진 찍기'}<input type="file" accept="image/*" capture="environment" data-act="photo"></label>
   <div id="kchk">${ui.photo?chkList(kidChecks()):''}</div></div>
