@@ -1141,14 +1141,14 @@ async function vKidPair(){
   <textarea id="paste" placeholder="또는 카톡으로 받은 짝짓기 코드를 붙여 넣어요" aria-label="짝짓기 코드"></textarea><button class="sub" data-act="import">넣기</button></div></details>
   ${k.parents.length?'<button class="sub" data-act="go" data-s="home">처음으로</button>':''}`;
 }
-function vKidStudy(){
+async function vKidStudy(){const _dcode=await dailyCode(K().fam);
   const k=K();const r=k.rules;ui.si=ui.si??0;const rate=r.rates[ui.si]||r.rates[0];const amt=+ui.amt||0;const m=amt*rate.p;
   return topbar('공부 인증')+`<div class="card"><h2>무슨 공부 했어?</h2><div class="chips">${r.rates.map((x,i)=>`<button class="chip${i===ui.si?' on':''}" data-act="subj" data-i="${i}">${esc(x.s)}</button>`).join('')}</div>
   <label for="amt">얼마나? (${esc(rate.u)})</label><input id="amt" type="number" inputmode="numeric" min="1" value="${esc(ui.amt||'')}" placeholder="예: 3">
   <p>${esc(rate.u)}마다 ${fmtNyang(rate.p)} → <b class="num" id="calc">${fmtNyang(m)}</b></p>
   ${rate.u==='쪽'?`<label for="bk">무슨 책이야?</label><input id="bk" list="bks" maxlength="20" value="${esc(ui.bk||'')}" placeholder="예: 수학 익힘"><datalist id="bks">${[...new Set((k.books||[]).map(x=>x.b))].map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
   <label for="pg">몇 쪽부터 했어?</label><input id="pg" type="number" inputmode="numeric" min="1" value="${esc(ui.pg||'')}" placeholder="예: 45">`:''}</div>
-  <div class="card"><h2>사진 찍기</h2><p class="muted">공부한 종이와 오늘의 인증번호가 같이 나오게 찍어요!</p>
+  <div class="card"><h2>사진 찍기</h2><div style="display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0"><span class="muted">종이에 적을 오늘의 인증번호</span><b style="font-size:22px;letter-spacing:3px;color:var(--acc)">${esc(_dcode)}</b></div><p class="muted">공부한 종이 빈 곳에 위 번호를 적고 같이 찍어요!</p>
   ${ui.photo?`<p><b>${ui.cd&&ui.cd.ok?'암호를 찾았어요!':ui.find?'암호를 찾고 있어요…':'암호 숫자 4개의 가운데를 톡 눌러 줘'}</b></p><div class="tap" data-act="tapcode"><img class="photo" src="${ui.photo.url}" alt="찍은 사진. 암호를 쓴 곳을 누르세요">${codeMark(ui.cd)}</div>`:''}
   <label class="file ${ui.photo?'sub':''}">${ui.photo?'다시 찍기':'사진 찍기'}<input type="file" accept="image/*" capture="environment" data-act="photo"></label>
   <div id="kchk">${ui.photo?chkList(kidChecks()):''}</div></div>
@@ -2733,9 +2733,198 @@ function aiBusyCard(title,sub){
   return `<div class="ny-busy"><div class="ny-cat">${cat}</div><div style="font-weight:700;margin-top:8px">${esc(title)}</div><div class="muted" style="font-size:13px;margin:4px 0 8px">${esc(sub)}</div><div class="ny-dots"><span></span><span></span><span></span></div></div>`;
 }
 
+// ---------- 일기 사진 원근 왜곡 펴기(4모서리 호모그래피) · 문서 스캔 보정 · 이미지 저장 ----------
+function solveHomography(src, dst) {
+  // dst(u,v) -> src(x,y) 역변환 3x3 행렬 계산 (가우스 소거법)
+  const A = [], B = [];
+  for (let i = 0; i < 4; i++) {
+    const [u, v] = dst[i], [x, y] = src[i];
+    A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); B.push(x);
+    A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); B.push(y);
+  }
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    let maxR = i;
+    for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[maxR][i])) maxR = r;
+    [A[i], A[maxR]] = [A[maxR], A[i]]; [B[i], B[maxR]] = [B[maxR], B[i]];
+    const piv = A[i][i] || 1e-12;
+    for (let c = i; c < n; c++) A[i][c] /= piv;
+    B[i] /= piv;
+    for (let r = 0; r < n; r++) {
+      if (r === i) continue;
+      const f = A[r][i];
+      for (let c = i; c < n; c++) A[r][c] -= f * A[i][c];
+      B[r] -= f * B[i];
+    }
+  }
+  return [B[0], B[1], B[2], B[3], B[4], B[5], B[6], B[7], 1];
+}
+
+async function flattenDiaryImage(imgUrl, cornersNorm, opts = {}) {
+  const img = new Image(); img.crossOrigin = 'anonymous'; img.src = imgUrl; await img.decode();
+  const sw = img.naturalWidth, sh = img.naturalHeight;
+  const sc = document.createElement('canvas'); sc.width = sw; sc.height = sh;
+  const sctx = sc.getContext('2d', { willReadFrequently: true });
+  sctx.drawImage(img, 0, 0);
+  const sdata = sctx.getImageData(0, 0, sw, sh).data;
+
+  const src = cornersNorm.map(([nx, ny]) => [nx * sw, ny * sh]);
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const topW = dist(src[0], src[1]), botW = dist(src[3], src[2]);
+  const leftH = dist(src[0], src[3]), rightH = dist(src[1], src[2]);
+  const rawW = Math.max(topW, botW), rawH = Math.max(leftH, rightH);
+  const outW = Math.min(1080, Math.max(600, Math.round(rawW)));
+  const outH = Math.min(1600, Math.max(400, Math.round(outW * (rawH / (rawW || 1)))));
+  const headH = opts.stamp ? 56 : 0;
+
+  const H = solveHomography(src, [[0, 0], [outW, 0], [outW, outH], [0, outH]]);
+  const oc = document.createElement('canvas'); oc.width = outW; oc.height = outH + headH;
+  const octx = oc.getContext('2d');
+  if (headH) {
+    octx.fillStyle = '#FFFDF7'; octx.fillRect(0, 0, outW, headH);
+    octx.fillStyle = '#1F2937'; octx.font = 'bold 22px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    octx.fillText(`✍️ ${opts.kidName || '우리 아이'}의 일기`, 20, 36);
+    octx.fillStyle = '#6B7280'; octx.font = '18px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    const dt = opts.date || aiToday();
+    octx.fillText(dt, outW - octx.measureText(dt).width - 20, 36);
+  }
+
+  const oimg = octx.createImageData(outW, outH);
+  const od = oimg.data;
+  const enhance = !!opts.enhance;
+  for (let v = 0; v < outH; v++) {
+    for (let u = 0; u < outW; u++) {
+      const denom = H[6] * u + H[7] * v + H[8];
+      const x = (H[0] * u + H[1] * v + H[2]) / denom;
+      const y = (H[3] * u + H[4] * v + H[5]) / denom;
+      const idx = (v * outW + u) * 4;
+      const xi = Math.floor(x), yi = Math.floor(y);
+      if (xi < 0 || yi < 0 || xi >= sw - 1 || yi >= sh - 1) {
+        od[idx] = od[idx + 1] = od[idx + 2] = 255; od[idx + 3] = 255; continue;
+      }
+      const fx = x - xi, fy = y - yi;
+      const i00 = (yi * sw + xi) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4;
+      for (let c = 0; c < 3; c++) {
+        const val = (sdata[i00 + c] * (1 - fx) + sdata[i10 + c] * fx) * (1 - fy) + (sdata[i01 + c] * (1 - fx) + sdata[i11 + c] * fx) * fy;
+        od[idx + c] = val < 0 ? 0 : val > 255 ? 255 : val;
+      }
+      od[idx + 3] = 255;
+    }
+  }
+  if (enhance) {
+    // 그림자 제거 (국소 조명 정규화: 저해상도 배경 조명 맵으로 나누어 휴대폰·손 그림자를 균일하게 제거)
+    const tmp = document.createElement('canvas'); tmp.width = outW; tmp.height = outH;
+    tmp.getContext('2d').putImageData(oimg, 0, 0);
+    const bw = Math.max(24, Math.round(outW / 18)), bh = Math.max(24, Math.round(outH / 18));
+    const bc = document.createElement('canvas'); bc.width = bw; bc.height = bh;
+    const bctx = bc.getContext('2d', { willReadFrequently: true });
+    bctx.filter = 'blur(3px)';
+    bctx.drawImage(tmp, 0, 0, bw, bh);
+    const bgc = document.createElement('canvas'); bgc.width = outW; bgc.height = outH;
+    const bgctx = bgc.getContext('2d', { willReadFrequently: true });
+    bgctx.drawImage(bc, 0, 0, outW, outH);
+    const bgd = bgctx.getImageData(0, 0, outW, outH).data;
+    for (let i = 0; i < od.length; i += 4) {
+      for (let c = 0; c < 3; c++) {
+        const bg = Math.max(45, bgd[i + c]);
+        let v = (od[i + c] / bg) * 246;
+        // 연필 글씨는 또렷하게, 종이 바탕은 깨끗한 흰색으로
+        v = (v - 165) * 1.32 + 178;
+        if (v > 236) v = 255;
+        od[i + c] = v < 0 ? 0 : v > 255 ? 255 : v;
+      }
+    }
+  }
+  octx.putImageData(oimg, 0, headH);
+  return oc.toDataURL('image/jpeg', 0.9);
+}
+
+let scanDragIdx = -1;
+function initScanCanvas() {
+  const cv = document.getElementById('nyScanCv');
+  if (!cv || !ui.aiscan) return;
+  const img = new Image(); img.crossOrigin = 'anonymous'; img.src = ui.aiscan.src;
+  img.onload = () => {
+    const maxW = Math.min(460, window.innerWidth - 64);
+    const sc = maxW / img.naturalWidth;
+    cv.width = Math.round(img.naturalWidth * sc);
+    cv.height = Math.round(img.naturalHeight * sc);
+    const draw = () => {
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      const pts = ui.aiscan.pts.map(([nx, ny]) => [nx * cv.width, ny * cv.height]);
+      ctx.strokeStyle = '#2F6FED'; ctx.lineWidth = 3;
+      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = 'rgba(47,111,237,.12)'; ctx.fill();
+      pts.forEach(([x, y], i) => {
+        ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#2F6FED'; ctx.stroke();
+        ctx.fillStyle = '#2F6FED'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), x, y);
+      });
+    };
+    draw();
+    const getPos = (e) => {
+      const r = cv.getBoundingClientRect();
+      const t = e.touches ? e.touches[0] : e;
+      return [(t.clientX - r.left) * (cv.width / r.width), (t.clientY - r.top) * (cv.height / r.height)];
+    };
+    const onDown = (e) => {
+      const [px, py] = getPos(e);
+      let best = -1, bestD = 36;
+      ui.aiscan.pts.forEach(([nx, ny], i) => {
+        const d = Math.hypot(nx * cv.width - px, ny * cv.height - py);
+        if (d < bestD) { bestD = d; best = i; }
+      });
+      if (best >= 0) { scanDragIdx = best; e.preventDefault(); }
+    };
+    const onMove = (e) => {
+      if (scanDragIdx < 0) return;
+      e.preventDefault();
+      const [px, py] = getPos(e);
+      ui.aiscan.pts[scanDragIdx] = [Math.max(0.01, Math.min(0.99, px / cv.width)), Math.max(0.01, Math.min(0.99, py / cv.height))];
+      draw();
+    };
+    const onUp = () => { scanDragIdx = -1; };
+    cv.onmousedown = onDown; cv.ontouchstart = onDown;
+    window.onmousemove = onMove; window.ontouchmove = onMove;
+    window.onmouseup = onUp; window.ontouchend = onUp;
+  };
+}
+
+function vParentAiScan() {
+  const sc = ui.aiscan;
+  if (!sc) return '';
+  setTimeout(initScanCanvas, 30);
+  return topbar('📐 일기 평평하게 펴기 · 저장') +
+    `<div class="card">
+      <h2>📐 4개 모서리를 종이 끝에 맞춰 주세요</h2>
+      <p class="muted" style="margin-top:0">파란 동그라미(1~4)를 손가락으로 끌어 일기장 네 모서리에 맞춘 뒤 아래 버튼을 누르면 반듯하게 펴져요!</p>
+      <div style="text-align:center;margin:10px 0"><canvas id="nyScanCv" style="max-width:100%;border-radius:10px;touch-action:none;box-shadow:0 2px 10px rgba(0,0,0,.1)"></canvas></div>
+      <label style="display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--ink)">
+        <input id="scanEnh" type="checkbox" ${sc.enhance ? 'checked' : ''} style="width:20px;height:20px;flex:none">
+        <span>✨ 그림자 제거 · 종이 밝게 · 글씨 선명하게 (스캔 보정)</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--ink)">
+        <input id="scanStmp" type="checkbox" ${sc.stamp ? 'checked' : ''} style="width:20px;height:20px;flex:none">
+        <span>📅 위에 날짜 · 아이 이름 스탬프 넣기</span>
+      </label>
+      <button data-act="ai_doscan">✨ 평평하게 펴기</button>
+    </div>
+    ${sc.out ? `<div class="card ny-inv">
+      <h3>✅ 반듯하게 펴진 일기 이미지</h3>
+      <img class="photo" src="${sc.out}" alt="펴진 일기 이미지">
+      <button data-act="ai_savescan">💾 일기 이미지로 저장 (앨범·파일)</button>
+      <button class="ghost" style="margin-top:6px" data-act="ai_usescan">✍️ 이 펴진 사진으로 AI 글쓰기 첨삭</button>
+    </div>` : ''}
+    <button class="sub" data-act="ai_closescan">돌아가기</button>`;
+}
+
 function vParentAi(){
   if(ui.aiws)return vParentAiPrint();
   if(ui.aiport)return vParentAiPortfolio();
+  if(ui.aiscan)return vParentAiScan();
   const p=P();
   const tab=ui.aitab||'grade';
   const openCnt=aiOpenWrongCount();
@@ -2794,7 +2983,7 @@ function vParentAi(){
         <div style="flex:1"><label for="aiwkid">아이</label><select id="aiwkid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
         <div style="flex:1"><label for="aiwtype">글 종류</label><select id="aiwtype">${['일기','독후감','체험문','글짓기'].map(t=>`<option value="${t}"${t===selType?' selected':''}>${t}</option>`).join('')}</select></div>
       </div>`}
-      ${ui.aiwprev?`<img class="photo" src="${ui.aiwprev}" alt="첨삭할 글쓰기 사진">`:''}
+      ${ui.aiwprev?`<img class="photo" src="${ui.aiwprev}" alt="첨삭할 글쓰기 사진">${!busy?`<button class="sub" style="margin-bottom:8px" data-act="ai_openscan">📐 사진 평평하게 펴서 일기 이미지 저장</button>`:''}`:''}
       ${busy?aiBusyCard('나비 선생님이 글의 마음을 읽고 첨삭 중이에요!','조금만 기다려 주세요 (약 10~25초)'):inReq?'':`<label class="file">${ui.aiwprev?'다른 글쓰기 사진 올리기':'공책 글쓰기 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiwriting"></label>`}
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${ui.aiwprev&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrywrite">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
@@ -2998,6 +3187,44 @@ document.addEventListener('click',async e=>{
     if(a==='ai_closeprint'){ui.aiws=null;return render()}
     if(a==='ai_openport'){ui.aiport=true;return go('ai',{aiport:true})}
     if(a==='ai_closeport'){ui.aiport=false;return render()}
+    if(a==='ai_openscan'){
+      const src=ui.aiwprev||ui.aiprev;if(!src)return toast('먼저 일기 사진을 올려 주세요.');
+      ui.aiscan={src,pts:[[0.06,0.06],[0.94,0.06],[0.94,0.94],[0.06,0.94]],enhance:true,stamp:true,out:''};
+      return render();
+    }
+    if(a==='ai_closescan'){ui.aiscan=null;return render()}
+    if(a==='ai_doscan'){
+      if(!ui.aiscan)return;
+      ui.aiscan.enhance=!!$('#scanEnh')?.checked;
+      ui.aiscan.stamp=!!$('#scanStmp')?.checked;
+      b.disabled=true;b.textContent='✨ 펴는 중…';
+      try{
+        const kidName=ui.aikid||(P()?.kids[0]?.kn)||'우리 아이';
+        ui.aiscan.out=await flattenDiaryImage(ui.aiscan.src,ui.aiscan.pts,{enhance:ui.aiscan.enhance,stamp:ui.aiscan.stamp,kidName,date:aiToday()});
+        toast('✨ 일기를 반듯하게 폈어요!');
+      }finally{b.disabled=false;render();}
+      return;
+    }
+    if(a==='ai_savescan'){
+      if(!ui.aiscan||!ui.aiscan.out)return;
+      const fname=`냥공부-일기-${aiToday()}.jpg`;
+      const res=await fetch(ui.aiscan.out);const blob=await res.blob();
+      if(navigator.canShare){
+        const file=new File([blob],fname,{type:'image/jpeg'});
+        if(navigator.canShare({files:[file]})){
+          try{await navigator.share({files:[file],title:'냥공부 일기 이미지'});return toast('💾 일기 이미지를 공유·저장했어요!')}catch(e){if(e.name==='AbortError')return}
+        }
+      }
+      const u=URL.createObjectURL(blob);const el=document.createElement('a');
+      el.href=u;el.download=fname;document.body.appendChild(el);el.click();el.remove();
+      setTimeout(()=>URL.revokeObjectURL(u),1000);
+      return toast('💾 일기 이미지를 저장했어요!');
+    }
+    if(a==='ai_usescan'){
+      if(!ui.aiscan||!ui.aiscan.out)return;
+      const flat=ui.aiscan.out;ui.aiscan=null;ui.aiwprev=flat;
+      return aiRunWriting(flat,{reqId:ui.aireqid||'',kidName:ui.aikid||(P()?.kids[0]?.kn)||'아이',writingType:ui.aiwtype||'일기'});
+    }
     if(a==='ai_dlport'){
       const {kidName,body}=aiBuildPortfolioHtml();
       const doc=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(kidName)} 냥공부 학습·글쓰기 모음집</title><style>body{margin:0;background:#fff;color:#111;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.ws-sheet{max-width:740px;margin:0 auto;padding:24px}.ws-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #222;padding-bottom:10px;margin-bottom:18px}.ws-head h2{margin:0;font-size:22px}.ws-meta{font-size:13px;color:#555}.ws-q{border:1px solid #d1d5db;border-radius:10px;padding:12px 14px;margin-bottom:12px;page-break-inside:avoid}.ws-qt{font-size:16px;margin:4px 0 6px}.ws-foot{margin-top:20px;text-align:center;font-size:12px;color:#888}</`+`style></head><body>${body}</body></html>`;
