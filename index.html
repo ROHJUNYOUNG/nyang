@@ -1158,7 +1158,7 @@ function vSettings(){
   const other=store.role==='kid'?'부모':'아이';
   const me=store.role==='kid'?K():P();
   return topbar('설정')+`
-  ${store.role==='kid'?`${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`${parentCloudCard()}${alarmCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${me.pin?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>`}
+  ${store.role==='kid'?`${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`${parentCloudCard()}${alarmCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${(me.pinHash||me.pin)?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>`}
   <div class="card"><details><summary>수동 백업 코드 (고급)</summary><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
   <button class="sub" data-act="backup">백업 코드 복사</button>
   <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button></details></div>
@@ -1933,46 +1933,101 @@ function parentAlertBtn() {
   return `<button class="small ny-bell" data-act="ny_bell" aria-label="새 알림 ${tot}건">🔔 ${tot}</button>`;
 }
 
-// ---------- 부모 보안 PIN (삭제·해제 보호) ----------
+// ---------- 부모 보안 PIN (SHA-256 해시 + 5회 실패 60초 잠금 + 이메일 비밀번호로 초기화) ----------
+async function hashParentPin(p, pin) {
+  return hex(await sha('nyang-pin-v1|' + (p.fam || 'fam') + '|' + pin));
+}
+
 function requireParentPin(actionLabel, onPass, forceChange) {
   const p = P(); if (!p) return;
   const oldEl = document.getElementById('nypinbg'); if (oldEl) oldEl.remove();
-  const hasPin = !!p.pin;
+  const hasPin = !!(p.pinHash || p.pin);
   const mode = forceChange ? (hasPin ? 'change' : 'set') : (hasPin ? 'check' : 'set');
   const wrap = document.createElement('div');
   wrap.id = 'nypinbg';
   wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;display:flex;align-items:center;justify-content:center;padding:20px';
   wrap.innerHTML = `<div class="card" style="width:100%;max-width:360px;margin:0;box-shadow:0 12px 32px rgba(0,0,0,.25)">
     <h3 style="margin-top:0">${mode === 'check' ? '🔐 부모 보안 PIN 확인' : mode === 'change' ? '🔐 부모 보안 PIN 변경' : '🔐 부모 보안 PIN 처음 설정'}</h3>
-    <p class="muted" style="margin:4px 0 10px">${mode === 'check' ? `<b>${esc(actionLabel)}</b>을(를) 진행하려면 4자리 PIN을 입력해 주세요.` : mode === 'change' ? '현재 PIN과 새로 쓸 4자리 숫자를 입력해 주세요.' : `<b>${esc(actionLabel)}</b> 같은 삭제·해제 기능을 보호할 4자리 숫자 PIN을 정해 주세요.`}</p>
+    <p class="muted" style="margin:4px 0 10px">${mode === 'check' ? `<b>${esc(actionLabel)}</b>을(를) 진행하려면 PIN을 입력해 주세요.` : mode === 'change' ? '현재 PIN과 새로 쓸 4~6자리 숫자를 입력해 주세요.' : `<b>${esc(actionLabel)}</b> 같은 삭제·해제 기능을 보호할 4~6자리 숫자 PIN을 정해 주세요.`}</p>
     ${mode === 'change' ? '<input id="nypin0" type="password" inputmode="numeric" maxlength="6" placeholder="현재 PIN 입력" style="margin-bottom:8px">' : ''}
-    <input id="nypin1" type="password" inputmode="numeric" maxlength="6" placeholder="${mode === 'check' ? 'PIN 4자리 입력' : '새 PIN (숫자 4자리 이상)'}" style="font-size:20px;text-align:center;letter-spacing:6px">
+    <input id="nypin1" type="password" inputmode="numeric" maxlength="6" placeholder="${mode === 'check' ? 'PIN 4~6자리 입력' : '새 PIN (숫자 4~6자리)'}" style="font-size:20px;text-align:center;letter-spacing:6px">
     ${mode !== 'check' ? '<input id="nypin2" type="password" inputmode="numeric" maxlength="6" placeholder="새 PIN 한 번 더 입력" style="margin-top:8px;font-size:20px;text-align:center;letter-spacing:6px">' : ''}
     <div class="row" style="margin-top:12px">
       <button id="nypinok">확인</button>
       <button class="sub" id="nypincan">취소</button>
     </div>
+    ${hasPin ? '<button class="small sub" id="nypinforgot" style="margin-top:8px;width:100%">PIN을 잊으셨나요? (클라우드 계정으로 초기화)</button>' : ''}
   </div>`;
   document.body.appendChild(wrap);
   const close = () => wrap.remove();
   wrap.querySelector('#nypincan').onclick = close;
   wrap.onclick = e => { if (e.target === wrap) close(); };
   setTimeout(() => (wrap.querySelector('#nypin0') || wrap.querySelector('#nypin1'))?.focus(), 50);
-  wrap.querySelector('#nypinok').onclick = () => {
+
+  const verifyCurrent = async (raw) => {
+    if (p.pinWaitUntil && Date.now() < p.pinWaitUntil) {
+      const sec = Math.ceil((p.pinWaitUntil - Date.now()) / 1000);
+      toast(`PIN을 여러 번 틀려서 ${sec}초 뒤에 다시 시도할 수 있어요.`);
+      return false;
+    }
+    const h = await hashParentPin(p, raw);
+    const ok = p.pinHash ? (h === p.pinHash) : (raw === p.pin);
+    if (ok) {
+      if (!p.pinHash && p.pin) { p.pinHash = h; delete p.pin; }
+      p.pinFail = 0; p.pinWaitUntil = 0; save();
+      return true;
+    }
+    p.pinFail = (p.pinFail || 0) + 1;
+    if (p.pinFail >= 5) { p.pinWaitUntil = Date.now() + 60000; p.pinFail = 0; }
+    save();
+    toast(p.pinWaitUntil > Date.now() ? '5회 틀려서 60초 동안 잠겼어요.' : `PIN이 맞지 않아요. (${p.pinFail}/5)`);
+    return false;
+  };
+
+  const forgotBtn = wrap.querySelector('#nypinforgot');
+  if (forgotBtn) {
+    forgotBtn.onclick = () => {
+      if (!cld.email || !FB) {
+        toast('설정에서 클라우드 백업 계정에 먼저 로그인하면 비밀번호 확인 후 PIN을 초기화할 수 있어요.');
+        return;
+      }
+      wrap.querySelector('.card').innerHTML = `
+        <h3 style="margin-top:0">🔑 PIN 초기화 (본인 확인)</h3>
+        <p class="muted">로그인된 클라우드 계정(<b>${esc(cld.email)}</b>)의 비밀번호를 입력하면 보안 PIN을 초기화해요.</p>
+        <input id="nypinpw" type="password" placeholder="클라우드 계정 비밀번호" style="margin-bottom:10px">
+        <div class="row">
+          <button id="nypinrst">초기화</button>
+          <button class="sub" id="nypincan2">취소</button>
+        </div>`;
+      wrap.querySelector('#nypincan2').onclick = close;
+      wrap.querySelector('#nypinrst').onclick = async () => {
+        const pw = (wrap.querySelector('#nypinpw')?.value || '');
+        if (!pw) return toast('비밀번호를 입력해 주세요.');
+        try {
+          await cldAuth('in', cld.email, pw);
+          delete p.pin; delete p.pinHash; p.pinFail = 0; p.pinWaitUntil = 0; save();
+          close(); toast('PIN을 초기화했어요! 새 PIN을 설정해 주세요.'); render();
+        } catch (x) { toast('클라우드 계정 비밀번호가 맞지 않아요.'); }
+      };
+    };
+  }
+
+  wrap.querySelector('#nypinok').onclick = async () => {
     const v1 = (wrap.querySelector('#nypin1')?.value || '').trim();
     if (mode === 'check') {
-      if (v1 !== p.pin) { toast('PIN 번호가 맞지 않아요.'); wrap.querySelector('#nypin1').value = ''; return; }
+      if (!(await verifyCurrent(v1))) { wrap.querySelector('#nypin1').value = ''; return; }
       close(); onPass && onPass();
     } else {
       if (mode === 'change') {
         const v0 = (wrap.querySelector('#nypin0')?.value || '').trim();
-        if (v0 !== p.pin) return toast('현재 PIN이 맞지 않아요.');
+        if (!(await verifyCurrent(v0))) return;
       }
       if (!/^\d{4,6}$/.test(v1)) return toast('PIN은 숫자 4~6자리로 정해 주세요.');
       const v2 = (wrap.querySelector('#nypin2')?.value || '').trim();
       if (v1 !== v2) return toast('PIN 확인이 일치하지 않아요.');
-      p.pin = v1; save(); close();
-      toast('🔐 부모 보안 PIN을 저장했어요!');
+      p.pinHash = await hashParentPin(p, v1); delete p.pin; p.pinFail = 0; p.pinWaitUntil = 0;
+      save(); close();
+      toast('🔐 부모 보안 PIN을 안전하게 저장했어요!');
       onPass ? onPass() : render();
     }
   };
@@ -2913,13 +2968,13 @@ document.addEventListener('click',async e=>{
     if(a==='ai_gradereq'){
       const l=P().log.find(x=>x.id===b.dataset.id);if(!l)return;
       const u=pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
-      if(!aiStore.pin){toast('먼저 부모 AI 암호(1978)를 입력해 주세요.');return go('ai',{aitab:'grade',aireqid:l.id})}
+      if(!aiStore.pin){toast('먼저 부모 전용 AI 암호를 입력해 주세요.');return go('ai',{aitab:'grade',aireqid:l.id})}
       return aiRunGrade(u,{reqId:l.id,kidName:l.kn,subject:l.s,expectedCode:l.c||'',modelMode:'flash'});
     }
     if(a==='ai_writereq'){
       const l=P().log.find(x=>x.id===b.dataset.id);if(!l)return;
       const u=pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
-      if(!aiStore.pin){toast('먼저 부모 AI 암호(1978)를 입력해 주세요.');return go('ai',{aitab:'writing',aireqid:l.id})}
+      if(!aiStore.pin){toast('먼저 부모 전용 AI 암호를 입력해 주세요.');return go('ai',{aitab:'writing',aireqid:l.id})}
       return aiRunWriting(u,{reqId:l.id,kidName:l.kn,writingType:l.s||'일기'});
     }
     if(a==='ai_makerep'){
