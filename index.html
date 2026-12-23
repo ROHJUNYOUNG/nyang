@@ -1013,7 +1013,7 @@ async function vParent(){
   if(!p.kids.length)kidsHtml=`<div class="card"><h2>아이 휴대폰과 짝짓기</h2><p>처음 한 번만 하면 돼요. 두 휴대폰을 나란히 두고 시작하세요.</p><button data-act="go" data-s="pair">짝짓기 시작</button></div>`;
   else kidsHtml=`<div class="card"><h3>이번 주 벌어 준 냥 🪙</h3>${p.kids.map(k=>{const its=wk.filter(l=>l.kk===k.kk);const tot=its.reduce((a,b)=>a+b.g,0);return `<p><b>${esc(k.kn)}</b> <span class="num">${fmtNyang(tot)}</span> · ${its.length}건</p>${weekBars(its.map(l=>({s:l.s,m:l.g})))}`}).join('')}</div>`;
   return topbar(p.name+' · 부모')+
-  `<div class="hero"><div style="flex:1"><div class="muted" style="color:#fff;opacity:.85">오늘의 암호</div><div class="big">${esc(code)}</div><p style="margin:6px 0 0">공부 사진에 적을 오늘의 암호</p></div></div>
+  `<div class="hero">${CAT_V2}<div style="flex:1"><div class="muted" style="color:#fff;opacity:.88">${pending.length?"확인할 공부 인증":"이번 주 벌어 준 냥 🪙"}</div><div class="big">${pending.length?pending.length+"건":fmtNyang(wk.reduce((a,b)=>a+b.g,0))}</div><p style="margin:4px 0 0;opacity:.92">${pending.length?"아래에서 사진을 확인하고 냥을 승인해 주세요!":"아이와 함께 건강한 공부 습관을 만들고 있어요"}</p></div></div>
   ${boxCard()}
   ${pending.length?`<div class="card"><h3>기다리는 요청 ${pending.length}건</h3><ul class="list">${pending.map(l=>`<li><span class="t"><b>${esc(l.kn)}</b> ${esc(l.s)} ${esc(l.a)}${esc(l.u)} · <b>${fmtNyang(l.m)}</b><br><span class="muted">${fmtTime(l.t)}</span></span><button class="small" data-act="openreq" data-id="${esc(l.id)}">보기</button></li>`).join('')}</ul></div>`:''}
   ${pushCard()}
@@ -1043,7 +1043,7 @@ async function vParentReq(){
   if(used+l.m>p.rules.max)warns.push(`이걸 승인하면 오늘 ${fmtNyang(used+l.m)}으로 하루 최대 ${fmtNyang(p.rules.max)}을 넘어요.`);
   if(ui.g==null)ui.g=Math.max(0,Math.min(l.m,p.rules.max-used));
   return topbar('공부 인증 요청')+`<div class="card"><p class="muted">${fmtTime(l.t)} · 요청 번호 ${esc(l.id)}</p><h2>${esc(l.kn)} · ${esc(l.s)} ${esc(l.a)}${esc(l.u)}</h2>
-  <p>예상 <b class="num">${fmtNyang(l.m)}</b> · 사진에 적었다는 암호 <b>${esc(l.c)}</b></p>
+  <p>예상 <b class="num">${fmtNyang(l.m)}</b></p><div style="background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:15px">🔍 사진 속 확인할 오늘의 암호: <b style="font-size:18px;letter-spacing:2px;color:var(--acc)">${esc(code)}</b></div>
   ${reqPhoto(l)}
   ${aiReqBtn(l)}
   ${warns.map(w=>`<div class="msg warn">${w}</div>`).join('')}</div>
