@@ -1107,7 +1107,7 @@ async function vKid(){
   if(s==='shield')return vKidShieldPreview();
   if(s==='spend')return vKidShopV2();
   if(s==='settings')return vSettings();
-  if(s==='got')return topbar(k.name)+`<div class="hero">${CAT_V2}<div><div class="big">${ui.plus?'+'+fmtNyang(ui.plus):'확인!'}</div><p>${esc(ui.msg)}</p></div></div><button data-act="go" data-s="home">좋아!</button>`;
+  if(s==='got')return topbar(k.name)+`<div class="hero">${CAT_V2}<div><div class="big">${ui.plus?'+'+fmtNyang(ui.plus):'확인!'}</div><p style="white-space:pre-line;line-height:1.55">${esc(ui.msg)}</p></div></div><button data-act="go" data-s="home">좋아!</button>`;
   const code=await dailyCode(k.fam);
   const pend=livePending();
   return topbar(k.name+'의 냥공부')+
@@ -1217,7 +1217,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 과목별 시간을 새로 정했어요.`});return;
+      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -2044,8 +2044,9 @@ document.addEventListener('click', async e => {
         p.rules.v = (p.rules.v || 1) + 1;
         save();
         if (typeof deliver === 'function' && p.kids.length) {
-          const code = await pack('U', { f: p.fam, ...p.rules }, p.sk);
-          const out = { title: '공부 알람 반영', text: almCfg.on ? `⏰ 매일 ${almCfg.time} 공부 알람을 켰어요!` : '⏰ 매일 공부 알람을 껐어요.', code };
+          const note = almCfg.on ? `⏰ 매일 ${almCfg.time} 공부 알람이 켜졌어요!` : '⏰ 매일 공부 알람이 꺼졌어요.';
+          const code = await pack('U', { f: p.fam, ...p.rules, note }, p.sk);
+          const out = { title: '공부 알람 반영', text: note, code };
           return deliver(p.kids.map(x => x.kk), out);
         }
       }
@@ -2128,16 +2129,31 @@ document.addEventListener('click', async e => {
     }
     if (a === 'ny_saverules') {
       const p = P();
-      const rates = p.rules.rates.map((x, i) => {
+      const oldRates = p.rules.rates || [];
+      const oldMax = p.rules.max || 0;
+      const rates = oldRates.map((x, i) => {
         const ny = Math.max(0, parseInt($('#rp' + i)?.value) || 0);
         return { s: ($('#rs' + i)?.value || '').trim(), u: ($('#ru' + i)?.value || '').trim(), p: ny > 0 ? Math.max(1, Math.round(ny / NYANG_RATE)) : 0 };
       }).filter(x => x.s);
       const maxNy = Math.max(0, parseInt($('#rmax')?.value) || 0);
       const maxM = maxNy > 0 ? Math.max(1, Math.round(maxNy / NYANG_RATE)) : 0;
-      p.rules = { v: p.rules.v + 1, max: maxM, rates, ...(p.rules.shop ? { shop: p.rules.shop } : {}), ...(p.rules.locks ? { locks: p.rules.locks } : {}) };
+      const diffs = [];
+      rates.forEach(nr => {
+        const or = oldRates.find(x => x.s === nr.s && x.u === nr.u);
+        if (!or) diffs.push(`• ${nr.s} (${nr.u}당): ${fmtNyang(nr.p)} 새로 추가`);
+        else if (or.p !== nr.p) diffs.push(`• ${nr.s} (${nr.u}당): ${fmtNyang(or.p)} → ${fmtNyang(nr.p)}`);
+      });
+      oldRates.forEach(or => {
+        if (!rates.find(x => x.s === or.s && x.u === or.u)) diffs.push(`• ${or.s}: 목록에서 제외`);
+      });
+      if (oldMax !== maxM) diffs.push(`• 하루 최대: ${fmtNyang(oldMax)} → ${fmtNyang(maxM)}`);
+      const summary = diffs.length
+        ? `공부 보상표가 바뀌었어요!\n${diffs.join('\n')}`
+        : `공부 보상표를 확인해 주세요!\n${rates.map(x => `• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n')}\n• 하루 최대 ${fmtNyang(maxM)}`;
+      p.rules = { v: p.rules.v + 1, max: maxM, rates, ...(p.rules.shop ? { shop: p.rules.shop } : {}), ...(p.rules.locks ? { locks: p.rules.locks } : {}), ...(p.rules.alarm ? { alarm: p.rules.alarm } : {}) };
       save();
-      const code = await pack('U', { f: p.fam, ...p.rules }, p.sk);
-      const out = { title: '보상표 보내기', text: `🪙 냥공부 보상표가 바뀌었어요: ${rates.map(x => `${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join(', ')}, 하루 최대 ${fmtNyang(p.rules.max)}`, code };
+      const code = await pack('U', { f: p.fam, ...p.rules, note: summary }, p.sk);
+      const out = { title: '보상표 보내기', text: `🪙 ${summary}`, code };
       if (typeof deliver === 'function' && p.kids.length) return deliver(p.kids.map(x => x.kk), out);
       return go('out', out);
     }
@@ -2159,8 +2175,10 @@ document.addEventListener('click', async e => {
     }
     if (a === 'ny_sendshop') {
       const p = P(); p.rules.v = (p.rules.v || 1) + 1; save();
-      const code = await pack('U', { f: p.fam, ...p.rules }, p.sk);
-      const out = { title: '가족 쿠폰 보내기', text: '🏪 우리 집 냥 상점 쿠폰이 새로 바뀌었어요!', code };
+      const rws = getParentRewards();
+      const note = `우리 집 냥 상점 가족 쿠폰이 바뀌었어요!\n${rws.map(r => `• ${r.icon} ${r.name} (${fmtNyang(r.m)})`).join('\n')}`;
+      const code = await pack('U', { f: p.fam, ...p.rules, note }, p.sk);
+      const out = { title: '가족 쿠폰 보내기', text: `🏪 ${note}`, code };
       if (typeof deliver === 'function' && p.kids.length) return deliver(p.kids.map(x => x.kk), out);
       return go('out', out);
     }
