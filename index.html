@@ -3122,7 +3122,8 @@ function vParentAi(){
     ${rep?`<div class="card">
       <p class="muted">${esc(rep.date)} · ${esc(rep.kidName||'아이')}</p>
       <div class="msg ok">🌟 ${esc(rep.praise||'')}</div>
-      ${(rep.units||[]).length?`<h3>단원별 정답률</h3><div class="bars">${rep.units.map(u=>{const rt=Math.max(0,Math.min(100,Math.round(Number(u.rate)||0)));return `<div class="r"><span>${esc(u.unit)}</span><div class="bar" style="width:${Math.max(6,rt)}%"></div><span class="num">${rt}%</span></div>`}).join('')}</div>`:''}
+      ${(()=>{const ulist=(rep.units||[]).filter(u=>!/일기|글쓰기|독후감|체험문|글짓기/.test(String(u.unit||'')));return ulist.length?`<h3>단원별 정답률 (문제집)</h3><div class="bars">${ulist.map(u=>{const rt=Math.max(0,Math.min(100,Math.round(Number(u.rate)||0)));return `<div class="r"><span>${esc(u.unit)}</span><div class="bar" style="width:${Math.max(6,rt)}%"></div><span class="num">${rt}%</span></div>`}).join('')}</div>`:''})()}
+      ${aiStore.writings.length?`<p class="muted" style="margin:8px 0 0">✍️ 글쓰기·일기 기록 ${aiStore.writings.length}편 (일기·글쓰기는 정답률 대신 표현력과 맞춤법 성장으로 응원해요)</p>`:''}
       ${(rep.weakPoints||[]).length?`<h3>자주 틀리는 유형</h3><ul class="list">${rep.weakPoints.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
       ${rep.coachTip?`<p style="margin-top:10px">💡 <b>부모님 팁:</b> ${esc(rep.coachTip)}</p>`:''}
       ${(rep.practice||[]).length?`<h3>맞춤 복습 문제 3개</h3>${rep.practice.map((q,i)=>`<div class="ai-sim"><b>${i+1}. [${esc(q.unit||'')}]</b><p style="margin:4px 0">${esc(q.question)}</p><details><summary>힌트 · 정답 보기</summary><p class="muted">💡 ${esc(q.hint)}</p><p>✅ ${esc(q.answer)}</p></details></div>`).join('')}<button class="ghost" style="margin-top:10px" data-act="ai_pdfrep">🖨️ 맞춤 복습지 인쇄 / PDF</button>`:''}
@@ -3415,10 +3416,12 @@ document.addEventListener('click',async e=>{
       return aiRunWriting(u,{reqId:l.id,kidName:l.kn,writingType:l.s||'일기'});
     }
     if(a==='ai_makerep'){
+      const studyRecs=aiStore.records.filter(r=>!/일기|글쓰기|독후감|체험문|글짓기/.test(String(r.subject||'')+String(r.unit||'')));
+      if(!studyRecs.length)return toast('정답률을 분석할 문제집 채점 기록이 아직 없어요. (일기·글쓰기는 정답률에서 제외돼요)');
       ui.aibusy=true;ui.aierr='';render();
       try{
         const kidName=(P().kids[0]&&P().kids[0].kn)||'아이';
-        const res=await aiCall({action:'report',kidName,gradeLevel:aiStore.grade||'초등 2학년',records:aiStore.records});
+        const res=await aiCall({action:'report',kidName,gradeLevel:aiStore.grade||'초등 2학년',records:studyRecs});
         const rep={id:rid(8),date:aiToday(),kidName,...res.report};
         aiStore.reports.unshift(rep);aiStore.reports=aiStore.reports.slice(0,20);aiSave();
         ui.aibusy=false;toast('주간 리포트를 만들었어요!');return render();
