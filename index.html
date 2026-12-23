@@ -1179,7 +1179,7 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.rules&&(o.sync.rules.v>(p.rules.v||0)||((p.rules.v||1)<=1&&o.sync.rules.v>=1))){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.rules&&(o.sync.rules.v>(p.rules.v||0)||((p.rules.v||1)<=1&&o.sync.rules.v>=1))){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
         const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
@@ -2037,13 +2037,18 @@ document.addEventListener('click', async e => {
       catch (x) { b.disabled = false; b.textContent = '연결하기!'; throw x; }
       return;
     }
+    if (a === 'ny_donecpn') {
+      const c = (P().coupons || []).find(x => x.id === b.dataset.id);
+      if (c) { c.done = true; save(); toast('🎁 쿠폰 사용을 확인했어요!'); }
+      return render();
+    }
     if (a === 'ny_buyreward') {
       const k = K(); const m = Math.min(k.wallet, +b.dataset.m); if (m <= 0) return;
       const rname = b.dataset.name || '가족 보상';
       k.wallet -= m; const id = rid(8);
       k.hist.push({ t: now(), d: -m, w: `${rname} 구매 (${fmtNyang(m)})` }); save();
       const code = await pack('S', { f: k.fam, id, m, rw: rname, t: now() }, k.sk);
-      const out = { title: '엄마·아빠에게 보상 알리기', note: `${fmtNyang(m)}으로 ${rname}을 샀어요!`, text: `🎁 ${k.name} ${fmtNyang(m)}으로 '${rname}'을 샀어요!`, code, noqr: true };
+      const out = { head: '🎁 쿠폰을 샀어요!', title: '엄마·아빠에게 보상 알리기', note: `${fmtNyang(m)}으로 '${rname}' 쿠폰을 샀어요!`, text: `🎁 ${k.name} ${fmtNyang(m)}으로 '${rname}'을 샀어요!`, code, noqr: true };
       if (typeof spendOut === 'function') return spendOut(out);
       return go('out', out);
     }
@@ -2843,6 +2848,7 @@ async function doSync(){
     if(calm)go('got',{plus,msg:news.map(n=>n[1].msg).join('\n')});else toast(lastN.plus?`+${plus}분! ${lastN.msg}`:lastN.msg);
   }else if(calm&&(fresh||gone||upNew||before!==boxErr+linked().length)&&ui.screen==='home')render();
   if(fresh){toast(`새 인증 요청이 ${fresh}개 왔어요`)}
+  if(upNew&&!fresh){toast('🔔 아이 기기에서 새 알림이 왔어요')}
   if(picNew){picNew=false;if(ui.screen==='req')render()}
 }
 async function expireKid(){
@@ -2929,9 +2935,12 @@ async function deliver(ids,out,l){
   return go('sent',{...out,head:sent?`${josa(who,'이에게','에게')} 보냈어요`:'곧 보낼게요',sub:sent?'아이가 냥공부를 열면 바로 받아요. 더 할 일은 없어요.':'지금은 연결이 안 돼요. 이 화면을 다시 열면 자동으로 보내요.'});
 }
 async function spendOut(x){
-  if(!FB||!linked().length)return go('out',x);
-  linked().forEach(p=>enqueue(p.id,'up',x.code));flush().catch(()=>{});
-  return go('sent',{...x,head:'시간을 썼어요',sub:x.note+' 엄마·아빠 화면에도 알려 뒀어요.'});
+  if(!FB)return go('out',x);
+  if(!linked().length)await sync().catch(()=>{});
+  if(!linked().length)return go('out',x);
+  linked().forEach(p=>enqueue(p.id,'up',x.code));
+  await flush().catch(()=>{});
+  return go('sent',{...x,head:x.head||'냥을 썼어요!',sub:x.note+' 엄마·아빠 화면에도 바로 알려 뒀어요.'});
 }
 function reqPhoto(l){
   if(!l.bx)return '<p class="muted">카톡으로 온 사진에서 공부한 흔적과 암호를 확인하세요.</p>';
@@ -2954,8 +2963,10 @@ function boxCard(){
   }
   if(on.length)h+=`<p class="muted">📮 ${esc(names(on.map(p=>p.name)))} 연결됨</p>`;
   if(off.length&&!boxErr)h+=`<p class="muted">📮 ${esc(names(off.map(p=>p.name)))}: 아이 기기에서 냥공부를 한 번 열면 요청함이 이어져요.</p>`;
+  const cpns=(P().coupons||[]).filter(c=>!c.done);
+  if(cpns.length)h+=`<div class="card ny-inv"><h3>🎁 아이가 쓴 가족 쿠폰 (${cpns.length}건)</h3><ul class="list">${cpns.slice().reverse().map(c=>`<li><span class="t"><b>${esc(c.kn)}</b> · ${esc(c.rw)}<br><span class="muted">${fmtTime(c.t)} · -${typeof fmtNyang==='function'?fmtNyang(c.m):c.m+'분'}</span></span><button class="small" data-act="ny_donecpn" data-id="${esc(c.id)}">확인</button></li>`).join('')}</ul></div>`;
   const sp=(P().spends||[]).filter(x=>dayOf(x.t)===today());
-  if(sp.length)h+=`<div class="card"><h3>오늘 쓴 냥 🪙</h3><ul class="list">${sp.slice(-5).reverse().map(x=>`<li><span class="t">${esc(x.kn)}<br><span class="muted">${fmtTime(x.t)}${iosName(x.kn)?' · 직접 열어 주세요':''}</span></span><span class="num minus">-${fmtNyang(x.m)}</span></li>`).join('')}</ul></div>`;
+  if(sp.length)h+=`<div class="card"><h3>오늘 쓴 냥 🪙</h3><ul class="list">${sp.slice(-5).reverse().map(x=>`<li><span class="t"><b>${esc(x.kn)}</b> ${x.rw?'· 🎁 '+esc(x.rw):'· 🎮 게임'}<br><span class="muted">${fmtTime(x.t)}${!x.rw&&iosName(x.kn)?' · 직접 열어 주세요':''}</span></span><span class="num minus">-${fmtNyang(x.m)}</span></li>`).join('')}</ul></div>`;
   return h;
 }
 function pushCard(){
