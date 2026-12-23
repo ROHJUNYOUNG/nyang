@@ -1080,7 +1080,8 @@ async function vKid(){
   `<div class="hero">${CAT_V2}<div><div>내 냥 지갑 🪙</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="muted">오늘의 인증번호</span><b style="font-size:22px;letter-spacing:3px;color:var(--acc)">${esc(code)}</b></div>
   <button data-act="go" data-s="study">📸 공부 인증하고 냥 벌기</button>
-  ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}</div>
+  ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}
+  <p class="muted" style="margin:8px 0 0;font-size:12px;text-align:center">👨‍👩‍👧 부모님이 잠금 앱 목록과 공부 인증을 함께 관리해요</p></div>
   ${kidStreakBadge()}${kidLockPreviewCard()}
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
   ${boxCard()}
@@ -2042,6 +2043,12 @@ document.addEventListener('click', async e => {
   if (!a.startsWith('ny_')) return;
   e.stopImmediatePropagation();
   try {
+    if (a === 'ny_pinit') {
+      if (!$('#pagree')?.checked) return toast('만 14세 이상 보호자 확인 및 필수 약관에 동의해 주세요.');
+      await parentInit(($('#pname')?.value || '엄마').trim().slice(0, 12));
+      if (P()) { P().consent = { at: now(), ver: '2026-12-24' }; save(); }
+      return go('home');
+    }
     if (a === 'ny_savealm') {
       almCfg.sound = !!$('#almsnd')?.checked;
       almCfg.on = !!$('#almon')?.checked;
