@@ -129,6 +129,13 @@ a.btn{text-decoration:none;box-sizing:border-box}
 .ny-streak{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}
 .ny-streak span{background:var(--card);border:1.5px solid var(--soft);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;color:var(--ink)}
 .ny-bell{background:#EF4444!important;color:#fff!important;border-radius:999px!important;padding:6px 10px!important;font-weight:700!important;box-shadow:0 2px 8px rgba(239,68,68,.35)}
+@keyframes nyDance{0%,100%{transform:translateY(0) rotate(-5deg) scale(1)}25%{transform:translateY(-10px) rotate(6deg) scale(1.05)}50%{transform:translateY(0) rotate(5deg) scale(.98)}75%{transform:translateY(-8px) rotate(-6deg) scale(1.04)}}
+@keyframes nyPulse{0%,100%{opacity:.35}50%{opacity:1}}
+.ny-busy{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 14px;background:var(--soft);border-radius:14px;margin:10px 0}
+.ny-busy .ny-cat{width:84px;height:84px;animation:nyDance .95s ease-in-out infinite}
+.ny-busy .ny-dots span{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin:0 3px;animation:nyPulse 1s infinite}
+.ny-busy .ny-dots span:nth-child(2){animation-delay:.2s}
+.ny-busy .ny-dots span:nth-child(3){animation-delay:.4s}
 body.parent main{padding-bottom:84px!important}
 </style>
 </head>
@@ -2676,6 +2683,11 @@ function vParentAiPortfolio(){
   </div>`+body;
 }
 
+function aiBusyCard(title,sub){
+  const cat=typeof CAT_V2!=='undefined'?CAT_V2:'';
+  return `<div class="ny-busy"><div class="ny-cat">${cat}</div><div style="font-weight:700;margin-top:8px">${esc(title)}</div><div class="muted" style="font-size:13px;margin:4px 0 8px">${esc(sub)}</div><div class="ny-dots"><span></span><span></span><span></span></div></div>`;
+}
+
 function vParentAi(){
   if(ui.aiws)return vParentAiPrint();
   if(ui.aiport)return vParentAiPortfolio();
@@ -2717,7 +2729,7 @@ function vParentAi(){
         <div style="flex:1"><label for="aisubj">과목</label><select id="aisubj">${['수학','국어','영어'].map(s=>`<option value="${s}"${s===selSubj?' selected':''}>${s}</option>`).join('')}</select></div>
       </div>
       ${ui.aiprev?`<img class="photo" src="${ui.aiprev}" alt="채점할 사진">`:''}
-      ${busy?'<div class="msg ok">🤖 AI 선생님이 꼼꼼히 채점하고 있어요… (5~15초)</div>':`<label class="file">${ui.aiprev?'다른 사진으로 채점하기':'문제집 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiphoto"></label>`}
+      ${busy?aiBusyCard('나비 선생님이 문제를 꼼꼼히 채점하고 있어요!','조금만 기다려 주세요 (약 5~15초)'):`<label class="file">${ui.aiprev?'다른 사진으로 채점하기':'문제집 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiphoto"></label>`}
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${ui.aiprev&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrygrade">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
     ${latest?aiRenderRecord(latest):''}
@@ -2736,7 +2748,7 @@ function vParentAi(){
         <div style="flex:1"><label for="aiwtype">글 종류</label><select id="aiwtype">${['일기','독후감','체험문','글짓기'].map(t=>`<option value="${t}"${t===selType?' selected':''}>${t}</option>`).join('')}</select></div>
       </div>
       ${ui.aiwprev?`<img class="photo" src="${ui.aiwprev}" alt="첨삭할 글쓰기 사진">`:''}
-      ${busy?'<div class="msg ok">✍️ AI 선생님이 글의 의도를 읽고 꼼꼼히 첨삭하고 있어요… (10~25초)</div>':`<label class="file">${ui.aiwprev?'다른 글쓰기 사진 올리기':'공책 글쓰기 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiwriting"></label>`}
+      ${busy?aiBusyCard('나비 선생님이 글의 마음을 읽고 첨삭 중이에요!','조금만 기다려 주세요 (약 10~25초)'):`<label class="file">${ui.aiwprev?'다른 글쓰기 사진 올리기':'공책 글쓰기 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiwriting"></label>`}
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${ui.aiwprev&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrywrite">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
     ${latestW?aiRenderWriting(latestW):''}
@@ -2781,7 +2793,7 @@ function vParentAi(){
     body=`<div class="card">
       <h2>주간 학습 리포트</h2>
       <p class="muted">지금까지 쌓인 채점 기록 ${aiStore.records.length}쪽을 분석해요. (1회 5원 미만)</p>
-      ${busy?'<div class="msg ok">📊 리포트를 만들고 있어요…</div>':`<button data-act="ai_makerep" ${aiStore.records.length?'':'disabled class="dim"'}>새 리포트 만들기</button>`}
+      ${busy?aiBusyCard('나비 선생님이 주간 리포트를 만들고 있어요!','곧 완성돼요'):`<button data-act="ai_makerep" ${aiStore.records.length?'':'disabled class="dim"'}>새 리포트 만들기</button>`}
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}
     </div>
     ${rep?`<div class="card">
