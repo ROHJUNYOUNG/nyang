@@ -2983,7 +2983,14 @@ function vParentAi(){
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${ui.aiprev&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrygrade">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
     ${!busy&&latest?aiRenderRecord(latest):''}
-    ${!inReq&&aiStore.records.length>1?`<div class="card"><h3>최근 채점 기록</h3><ul class="list">${aiStore.records.slice(0,10).map(r=>`<li><span class="t"><b>${esc(r.unit||r.subject)}</b> (${r.correct}/${r.total})<br><span class="muted">${esc(r.date)} · ${esc(r.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openrec" data-rid="${esc(r.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
+    ${!inReq&&aiStore.records.length?(()=>{
+      const rcat=ui.aircat||'전체';
+      const cats=['전체',...new Set(['수학','국어','영어',...aiStore.records.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||aiStore.records.some(r=>(r.subject||'기타')===c));
+      const flist=rcat==='전체'?aiStore.records:aiStore.records.filter(r=>(r.subject||'기타')===rcat);
+      return `<div class="card"><h3>📂 과목별 과거 채점 기록 (${flist.length}건)</h3>
+        <div class="chips" style="margin:6px 0 10px">${cats.map(c=>{const cnt=c==='전체'?aiStore.records.length:aiStore.records.filter(r=>(r.subject||'기타')===c).length;return `<button class="chip${rcat===c?' on':''}" data-act="ai_rcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
+        <ul class="list">${flist.slice(0,20).map(r=>`<li><span class="t"><b>[${esc(r.subject||'기타')}] ${esc(r.unit||r.subject)}</b> (${r.correct}/${r.total})<br><span class="muted">${esc(r.date)} · ${esc(r.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openrec" data-rid="${esc(r.id)}">보기</button></li>`).join('')||'<li>이 카테고리에 기록이 없어요.</li>'}</ul></div>`;
+    })():''}`;
   } else if(tab==='writing'){
     const kids=p.kids.length?p.kids.map(x=>x.kn):['아이'];
     const selKid=ui.aikid||kids[0];
@@ -3016,11 +3023,21 @@ function vParentAi(){
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${wlist.length&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrywrite">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
     ${!busy&&latestW?aiRenderWriting(latestW):''}
-    ${!inReq&&aiStore.writings.length>1?`<div class="card"><h3>최근 글쓰기 첨삭</h3><ul class="list">${aiStore.writings.slice(0,10).map(w=>`<li><span class="t"><b>${esc(w.title||w.writingType)}</b><br><span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openw" data-wid="${esc(w.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
+    ${!inReq&&aiStore.writings.length?(()=>{
+      const wcat=ui.aiwcat||'전체';
+      const wcats=['전체',...new Set(['일기','독후감','체험문','글짓기',...aiStore.writings.map(w=>w.writingType||'글쓰기')])].filter(c=>c==='전체'||aiStore.writings.some(w=>(w.writingType||'글쓰기')===c));
+      const wflist=wcat==='전체'?aiStore.writings:aiStore.writings.filter(w=>(w.writingType||'글쓰기')===wcat);
+      return `<div class="card"><h3>📂 종류별 과거 글쓰기 보관함 (${wflist.length}편)</h3>
+        <div class="chips" style="margin:6px 0 10px">${wcats.map(c=>{const cnt=c==='전체'?aiStore.writings.length:aiStore.writings.filter(w=>(w.writingType||'글쓰기')===c).length;return `<button class="chip${wcat===c?' on':''}" data-act="ai_wcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
+        <ul class="list">${wflist.slice(0,20).map(w=>`<li><span class="t"><b>[${esc(w.writingType||'글쓰기')}] ${esc(w.title||w.writingType)}</b><br><span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openw" data-wid="${esc(w.id)}">보기</button></li>`).join('')||'<li>이 카테고리에 글이 없어요.</li>'}</ul></div>`;
+    })():''}`;
   } else if(tab==='notes'){
     const filter=ui.aifilt||'open';
+    const ncat=ui.aincat||'전체';
+    const ncats=['전체',...new Set(['수학','국어','영어',...aiStore.records.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||aiStore.records.some(r=>(r.subject||'기타')===c));
     const cards=[];
     for(const rec of aiStore.records){
+      if(ncat!=='전체'&&(rec.subject||'기타')!==ncat)continue;
       (rec.items||[]).forEach((it,idx)=>{
         if(it.status==='correct')return;
         if(filter==='open'&&it.reviewed)return;
@@ -3035,6 +3052,7 @@ function vParentAi(){
         <button class="chip${filter==='done'?' on':''}" data-act="ai_filt" data-f="done">복습 완료</button>
         <button class="chip${filter==='all'?' on':''}" data-act="ai_filt" data-f="all">전체</button>
       </div>
+      ${ncats.length>2?`<div class="chips" style="margin-top:6px">${ncats.map(c=>`<button class="chip${ncat===c?' on':''}" data-act="ai_ncat" data-c="${esc(c)}">📂 ${esc(c)}</button>`).join('')}</div>`:''}
       ${cards.some(x=>x.it.similar)?`<button class="ghost" style="margin-top:10px" data-act="ai_pdfnotes">🖨️ 지금 목록 유사문제 인쇄 / PDF (${cards.filter(x=>x.it.similar).length}문제)</button>`:''}
       ${!cards.length?'<p class="muted" style="margin-top:12px">해당하는 오답 문제가 없어요!</p>':cards.map(({rec,it,idx})=>`
         <div class="ai-item ${it.reviewed?'ai-ok':'ai-bad'}">
@@ -3197,6 +3215,9 @@ document.addEventListener('click',async e=>{
     if(a==='ai_tab'){ui.aitab=b.dataset.t;ui.aierr='';return render()}
     if(a==='ai_mode'){ui.aimode=b.dataset.m;return render()}
     if(a==='ai_filt'){ui.aifilt=b.dataset.f;return render()}
+    if(a==='ai_rcat'){ui.aircat=b.dataset.c;return render()}
+    if(a==='ai_wcat'){ui.aiwcat=b.dataset.c;return render()}
+    if(a==='ai_ncat'){ui.aincat=b.dataset.c;return render()}
     if(a==='ai_openrec'){return go('ai',{aitab:'grade',airecid:b.dataset.rid})}
     if(a==='ai_openw'){return go('ai',{aitab:'writing',aiwid:b.dataset.wid})}
     if(a==='ai_retrygrade'){
@@ -3289,8 +3310,9 @@ document.addEventListener('click',async e=>{
       return render();
     }
     if(a==='ai_pdfnotes'){
-      const filter=ui.aifilt||'open';const items=[];let kidName='';
+      const filter=ui.aifilt||'open',ncat=ui.aincat||'전체';const items=[];let kidName='';
       for(const rec of aiStore.records){
+        if(ncat!=='전체'&&(rec.subject||'기타')!==ncat)continue;
         for(const it of (rec.items||[])){
           if(it.status==='correct'||!it.similar)continue;
           if(filter==='open'&&it.reviewed)continue;
@@ -3300,7 +3322,7 @@ document.addEventListener('click',async e=>{
         }
       }
       if(!items.length)return toast('인쇄할 유사 문제가 없어요.');
-      ui.aiws={title:'오답노트 맞춤 복습지',kidName:kidName||'아이',date:aiToday(),items:items.slice(0,12)};
+      ui.aiws={title:(ncat==='전체'?'오답노트':ncat+' 오답노트')+' 맞춤 복습지',kidName:kidName||'아이',date:aiToday(),items:items.slice(0,12)};
       return render();
     }
     if(a==='ai_pdfrep'){
