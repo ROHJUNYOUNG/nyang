@@ -978,7 +978,7 @@ async function vParent(){
   if(!p.kids.length)kidsHtml=`<div class="card"><h2>아이 휴대폰과 짝짓기</h2><p>처음 한 번만 하면 돼요. 두 휴대폰을 나란히 두고 시작하세요.</p><button data-act="go" data-s="pair">짝짓기 시작</button></div>`;
   else kidsHtml=`<div class="card"><h3>이번 주 승인한 시간</h3>${p.kids.map(k=>{const its=wk.filter(l=>l.kk===k.kk);const tot=its.reduce((a,b)=>a+b.g,0);return `<p><b>${esc(k.kn)}</b> <span class="num">${tot}분</span> · ${its.length}건</p>${weekBars(its.map(l=>({s:l.s,m:l.g})))}`}).join('')}</div>`;
   return topbar(p.name+' · 부모')+
-  `<div class="hero"><div style="flex:1"><div class="muted" style="color:#fff;opacity:.85">오늘의 암호</div><div class="big">${esc(code)}</div><p style="margin:6px 0 0">공부 사진에 적을 오늘의 암호</p></div></div>
+  `<div class="hero"><div style="flex:1"><div class="muted" style="color:#fff;opacity:.85">오늘의 암호</div><div class="big">${esc(code)}</div><p style="margin:6px 0 0">공부 사진에 적을 오늘의 인증번호</p></div></div>
   ${boxCard()}
   ${pending.length?`<div class="card"><h3>기다리는 요청 ${pending.length}건</h3><ul class="list">${pending.map(l=>`<li><span class="t"><b>${esc(l.kn)}</b> ${esc(l.s)} ${esc(l.a)}${esc(l.u)} · ${l.m}분<br><span class="muted">${fmtTime(l.t)}</span></span><button class="small" data-act="openreq" data-id="${esc(l.id)}">보기</button></li>`).join('')}</ul></div>`:''}
   ${pushCard()}
@@ -1078,7 +1078,7 @@ async function vKid(){
   const pend=livePending();
   return topbar(k.name+'의 냥공부')+
   `<div class="hero">${CAT_V2}<div><div>내 냥 지갑 🪙</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
-  ${kidStreakBadge()}${kidLockPreviewCard()}<div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">종이 빈 곳에 적고 사진 찍기!</p>
+  ${kidStreakBadge()}${kidLockPreviewCard()}<div class="card"><h3>오늘의 인증번호</h3><div class="code">${esc(code)}</div><p class="muted">종이 빈 곳에 적고 사진 찍기!</p>
   <button data-act="go" data-s="study">📸 공부 인증하고 냥 벌기</button>
   ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}</div>
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
@@ -1105,7 +1105,7 @@ function vKidStudy(){
   <p>${esc(rate.u)}마다 ${fmtNyang(rate.p)} → <b class="num" id="calc">${fmtNyang(m)}</b></p>
   ${rate.u==='쪽'?`<label for="bk">무슨 책이야?</label><input id="bk" list="bks" maxlength="20" value="${esc(ui.bk||'')}" placeholder="예: 수학 익힘"><datalist id="bks">${[...new Set((k.books||[]).map(x=>x.b))].map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
   <label for="pg">몇 쪽부터 했어?</label><input id="pg" type="number" inputmode="numeric" min="1" value="${esc(ui.pg||'')}" placeholder="예: 45">`:''}</div>
-  <div class="card"><h2>사진 찍기</h2><p class="muted">공부한 종이와 오늘의 암호가 같이 나오게 찍어요.</p>
+  <div class="card"><h2>사진 찍기</h2><p class="muted">공부한 종이와 오늘의 인증번호가 같이 나오게 찍어요!</p>
   ${ui.photo?`<p><b>${ui.cd&&ui.cd.ok?'암호를 찾았어요!':ui.find?'암호를 찾고 있어요…':'암호 숫자 4개의 가운데를 톡 눌러 줘'}</b></p><div class="tap" data-act="tapcode"><img class="photo" src="${ui.photo.url}" alt="찍은 사진. 암호를 쓴 곳을 누르세요">${codeMark(ui.cd)}</div>`:''}
   <label class="file ${ui.photo?'sub':''}">${ui.photo?'다시 찍기':'사진 찍기'}<input type="file" accept="image/*" capture="environment" data-act="photo"></label>
   <div id="kchk">${ui.photo?chkList(kidChecks()):''}</div></div>
@@ -1124,7 +1124,7 @@ function vSettings(){
   const other=store.role==='kid'?'부모':'아이';
   const me=store.role==='kid'?K():P();
   return topbar('설정')+`
-  ${store.role==='kid'?`${alarmCard()}<div class="card"><h3>짝지은 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 짝짓기</button></div>`:`<div class="card"><h3>짝지은 아이</h3><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span></li>`).join('')||'<li>아직 없어요</li>'}</ul></div>`}
+  ${store.role==='kid'?`${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`<div class="card"><h3>짝지은 아이</h3><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span></li>`).join('')||'<li>아직 없어요</li>'}</ul></div>`}
   <div class="card"><h3>백업</h3><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
   <button class="sub" data-act="backup">백업 코드 복사</button>
   <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button></div>
@@ -1506,7 +1506,7 @@ function vTutorialV2() {
     { icon: '🤖', title: '2. 공부 인증 → AI 채점 · 첨삭 → 승인', body: '아이가 공부한 종이를 찍어 보내면, 버튼 한 번으로 AI가 문제집 채점과 글쓰기 첨삭을 도와줘요.\n승인하면 아이 지갑에 황금 냥(🪙)이 쌓여요!' },
     { icon: '🏪', title: '3. 냥 상점 & 유사문제 1장 PDF', body: '아이는 모은 냥으로 게임 시간이나 가족 쿠폰을 사요.\n틀린 문제는 오답노트에 자동 저장되고, 1장 복습지(PDF)로 바로 인쇄할 수 있어요!' }
   ] : [
-    { icon: '📸', title: '1. 오늘의 암호 쓰고 찰칵!', body: '공부한 종이 구석에 오늘의 암호를 적고 사진을 찍어 엄마·아빠한테 보내요!' },
+    { icon: '📸', title: '1. 오늘의 인증번호 쓰고 찰칵!', body: '공부한 종이 구석에 오늘의 인증번호를 적고 사진을 찍어 엄마·아빠한테 보내요!' },
     { icon: '🪙', title: '2. 황금 냥을 차곡차곡 모아요!', body: '엄마·아빠가 확인하면 내 지갑에 냥이 쌓여요.\n천냥, 만냥 모으는 재미가 쏠쏠해요!' },
     { icon: '🏪', title: '3. 냥 상점에서 원하는 보상 사기!', body: '모은 냥으로 게임 시간을 열거나, 아이스크림·주말 영화 같은 가족 쿠폰을 살 수 있어요!' }
   ];
@@ -1664,7 +1664,7 @@ function parentCloudCard() {
   if (cld.rt && cld.email) {
     return `<div class="card">
       <h3>☁️ 클라우드 백업 (연결됨)</h3>
-      <p class="muted"><b>${esc(cld.email)}</b>${cld.last ? ` · 최근 백업 ${fmtTime(cld.last)}` : ''}<br>폰을 바꿔도 짝짓기·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.</p>
+      <p class="muted"><b>${esc(cld.email)}</b>${cld.last ? ` · 최근 백업 ${fmtTime(cld.last)}` : ''}<br>폰을 바꿔도 기기 연결·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.</p>
       <div class="row">
         <button data-act="ny_cldup">☁️ 지금 백업</button>
         <button class="sub" data-act="ny_clddn">📥 불러오기</button>
@@ -1701,7 +1701,7 @@ function parentCloudCard() {
 
 function vParentRulesV2() {
   const r = P().rules;
-  return topbar('🪙 과목별 냥 환율') + `<div class="card"><h2>🪙 과목별 냥 환율</h2><p class="muted">공부 한 단위에 몇 냥을 줄지 정해요. (20냥 = 게임 1분)</p>
+  return topbar('🪙 과목별 냥 보상표') + `<div class="card"><h2>🪙 과목별 냥 보상표</h2><p class="muted">공부 한 단위에 몇 냥을 줄지 정해요. (20냥 = 게임 1분)</p>
   ${r.rates.map((x, i) => `<div class="row" style="align-items:center"><input id="rs${i}" value="${esc(x.s)}" aria-label="과목"><input id="ru${i}" value="${esc(x.u)}" aria-label="단위"><input id="rp${i}" type="number" inputmode="numeric" min="0" step="20" value="${toNyang(x.p)}" aria-label="냥" style="max-width:5.5em"><span>냥</span></div>`).join('')}
   <button class="small sub" data-act="addrate">과목 더하기</button>
   <label for="rmax">하루 최대 (냥)</label><input id="rmax" type="number" inputmode="numeric" min="0" step="100" value="${toNyang(r.max)}">
@@ -1969,7 +1969,7 @@ function vFaqV2() {
     ['📚 시중 문제집 사진을 찍어 채점해도 저작권·개인정보 괜찮나요?',
      '가정 내 개인 학습 목적이며, 사진은 상용 Vertex AI(AI 모델 학습 미사용)로 채점한 직후 <b>서버에 저장하지 않고 즉시 폐기</b>합니다. 유사문제도 새로운 숫자와 상황으로 새로 만들므로 안심하고 쓰실 수 있어요.'],
     ['☁️ 폰을 바꾸면 모아둔 냥과 오답노트가 사라지나요?',
-     '<b>설정 → 클라우드 백업 계정</b>에 이메일로 로그인하고 <b>지금 백업</b>을 눌러 두시면, 새 폰에서도 짝짓기·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.']
+     '<b>설정 → 클라우드 백업 계정</b>에 이메일로 로그인하고 <b>지금 백업</b>을 눌러 두시면, 새 폰에서도 기기 연결·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.']
   ];
   return topbar('❓ 자주 묻는 질문 · 문의') +
     `<div class="card"><h2>자주 묻는 질문 (FAQ)</h2>
@@ -2103,7 +2103,7 @@ document.addEventListener('click', async e => {
       p.rules = { v: p.rules.v + 1, max: maxM, rates, ...(p.rules.shop ? { shop: p.rules.shop } : {}), ...(p.rules.locks ? { locks: p.rules.locks } : {}) };
       save();
       const code = await pack('U', { f: p.fam, ...p.rules }, p.sk);
-      const out = { title: '규칙 보내기', text: `🪙 냥공부 환율이 바뀌었어요: ${rates.map(x => `${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join(', ')}, 하루 최대 ${fmtNyang(p.rules.max)}`, code };
+      const out = { title: '보상표 보내기', text: `🪙 냥공부 보상표가 바뀌었어요: ${rates.map(x => `${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join(', ')}, 하루 최대 ${fmtNyang(p.rules.max)}`, code };
       if (typeof deliver === 'function' && p.kids.length) return deliver(p.kids.map(x => x.kk), out);
       return go('out', out);
     }

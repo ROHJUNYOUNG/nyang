@@ -1012,15 +1012,15 @@ async function vParent(){
   const wk=p.log.filter(l=>l.st==='ok'&&l.t>weekAgo());
   let kidsHtml='';
   if(!p.kids.length)kidsHtml=`<div class="card"><h2>아이 휴대폰과 짝짓기</h2><p>처음 한 번만 하면 돼요. 두 휴대폰을 나란히 두고 시작하세요.</p><button data-act="go" data-s="pair">짝짓기 시작</button></div>`;
-  else kidsHtml=`<div class="card"><h3>이번 주 벌어 준 냥 🪙</h3>${p.kids.map(k=>{const its=wk.filter(l=>l.kk===k.kk);const tot=its.reduce((a,b)=>a+b.g,0);return `<p><b>${esc(k.kn)}</b> <span class="num">${fmtNyang(tot)}</span> · ${its.length}건</p>${weekBars(its.map(l=>({s:l.s,m:l.g})))}`}).join('')}</div>`;
+  else kidsHtml=`<div class="card"><h3>이번 주 아이가 모은 냥 🪙</h3>${p.kids.map(k=>{const its=wk.filter(l=>l.kk===k.kk);const tot=its.reduce((a,b)=>a+b.g,0);return `<p><b>${esc(k.kn)}</b> <span class="num">${fmtNyang(tot)}</span> · ${its.length}건</p>${weekBars(its.map(l=>({s:l.s,m:l.g})))}`}).join('')}</div>`;
   return topbar(p.name+' · 부모')+
-  `<div class="hero">${CAT_V2}<div style="flex:1"><div class="muted" style="color:#fff;opacity:.88">${pending.length?"확인할 공부 인증":"이번 주 벌어 준 냥 🪙"}</div><div class="big">${pending.length?pending.length+"건":fmtNyang(wk.reduce((a,b)=>a+b.g,0))}</div><p style="margin:4px 0 0;opacity:.92">${pending.length?"아래에서 사진을 확인하고 냥을 승인해 주세요!":"아이와 함께 건강한 공부 습관을 만들고 있어요"}</p></div></div>
+  `<div class="hero">${CAT_V2}<div style="flex:1"><div class="muted" style="color:#fff;opacity:.88">${pending.length?"확인할 공부 인증":"이번 주 아이가 모은 냥 🪙"}</div><div class="big">${pending.length?pending.length+"건":fmtNyang(wk.reduce((a,b)=>a+b.g,0))}</div><p style="margin:4px 0 0;opacity:.92">${pending.length?"아래에서 사진을 확인하고 냥을 승인해 주세요!":"아이와 함께 건강한 공부 습관을 만들고 있어요"}</p></div></div>
   ${boxCard()}
   ${pending.length?`<div class="card"><h3>기다리는 요청 ${pending.length}건</h3><ul class="list">${pending.map(l=>`<li><span class="t"><b>${esc(l.kn)}</b> ${esc(l.s)} ${esc(l.a)}${esc(l.u)} · <b>${fmtNyang(l.m)}</b><br><span class="muted">${fmtTime(l.t)}</span></span><button class="small" data-act="openreq" data-id="${esc(l.id)}">보기</button></li>`).join('')}</ul></div>`:''}
   ${pushCard()}
   ${kakaoIn(inbox('아이가 카톡으로 보낸 요청 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
   ${kidsHtml}
-  <div class="card"><h3>관리</h3><div class="ny-grid">${p.kids.length?'<button class="sub" data-act="go" data-s="grant">🪙 냥 주기·빼기</button>':''}<button class="sub" data-act="go" data-s="lockmgr">🔒 잠금 앱 관리</button><button class="sub" data-act="go" data-s="shopmgr">🎁 가족 쿠폰</button><button class="sub" data-act="go" data-s="rules">⚙️ 환율·규칙</button></div></div>
+  <div class="card"><h3>관리</h3><div class="ny-grid">${p.kids.length?'<button class="sub" data-act="go" data-s="grant">🪙 냥 주기·빼기</button>':''}<button class="sub" data-act="go" data-s="lockmgr">🔒 잠금 앱 관리</button><button class="sub" data-act="go" data-s="shopmgr">🎁 가족 쿠폰</button><button class="sub" data-act="go" data-s="rules">⚙️ 보상표·규칙</button></div></div>
   ${p.log.length?`<div class="card"><h3>최근 기록</h3><ul class="list">${p.log.slice(-8).reverse().map(l=>`<li><span class="t">${esc(l.kn)} ${esc(l.s)} ${esc(l.a)}${esc(l.u)}<br><span class="muted">${fmtTime(l.t)}</span></span><span class="num ${l.st==='ok'?'plus':l.st==='no'?'minus':''}">${l.st==='ok'?(l.by?l.by+' 승인 +':'+')+fmtNyang(l.g):l.st==='no'?(l.by?l.by+' 반려':'반려'):l.st==='other'?'처리됨':l.st==='exp'?'만료':'대기'}</span></li>`).join('')}</ul></div>`:''}`;
 }
 async function vParentPair(){
@@ -1044,12 +1044,12 @@ async function vParentReq(){
   if(used+l.m>p.rules.max)warns.push(`이걸 승인하면 오늘 ${fmtNyang(used+l.m)}으로 하루 최대 ${fmtNyang(p.rules.max)}을 넘어요.`);
   if(ui.g==null)ui.g=Math.max(0,Math.min(l.m,p.rules.max-used));
   return topbar('공부 인증 요청')+`<div class="card"><p class="muted">${fmtTime(l.t)} · 요청 번호 ${esc(l.id)}</p><h2>${esc(l.kn)} · ${esc(l.s)} ${esc(l.a)}${esc(l.u)}</h2>
-  <p>예상 <b class="num">${fmtNyang(l.m)}</b></p><div style="background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:15px">🔍 사진 속 확인할 오늘의 암호: <b style="font-size:18px;letter-spacing:2px;color:var(--acc)">${esc(code)}</b></div>
+  <p>예상 <b class="num">${fmtNyang(l.m)}</b></p><div style="background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:15px">🔍 사진 속 확인할 오늘의 인증번호: <b style="font-size:18px;letter-spacing:2px;color:var(--acc)">${esc(code)}</b></div>
   ${reqPhoto(l)}
   ${aiReqBtn(l)}
   ${warns.map(w=>`<div class="msg warn">${w}</div>`).join('')}</div>
   <div class="card"><h3>1차 검수</h3><div class="msg ${bad?'warn':'ok'}">${bad?`직접 볼 것이 ${bad}가지 있어요.`:'오늘 푼 것으로 보여요.'}</div>${chkList(cks.slice().sort((a,b)=>'wqg'.indexOf(a[0])-'wqg'.indexOf(b[0])))}<p class="muted">아이 기기가 자동으로 확인한 결과예요. 답이 맞는지는 채점하지 않아요.</p></div>
-  <div class="card"><h3>줄 냥 🪙</h3><div class="stepper" style="gap:6px"><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="-5">-100</button><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="-1">-20</button><div class="v num" style="font-size:24px">${fmtNyang(ui.g)}</div><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="1">+20</button><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="5">+100</button></div>
+  <div class="card"><h3>승인할 냥 🪙</h3><div class="stepper" style="gap:6px"><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="-5">-100</button><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="-1">-20</button><div class="v num" style="font-size:24px">${fmtNyang(ui.g)}</div><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="1">+20</button><button class="sub" style="width:auto;padding:8px 10px;font-size:15px" data-act="gadj" data-d="5">+100</button></div>
   <button data-act="approve">${ready(l.kk)?'승인하기':'승인하고 코드 만들기'}</button></div>
   <div class="card"><h3>반려</h3><div class="chips">${['사진이 흐려요','암호가 안 보여요','공부 양이 달라요','다시 해 오기'].map(r=>`<button class="chip${ui.r===r?' on':''}" data-act="reason" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
   <button class="bad" data-act="reject">${ready(l.kk)?'반려하기':'반려 코드 만들기'}</button></div>
@@ -1112,7 +1112,7 @@ async function vKid(){
   const pend=livePending();
   return topbar(k.name+'의 냥공부')+
   `<div class="hero">${CAT_V2}<div><div>내 냥 지갑 🪙</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
-  ${kidStreakBadge()}${kidLockPreviewCard()}<div class="card"><h3>오늘의 암호</h3><div class="code">${esc(code)}</div><p class="muted">종이 빈 곳에 적고 사진 찍기!</p>
+  ${kidStreakBadge()}${kidLockPreviewCard()}<div class="card"><h3>오늘의 인증번호</h3><div class="code">${esc(code)}</div><p class="muted">종이 빈 곳에 적고 사진 찍기!</p>
   <button data-act="go" data-s="study">📸 공부 인증하고 냥 벌기</button>
   ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}</div>
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
@@ -1139,7 +1139,7 @@ function vKidStudy(){
   <p>${esc(rate.u)}마다 ${fmtNyang(rate.p)} → <b class="num" id="calc">${fmtNyang(m)}</b></p>
   ${rate.u==='쪽'?`<label for="bk">무슨 책이야?</label><input id="bk" list="bks" maxlength="20" value="${esc(ui.bk||'')}" placeholder="예: 수학 익힘"><datalist id="bks">${[...new Set((k.books||[]).map(x=>x.b))].map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
   <label for="pg">몇 쪽부터 했어?</label><input id="pg" type="number" inputmode="numeric" min="1" value="${esc(ui.pg||'')}" placeholder="예: 45">`:''}</div>
-  <div class="card"><h2>사진 찍기</h2><p class="muted">공부한 종이와 오늘의 암호가 같이 나오게 찍어요.</p>
+  <div class="card"><h2>사진 찍기</h2><p class="muted">공부한 종이와 오늘의 인증번호가 같이 나오게 찍어요!</p>
   ${ui.photo?`<p><b>${ui.cd&&ui.cd.ok?'암호를 찾았어요!':ui.find?'암호를 찾고 있어요…':'암호 숫자 4개의 가운데를 톡 눌러 줘'}</b></p><div class="tap" data-act="tapcode"><img class="photo" src="${ui.photo.url}" alt="찍은 사진. 암호를 쓴 곳을 누르세요">${codeMark(ui.cd)}</div>`:''}
   <label class="file ${ui.photo?'sub':''}">${ui.photo?'다시 찍기':'사진 찍기'}<input type="file" accept="image/*" capture="environment" data-act="photo"></label>
   <div id="kchk">${ui.photo?chkList(kidChecks()):''}</div></div>
@@ -1158,7 +1158,7 @@ function vSettings(){
   const other=store.role==='kid'?'부모':'아이';
   const me=store.role==='kid'?K():P();
   return topbar('설정')+`
-  ${store.role==='kid'?`${alarmCard()}<div class="card"><h3>짝지은 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 짝짓기</button></div>`:`${parentCloudCard()}${alarmCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${me.pin?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>`}
+  ${store.role==='kid'?`${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`${parentCloudCard()}${alarmCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${me.pin?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>`}
   <div class="card"><details><summary>수동 백업 코드 (고급)</summary><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
   <button class="sub" data-act="backup">백업 코드 복사</button>
   <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button></details></div>
@@ -1540,7 +1540,7 @@ function vTutorialV2() {
     { icon: '🤖', title: '2. 공부 인증 → AI 채점 · 첨삭 → 승인', body: '아이가 공부한 종이를 찍어 보내면, 버튼 한 번으로 AI가 문제집 채점과 글쓰기 첨삭을 도와줘요.\n승인하면 아이 지갑에 황금 냥(🪙)이 쌓여요!' },
     { icon: '🏪', title: '3. 냥 상점 & 유사문제 1장 PDF', body: '아이는 모은 냥으로 게임 시간이나 가족 쿠폰을 사요.\n틀린 문제는 오답노트에 자동 저장되고, 1장 복습지(PDF)로 바로 인쇄할 수 있어요!' }
   ] : [
-    { icon: '📸', title: '1. 오늘의 암호 쓰고 찰칵!', body: '공부한 종이 구석에 오늘의 암호를 적고 사진을 찍어 엄마·아빠한테 보내요!' },
+    { icon: '📸', title: '1. 오늘의 인증번호 쓰고 찰칵!', body: '공부한 종이 구석에 오늘의 인증번호를 적고 사진을 찍어 엄마·아빠한테 보내요!' },
     { icon: '🪙', title: '2. 황금 냥을 차곡차곡 모아요!', body: '엄마·아빠가 확인하면 내 지갑에 냥이 쌓여요.\n천냥, 만냥 모으는 재미가 쏠쏠해요!' },
     { icon: '🏪', title: '3. 냥 상점에서 원하는 보상 사기!', body: '모은 냥으로 게임 시간을 열거나, 아이스크림·주말 영화 같은 가족 쿠폰을 살 수 있어요!' }
   ];
@@ -1698,7 +1698,7 @@ function parentCloudCard() {
   if (cld.rt && cld.email) {
     return `<div class="card">
       <h3>☁️ 클라우드 백업 (연결됨)</h3>
-      <p class="muted"><b>${esc(cld.email)}</b>${cld.last ? ` · 최근 백업 ${fmtTime(cld.last)}` : ''}<br>폰을 바꿔도 짝짓기·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.</p>
+      <p class="muted"><b>${esc(cld.email)}</b>${cld.last ? ` · 최근 백업 ${fmtTime(cld.last)}` : ''}<br>폰을 바꿔도 기기 연결·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.</p>
       <div class="row">
         <button data-act="ny_cldup">☁️ 지금 백업</button>
         <button class="sub" data-act="ny_clddn">📥 불러오기</button>
@@ -1735,7 +1735,7 @@ function parentCloudCard() {
 
 function vParentRulesV2() {
   const r = P().rules;
-  return topbar('🪙 과목별 냥 환율') + `<div class="card"><h2>🪙 과목별 냥 환율</h2><p class="muted">공부 한 단위에 몇 냥을 줄지 정해요. (20냥 = 게임 1분)</p>
+  return topbar('🪙 과목별 냥 보상표') + `<div class="card"><h2>🪙 과목별 냥 보상표</h2><p class="muted">공부 한 단위에 몇 냥을 줄지 정해요. (20냥 = 게임 1분)</p>
   ${r.rates.map((x, i) => `<div class="row" style="align-items:center"><input id="rs${i}" value="${esc(x.s)}" aria-label="과목"><input id="ru${i}" value="${esc(x.u)}" aria-label="단위"><input id="rp${i}" type="number" inputmode="numeric" min="0" step="20" value="${toNyang(x.p)}" aria-label="냥" style="max-width:5.5em"><span>냥</span></div>`).join('')}
   <button class="small sub" data-act="addrate">과목 더하기</button>
   <label for="rmax">하루 최대 (냥)</label><input id="rmax" type="number" inputmode="numeric" min="0" step="100" value="${toNyang(r.max)}">
@@ -2003,7 +2003,7 @@ function vFaqV2() {
     ['📚 시중 문제집 사진을 찍어 채점해도 저작권·개인정보 괜찮나요?',
      '가정 내 개인 학습 목적이며, 사진은 상용 Vertex AI(AI 모델 학습 미사용)로 채점한 직후 <b>서버에 저장하지 않고 즉시 폐기</b>합니다. 유사문제도 새로운 숫자와 상황으로 새로 만들므로 안심하고 쓰실 수 있어요.'],
     ['☁️ 폰을 바꾸면 모아둔 냥과 오답노트가 사라지나요?',
-     '<b>설정 → 클라우드 백업 계정</b>에 이메일로 로그인하고 <b>지금 백업</b>을 눌러 두시면, 새 폰에서도 짝짓기·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.']
+     '<b>설정 → 클라우드 백업 계정</b>에 이메일로 로그인하고 <b>지금 백업</b>을 눌러 두시면, 새 폰에서도 기기 연결·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.']
   ];
   return topbar('❓ 자주 묻는 질문 · 문의') +
     `<div class="card"><h2>자주 묻는 질문 (FAQ)</h2>
@@ -2137,7 +2137,7 @@ document.addEventListener('click', async e => {
       p.rules = { v: p.rules.v + 1, max: maxM, rates, ...(p.rules.shop ? { shop: p.rules.shop } : {}), ...(p.rules.locks ? { locks: p.rules.locks } : {}) };
       save();
       const code = await pack('U', { f: p.fam, ...p.rules }, p.sk);
-      const out = { title: '규칙 보내기', text: `🪙 냥공부 환율이 바뀌었어요: ${rates.map(x => `${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join(', ')}, 하루 최대 ${fmtNyang(p.rules.max)}`, code };
+      const out = { title: '보상표 보내기', text: `🪙 냥공부 보상표가 바뀌었어요: ${rates.map(x => `${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join(', ')}, 하루 최대 ${fmtNyang(p.rules.max)}`, code };
       if (typeof deliver === 'function' && p.kids.length) return deliver(p.kids.map(x => x.kk), out);
       return go('out', out);
     }
@@ -2360,7 +2360,7 @@ function aiRenderRecord(rec){
       <div><span class="muted">${esc(rec.date)} · ${esc(rec.kidName||'아이')} · ${esc(rec.subject||'수학')}${rec.ncicCode?` · [${esc(rec.ncicCode)}]`:''}</span><h2 style="margin:2px 0">${esc(rec.unit||'채점 결과')}</h2></div>
       <div class="num" style="font-size:1.3em;font-weight:700">${correct}/${total}</div>
     </div>
-    ${rec.codeCheck?`<div class="msg ${rec.codeCheck.found?'ok':'warn'}">${rec.codeCheck.found?`✅ 오늘의 암호(${esc(rec.expectedCode||rec.codeCheck.read)}) 사진에서 확인됨!`:`⚠️ 사진에서 암호(${esc(rec.expectedCode||'')})를 못 찾았어요${rec.codeCheck.note?' · '+esc(rec.codeCheck.note):''}`}</div>`:''}
+    ${rec.codeCheck?`<div class="msg ${rec.codeCheck.found?'ok':'warn'}">${rec.codeCheck.found?`✅ 오늘의 인증번호(${esc(rec.expectedCode||rec.codeCheck.read)}) 사진에서 확인됨!`:`⚠️ 사진에서 인증번호(${esc(rec.expectedCode||'')})를 못 찾았어요${rec.codeCheck.note?' · '+esc(rec.codeCheck.note):''}`}</div>`:''}
     ${rec.summary?`<div class="msg ok">${esc(rec.summary)}</div>`:''}
     ${simCnt?`<button class="ghost" style="margin-top:8px" data-act="ai_pdfrec" data-rid="${esc(rec.id)}">🖨️ 유사문제 ${simCnt}개 학습지 인쇄 / PDF</button>`:''}
     <p class="muted" style="margin-top:6px">AI가 헷갈린 문제는 아래 O/X 버튼을 눌러 바로 고칠 수 있어요.</p>
@@ -3259,7 +3259,7 @@ function boxCard(){
   const cpns=(P().coupons||[]).filter(c=>!c.done);
   if(cpns.length)h+=`<div class="card ny-inv"><h3>🎁 아이가 쓴 가족 쿠폰 (${cpns.length}건)</h3><ul class="list">${cpns.slice().reverse().map(c=>`<li><span class="t"><b>${esc(c.kn)}</b> · ${esc(c.rw)}<br><span class="muted">${fmtTime(c.t)} · -${typeof fmtNyang==='function'?fmtNyang(c.m):c.m+'분'}</span></span><button class="small" data-act="ny_donecpn" data-id="${esc(c.id)}">확인</button></li>`).join('')}</ul></div>`;
   const sp=(P().spends||[]).filter(x=>dayOf(x.t)===today());
-  if(sp.length)h+=`<div class="card"><h3>오늘 쓴 냥 🪙</h3><ul class="list">${sp.slice(-5).reverse().map(x=>`<li><span class="t"><b>${esc(x.kn)}</b> ${x.rw?'· 🎁 '+esc(x.rw):'· 🎮 게임'}<br><span class="muted">${fmtTime(x.t)}${!x.rw&&iosName(x.kn)?' · 직접 열어 주세요':''}</span></span><span class="num minus">-${fmtNyang(x.m)}</span></li>`).join('')}</ul></div>`;
+  if(sp.length)h+=`<div class="card"><h3>오늘 아이가 쓴 냥 🪙</h3><ul class="list">${sp.slice(-5).reverse().map(x=>`<li><span class="t"><b>${esc(x.kn)}</b> ${x.rw?'· 🎁 '+esc(x.rw):'· 🎮 게임'}<br><span class="muted">${fmtTime(x.t)}${!x.rw&&iosName(x.kn)?' · 직접 열어 주세요':''}</span></span><span class="num minus">-${fmtNyang(x.m)}</span></li>`).join('')}</ul></div>`;
   return h;
 }
 function pushCard(){
