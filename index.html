@@ -1180,7 +1180,7 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.rules&&(o.sync.rules.v>(p.rules.v||0)||((p.rules.v||1)<=1&&o.sync.rules.v>=1))){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.rules&&(p.rules.v||1)<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
         const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
@@ -1424,7 +1424,7 @@ function vParentAppLockMgr() {
         <input id="newapp" placeholder="직접 앱 이름 추가 (예: 무한의 계단)" aria-label="앱 이름">
         <button class="small sub" data-act="ny_addapp" style="flex:none">추가</button>
       </div>
-      <p class="muted" style="margin-top:10px">현재 선택됨: <b>${chosen.length}개</b> (${chosen.map(id => getAppMeta(id).name).join(', ') || '없음'})</p>
+      <p class="muted" style="margin-top:10px">현재 선택됨: <b>${chosen.length}개</b> (${chosen.map(id => esc(getAppMeta(id).name)).join(', ') || '없음'})</p>
     </div>
     <button data-act="ny_sendlocks">아이 기기에 잠금 목록 반영하기</button>
     <button class="sub" data-act="go" data-s="home">처음으로</button>`;
@@ -1445,9 +1445,14 @@ async function syncInstalledAppsToParent() {
     const sigObj = { ps: ps.map(p => p.id).sort(), rules: k.rules, w: k.wallet, ap };
     const sig = JSON.stringify(sigObj);
     if (sig === k.lastSyncSig) return;
-    const body = { f: k.fam, id: rid(8), m: 0, sync: payload, ...(ap ? { ap } : {}), t: now() };
-    const code = await pack('S', body, k.sk);
-    ps.forEach(p => enqueue(p.id, 'up', code));
+    let body = { f: k.fam, id: rid(8), m: 0, sync: payload, ...(ap ? { ap } : {}), t: now() };
+    let code = await pack('S', body, k.sk);
+    if (code.length > 7200 && ap) {
+      ap = ap.slice(0, 30);
+      body = { f: k.fam, id: rid(8), m: 0, sync: payload, ap, t: now() };
+      code = await pack('S', body, k.sk);
+    }
+    ps.forEach(p => enqueue(p.id, 'up', code, { syncOnly: true }));
     k.lastSyncSig = sig; save();
     flush().catch(() => {});
   } catch (e) {}
@@ -1625,8 +1630,12 @@ async function cldAuth(mode, email, pw) {
 
 async function cldUpload() {
   const tk = await cldToken();
-  const pStr = JSON.stringify(store.parent || null);
-  const aiStr = typeof aiStore !== 'undefined' ? JSON.stringify(aiStore) : '{}';
+  // 보안: 리프레시 토큰(box.rt)과 공용 AI 암호(aiStore.pin)는 클라우드 백업에서 제외
+  const safeP = store.parent ? JSON.parse(JSON.stringify(store.parent)) : null;
+  if (safeP && safeP.box) delete safeP.box.rt;
+  const safeAi = typeof aiStore !== 'undefined' ? { ...aiStore, pin: '' } : {};
+  const pStr = JSON.stringify(safeP);
+  const aiStr = JSON.stringify(safeAi);
   const r = await fetch(FS + DB + ':commit', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tk },
@@ -1678,11 +1687,14 @@ async function cldSendReset(email) {
 
 async function cldDeleteAccount() {
   const tk = await cldToken();
-  // 1) 클라우드 백업 문서 먼저 삭제
-  await fetch(`${FS}${DB}/users/${cld.uid}/backup/main`, {
+  // 1) 클라우드 백업 문서 먼저 삭제 (실패 시 계정 삭제 중단 → 유령 백업 방지)
+  const rDel = await fetch(`${FS}${DB}/users/${cld.uid}/backup/main`, {
     method: 'DELETE',
     headers: { authorization: 'Bearer ' + tk }
-  }).catch(() => {});
+  });
+  if (!rDel.ok && rDel.status !== 404) {
+    throw new Error('클라우드 백업 삭제에 실패해 탈퇴를 중단했어요. 잠시 후 다시 시도해 주세요.');
+  }
   // 2) Firebase Auth 계정 삭제
   const r = await fetch(AUTH + 'accounts:delete?key=' + FB.apiKey, {
     method: 'POST',
@@ -1791,7 +1803,8 @@ async function makeInviteCode() {
   const uid = p.box.uid;
   const pCode = await pack('P', { f: p.fam, pn: p.name, pk: p.pk, t: now() }, p.sk);
   for (let tries = 0; tries < 5; tries++) {
-    const num = String(Math.floor(100000 + Math.random() * 900000));
+    const buf = new Uint32Array(1); crypto.getRandomValues(buf);
+    const num = String(100000 + (buf[0] % 900000));
     try {
       await commit([{
         update: {
@@ -1841,6 +1854,10 @@ async function joinWithInviteCode(raw) {
   const pCode = d.fields.p.stringValue;
   const r = await unpack(pCode, (t, o) => [o.pk]);
   const o = r.obj;
+  const vnPre = await verifyNumber(o.pk, k.pk);
+  if (!confirm(`'${o.pn}' 부모님 기기와 연결할까요?\n(확인 번호: ${vnPre})\n\n우리 가족 부모님 이름이 맞는지 꼭 확인해 주세요.`)) {
+    throw new Error('연결을 취소했어요.');
+  }
   if (!k.parents.find(x => x.pk === o.pk)) k.parents.push({ pn: o.pn, pk: o.pk, f: o.f });
   if (!k.fam) k.fam = o.f;
   save();
@@ -2056,7 +2073,7 @@ function vFaqV2() {
     ['💳 무료 체험 · 구독 해지 및 환불은 어떻게 하나요?',
      '앱을 지워도 자동 결제는 스토어(구글 플레이/앱스토어) 또는 웹 결제 관리에서 직접 해지해야 중단돼요. 결제 후 미사용 시 7일 이내 전액 환불해 드리니 아래 1:1 문의로 편하게 연락해 주세요.'],
     ['📚 시중 문제집 사진을 찍어 채점해도 저작권·개인정보 괜찮나요?',
-     '가정 내 개인 학습 목적이며, 사진은 상용 Vertex AI(AI 모델 학습 미사용)로 채점한 직후 <b>서버에 저장하지 않고 즉시 폐기</b>합니다. 유사문제도 새로운 숫자와 상황으로 새로 만들므로 안심하고 쓰실 수 있어요.'],
+     '가정 내 개인 학습 목적이며, 사진은 상용 Vertex AI(AI 모델 학습 미사용)로 채점한 직후 <b>서버에 저장하지 않고 즉시 폐기</b>합니다. 유사문제도 새로운 숫자와 상황으로 새로 만들어 드려요. (단, AI 결과는 참고용으로 부모님이 함께 확인해 주세요.)'],
     ['☁️ 폰을 바꾸면 모아둔 냥과 오답노트가 사라지나요?',
      '<b>설정 → 클라우드 백업 계정</b>에 이메일로 로그인하고 <b>지금 백업</b>을 눌러 두시면, 새 폰에서도 기기 연결·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.']
   ];
@@ -2161,8 +2178,11 @@ document.addEventListener('click', async e => {
       await cldUpload(); toast('☁️ 클라우드에 안전하게 백업했어요!'); return render();
     }
     if (a === 'ny_clddn') {
-      b.disabled = true; b.textContent = '불러오는 중…';
-      await cldDownload(); toast('📥 클라우드 기록을 모두 복원했어요!'); return go('home');
+      return requireParentPin('클라우드 백업 불러오기 (현재 기록 덮어쓰기)', async () => {
+        try {
+          await cldDownload(); toast('📥 클라우드 기록을 모두 복원했어요!'); go('home');
+        } catch (x) { err(x); }
+      });
     }
     if (a === 'ny_cldout') {
       cld = { email: '', uid: '', rt: '', last: 0 }; cldTok = ''; cldSave();
@@ -2434,6 +2454,7 @@ function aiRenderRecord(rec){
       <div class="num" style="font-size:1.3em;font-weight:700">${correct}/${total}</div>
     </div>
     ${rec.codeCheck?`<div class="msg ${rec.codeCheck.found?'ok':'warn'}">${rec.codeCheck.found?`✅ 오늘의 인증번호(${esc(rec.expectedCode||rec.codeCheck.read)}) 사진에서 확인됨!`:`⚠️ 사진에서 인증번호(${esc(rec.expectedCode||'')})를 못 찾았어요${rec.codeCheck.note?' · '+esc(rec.codeCheck.note):''}`}</div>`:''}
+    <div class="muted" style="font-size:12px;margin:4px 0 6px">🤖 AI가 분석한 결과이며 틀릴 수 있어요. 부모님이 함께 확인해 주세요.</div>
     ${rec.summary?`<div class="msg ok">${esc(rec.summary)}</div>`:''}
     ${simCnt?`<button class="ghost" style="margin-top:8px" data-act="ai_pdfrec" data-rid="${esc(rec.id)}">🖨️ 유사문제 ${simCnt}개 학습지 인쇄 / PDF</button>`:''}
     <p class="muted" style="margin-top:6px">AI가 헷갈린 문제는 아래 O/X 버튼을 눌러 바로 고칠 수 있어요.</p>
@@ -2485,6 +2506,7 @@ function aiRenderWriting(w){
   return `<div class="card">
     <span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')} · ${esc(w.writingType||'글쓰기')}</span>
     <h2 style="margin:2px 0 8px">${esc(w.title||'글쓰기 첨삭')}</h2>
+    <div class="muted" style="font-size:12px;margin:0 0 8px">🤖 AI가 제안한 첨삭 결과이며 참고용이에요.</div>
     ${w.intent?`<div class="msg ok">💭 <b>쓰려고 한 의도:</b> ${esc(w.intent)}</div>`:''}
     ${w.praise?`<p style="margin:8px 0">🌟 <b>잘 쓴 점:</b> ${esc(w.praise)}</p>`:''}
     <details style="margin:8px 0"><summary>아이가 쓴 원문 보기</summary><div class="ai-sim" style="white-space:pre-wrap">${esc(w.originalText||'')}</div></details>
@@ -2758,7 +2780,7 @@ function vParentAi(){
     ${rep?`<div class="card">
       <p class="muted">${esc(rep.date)} · ${esc(rep.kidName||'아이')}</p>
       <div class="msg ok">🌟 ${esc(rep.praise||'')}</div>
-      ${(rep.units||[]).length?`<h3>단원별 정답률</h3><div class="bars">${rep.units.map(u=>`<div class="r"><span>${esc(u.unit)}</span><div class="bar" style="width:${Math.max(6,u.rate||0)}%"></div><span class="num">${u.rate}%</span></div>`).join('')}</div>`:''}
+      ${(rep.units||[]).length?`<h3>단원별 정답률</h3><div class="bars">${rep.units.map(u=>{const rt=Math.max(0,Math.min(100,Math.round(Number(u.rate)||0)));return `<div class="r"><span>${esc(u.unit)}</span><div class="bar" style="width:${Math.max(6,rt)}%"></div><span class="num">${rt}%</span></div>`}).join('')}</div>`:''}
       ${(rep.weakPoints||[]).length?`<h3>자주 틀리는 유형</h3><ul class="list">${rep.weakPoints.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
       ${rep.coachTip?`<p style="margin-top:10px">💡 <b>부모님 팁:</b> ${esc(rep.coachTip)}</p>`:''}
       ${(rep.practice||[]).length?`<h3>맞춤 복습 문제 3개</h3>${rep.practice.map((q,i)=>`<div class="ai-sim"><b>${i+1}. [${esc(q.unit||'')}]</b><p style="margin:4px 0">${esc(q.question)}</p><details><summary>힌트 · 정답 보기</summary><p class="muted">💡 ${esc(q.hint)}</p><p>✅ ${esc(q.answer)}</p></details></div>`).join('')}<button class="ghost" style="margin-top:10px" data-act="ai_pdfrep">🖨️ 맞춤 복습지 인쇄 / PDF</button>`:''}
@@ -2958,7 +2980,7 @@ document.addEventListener('click',async e=>{
       const g=a==='ai_quickok'?(ui.aig??l.m):0;
       if(a==='ai_quickok'&&g<=0)return toast('0냥은 승인할 수 없어요. 반려를 눌러 주세요.');
       const r=a==='ai_quickno'?'다시 해 오기':'';
-      p.serial++;const code=await pack('A',{f:p.fam,id:l.id,g,r,n:p.serial,x:now()+3*86400},p.sk);
+      p.serial++;const code=await pack('A',{f:p.fam,id:l.id,g,r,n:p.serial,x:now()+30*86400},p.sk);
       l.st=g>0?'ok':'no';l.g=g;
       const text=g>0?`✅ ${l.kn} ${l.s} ${l.a}${l.u} 승인! +${fmtNyang(g)} (${g}분)\n냥공부에 들어가면 지갑에 쌓여요.`:`↩️ ${l.kn} ${l.s} ${l.a}${l.u} 반려: ${r}\n냥공부에 이 메시지를 붙여 넣어 주세요.`;
       l.out={title:g>0?`${josa(l.kn,'이에게','에게')} 승인 보내기`:`${josa(l.kn,'이에게','에게')} 반려 보내기`,text,code};save();
@@ -3106,7 +3128,11 @@ async function link(p,fresh){
 }
 
 // ---------- 글 보내기(답·알림). 인터넷이 없으면 쌓아 두었다가 보내요 ----------
-function enqueue(to,coll,code,extra){const o={q:rid(8),to,coll,code,t:now(),...extra};me().box.out.push(o);save();return o}
+function enqueue(to,coll,code,extra){
+  const b=me().box;
+  if(extra&&extra.syncOnly)b.out=b.out.filter(x=>!(x.to===to&&x.syncOnly));
+  const o={q:rid(8),to,coll,code,t:now(),...extra};b.out.push(o);save();return o;
+}
 async function flush(){
   const b=me().box;if(!b||!b.out.length)return;
   for(const o of b.out.slice()){
@@ -3124,7 +3150,7 @@ async function flush(){
         throw e;
       }
     }
-    if(ok||o.coll==='up')drop(o);
+    if(ok||(o.coll==='up'&&o.syncOnly))drop(o);
   }
 }
 const drop=o=>{const b=me().box;b.out=b.out.filter(x=>x.q!==o.q);save()};
@@ -3425,7 +3451,7 @@ document.addEventListener('click',async e=>{
       const p=P();const l=p.log.find(x=>x.id===ui.id);const g=a==='approve'?ui.g:0;
       if(a==='approve'&&g<=0)return toast('0분은 승인할 수 없어요. 반려를 눌러 주세요.');
       const r=a==='reject'?(ui.r||'다시 해 오기'):'';
-      p.serial++;const code=await pack('A',{f:p.fam,id:l.id,g,r,n:p.serial,x:now()+3*86400},p.sk);
+      p.serial++;const code=await pack('A',{f:p.fam,id:l.id,g,r,n:p.serial,x:now()+30*86400},p.sk);
       l.st=g>0?'ok':'no';l.g=g;
       const text=g>0?`✅ ${l.kn} ${l.s} ${l.a}${l.u} 승인! +${g}분\n냥공부의 '받은 메시지 넣기'에 이 메시지를 붙여 넣으면 지갑에 쌓여요.`:`↩️ ${l.kn} ${l.s} ${l.a}${l.u} 반려: ${r}\n냥공부에 이 메시지를 붙여 넣어 주세요.`;
       l.out={title:g>0?`${josa(l.kn,'이에게','에게')} 승인 보내기`:`${josa(l.kn,'이에게','에게')} 반려 보내기`,text,code};save();
