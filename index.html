@@ -1021,7 +1021,7 @@ async function vParent(){
   ${kakaoIn(inbox('아이가 카톡으로 보낸 요청 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
   ${kidsHtml}
   <div class="card"><h3>관리</h3><div class="ny-grid">${p.kids.length?'<button class="sub" data-act="go" data-s="grant">🪙 냥 주기·빼기</button>':''}<button class="sub" data-act="go" data-s="lockmgr">🔒 잠금 앱 관리</button><button class="sub" data-act="go" data-s="shopmgr">🎁 가족 쿠폰</button><button class="sub" data-act="go" data-s="rules">⚙️ 보상표·규칙</button></div></div>
-  ${p.log.length?`<div class="card"><h3>최근 기록</h3><ul class="list">${p.log.slice(-8).reverse().map(l=>`<li><span class="t">${esc(l.kn)} ${esc(l.s)} ${esc(l.a)}${esc(l.u)}<br><span class="muted">${fmtTime(l.t)}</span></span><span class="num ${l.st==='ok'?'plus':l.st==='no'?'minus':''}">${l.st==='ok'?(l.by?l.by+' 승인 +':'+')+fmtNyang(l.g):l.st==='no'?(l.by?l.by+' 반려':'반려'):l.st==='other'?'처리됨':l.st==='exp'?'만료':'대기'}</span></li>`).join('')}</ul></div>`:''}`;
+  ${p.log.length?`<div class="card"><h3>최근 기록</h3><ul class="list">${p.log.slice(-3).reverse().map(l=>`<li><span class="t">${esc(l.kn)} ${esc(l.s)} ${esc(l.a)}${esc(l.u)}<br><span class="muted">${fmtTime(l.t)}</span></span><span class="num ${l.st==='ok'?'plus':l.st==='no'?'minus':''}">${l.st==='ok'?(l.by?l.by+' 승인 +':'+')+fmtNyang(l.g):l.st==='no'?(l.by?l.by+' 반려':'반려'):l.st==='other'?'처리됨':l.st==='exp'?'만료':'대기'}</span></li>`).join('')}</ul></div>`:''}`;
 }
 async function vParentPair(){
   const p=P();
@@ -1112,9 +1112,10 @@ async function vKid(){
   const pend=livePending();
   return topbar(k.name+'의 냥공부')+
   `<div class="hero">${CAT_V2}<div><div>내 냥 지갑 🪙</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
-  ${kidStreakBadge()}${kidLockPreviewCard()}<div class="card"><h3>오늘의 인증번호</h3><div class="code">${esc(code)}</div><p class="muted">종이 빈 곳에 적고 사진 찍기!</p>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="muted">오늘의 인증번호</span><b style="font-size:22px;letter-spacing:3px;color:var(--acc)">${esc(code)}</b></div>
   <button data-act="go" data-s="study">📸 공부 인증하고 냥 벌기</button>
   ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}</div>
+  ${kidStreakBadge()}${kidLockPreviewCard()}
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
   ${boxCard()}
   ${kakaoIn(inbox('엄마·아빠가 카톡으로 보낸 승인 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
@@ -1158,11 +1159,10 @@ function vSettings(){
   const other=store.role==='kid'?'부모':'아이';
   const me=store.role==='kid'?K():P();
   return topbar('설정')+`
-  ${store.role==='kid'?`${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`${parentCloudCard()}${alarmCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${(me.pinHash||me.pin)?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>`}
-  <div class="card"><details><summary>수동 백업 코드 (고급)</summary><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
+  ${store.role==='kid'?`${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${(me.pinHash||me.pin)?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>${alarmCard()}${parentCloudCard()}`}
+  <div class="card"><details><summary style="font-weight:700;cursor:pointer">⚙️ 고급 · 수동 백업 · 데이터 초기화</summary><div style="margin-top:10px"><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
   <button class="sub" data-act="backup">백업 코드 복사</button>
-  <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button></details></div>
-  <div class="card"><h3>처음부터</h3><button class="bad" data-act="wipe">이 역할 기록 지우기</button></div>
+  <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button><hr style="border:0;border-top:1px solid var(--soft);margin:14px 0"><button class="bad" data-act="wipe">이 역할 기록 지우기</button></div></details></div>
   <button data-act="go" data-s="home">처음으로</button>`;
 }
 
@@ -2763,18 +2763,18 @@ function vParentAi(){
       ${rep.coachTip?`<p style="margin-top:10px">💡 <b>부모님 팁:</b> ${esc(rep.coachTip)}</p>`:''}
       ${(rep.practice||[]).length?`<h3>맞춤 복습 문제 3개</h3>${rep.practice.map((q,i)=>`<div class="ai-sim"><b>${i+1}. [${esc(q.unit||'')}]</b><p style="margin:4px 0">${esc(q.question)}</p><details><summary>힌트 · 정답 보기</summary><p class="muted">💡 ${esc(q.hint)}</p><p>✅ ${esc(q.answer)}</p></details></div>`).join('')}<button class="ghost" style="margin-top:10px" data-act="ai_pdfrep">🖨️ 맞춤 복습지 인쇄 / PDF</button>`:''}
       <button class="sub" style="margin-top:10px" data-act="copy" data-text="${esc(copyRep)}">리포트·복습 문제 복사</button>
-    </div>`:''}`;
+    </div>`:''}
+    <div class="card" style="margin-top:12px">
+      <h3>📚 아이 학습·일기 모음집 내보내기</h3>
+      <p class="muted" style="margin-top:0">원본 문제집 사진 없이 글쓰기·오답노트·유사문제·리포트만 모아 PDF나 파일로 저장해요.</p>
+      <button class="ghost" data-act="ai_openport">📥 모음집 보기 · PDF / 파일 저장</button>
+    </div>`;
   }
 
   return topbar('AI 채점 · 오답노트')+
     (ui.aireqid?`<button class="sub" style="margin-bottom:8px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 원래 요청 화면 보기</button>`:'')+
     tabs+body+aiQuickApproveCard()+
-    `<div class="card" style="margin-top:12px">
-      <h3>📚 아이 학습·일기 모음집 내보내기</h3>
-      <p class="muted" style="margin-top:0">원본 문제집 사진은 저장하지 않고, 아이 글쓰기·오답노트·유사문제·리포트만 모아 PDF나 파일로 저장할 수 있어요.</p>
-      <button class="ghost" data-act="ai_openport">📥 모음집 보기 · PDF / 파일 저장</button>
-    </div>
-    <details style="margin:12px 0"><summary class="muted">AI 암호 · 학년 설정</summary><div class="card">
+    `<details style="margin:12px 0"><summary class="muted">AI 암호 · 학년 설정</summary><div class="card">
       <label for="aigrade2">학년</label><input id="aigrade2" value="${esc(aiStore.grade||'초등 2학년')}">
       <label for="aipin2">부모 AI 암호 변경</label><input id="aipin2" type="password" inputmode="numeric" value="${esc(aiStore.pin)}">
       <button class="small sub" data-act="ai_updcfg">저장</button>
@@ -3344,9 +3344,9 @@ function pushCard(){
     if(Notification.permission==='denied')return '<div class="card"><h3>알림이 꺼져 있어요</h3><p class="muted">휴대폰 설정 → 알림에서 냥공부 알림을 켜면 새 요청이 올 때 알려 드려요.</p></div>';
     return '<div class="card"><h3>새 요청 알림 받기</h3><p class="muted">아이가 인증을 보내면 이 휴대폰에 알림이 와요.</p><button data-act="pushon">알림 켜기</button></div>';
   }
-  if(IOS&&!installed())return `<div class="card"><h3>아이폰에서 알림 받기</h3><p class="muted">홈 화면에 추가한 냥공부에서만 알림을 받을 수 있어요. 처음 한 번만 옮기면 돼요.</p>
-  <ol class="steps"><li>아래 버튼으로 옮기기 코드를 복사해요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</li><li>사파리 공유 버튼 → '홈 화면에 추가'를 눌러요.</li><li>홈 화면의 냥공부를 열고 '사파리에서 옮겨 오기'에 붙여 넣어요.</li></ol>
-  <button class="sub" data-act="mvcopy">옮기기 코드 복사</button></div>`;
+  if(IOS&&!installed())return `<div class="card" style="padding:12px 16px"><details><summary style="font-weight:700;cursor:pointer">🔔 아이폰에서 새 요청 알림 받기 (홈 화면 추가)</summary><p class="muted" style="margin-top:8px">홈 화면에 추가한 냥공부에서만 알림을 받을 수 있어요. 처음 한 번만 옮기면 돼요.</p>
+  <ol class="steps"><li>아래 버튼으로 옮기기 코드를 복사해요. (남에게 보내지 마세요)</li><li>사파리 공유 버튼 → '홈 화면에 추가'를 눌러요.</li><li>홈 화면의 냥공부를 열고 '사파리에서 옮겨 오기'에 붙여 넣어요.</li></ol>
+  <button class="sub" data-act="mvcopy">옮기기 코드 복사</button></details></div>`;
   return '';
 }
 const moveIn=()=>FB&&installed()?`<div class="card"><h2>사파리에서 옮겨 오기</h2><p class="muted">사파리에서 이미 쓰고 있었다면 복사한 옮기기 코드를 붙여 넣어요.</p><textarea id="restore" placeholder="옮기기 코드 붙여 넣기" aria-label="옮기기 코드"></textarea><button data-act="restore">옮겨 오기</button></div>`:'';
