@@ -1021,7 +1021,7 @@ async function vParent(){
   if(!p.kids.length)kidsHtml=`<div class="card"><h2>아이 휴대폰과 짝짓기</h2><p>처음 한 번만 하면 돼요. 두 휴대폰을 나란히 두고 시작하세요.</p><button data-act="go" data-s="pair">짝짓기 시작</button></div>`;
   else kidsHtml=`<div class="card"><h3>이번 주 아이가 모은 냥 🪙</h3>${p.kids.map(k=>{const its=wk.filter(l=>l.kk===k.kk);const tot=its.reduce((a,b)=>a+b.g,0);return `<p><b>${esc(k.kn)}</b> <span class="num">${fmtNyang(tot)}</span> · ${its.length}건</p>${weekBars(its.map(l=>({s:l.s,m:l.g})))}`}).join('')}</div>`;
   return topbar(p.name+' · 부모')+
-  `<div class="hero">${CAT_V2}<div style="flex:1"><div class="muted" style="color:#fff;opacity:.88">${pending.length?"확인할 공부 인증":"이번 주 아이가 모은 냥 🪙"}</div><div class="big">${pending.length?pending.length+"건":fmtNyang(wk.reduce((a,b)=>a+b.g,0))}</div><p style="margin:4px 0 0;opacity:.92">${pending.length?"아래에서 사진을 확인하고 냥을 승인해 주세요!":"아이와 함께 건강한 공부 습관을 만들고 있어요"}</p></div></div>
+  `<div class="hero">${CAT_V2}<div style="flex:1"><div class="muted" style="color:#fff;opacity:.88">${pending.length?"확인할 공부 인증":"이번 주 아이가 모은 냥 🪙"}</div><div class="big">${pending.length?pending.length+"건":fmtNyang(wk.reduce((a,b)=>a+b.g,0))}</div><p style="margin:4px 0 0;opacity:.92">${pending.length?esc(pending[0].kn)+" · "+esc(pending[0].s)+" "+esc(pending[0].a)+esc(pending[0].u):"아이와 함께 건강한 공부 습관을 만들고 있어요"}</p>${pending.length?`<button style="margin-top:10px;background:#fff;color:var(--acc);font-weight:700" data-act="openreq" data-id="${esc(pending[0].id)}">📸 바로 확인하고 승인하기</button>`:""}</div></div>
   ${boxCard()}
   ${pending.length?`<div class="card"><h3>기다리는 요청 ${pending.length}건</h3><ul class="list">${pending.map(l=>`<li><span class="t"><b>${esc(l.kn)}</b> ${esc(l.s)} ${esc(l.a)}${esc(l.u)} · <b>${fmtNyang(l.m)}</b><br><span class="muted">${fmtTime(l.t)}</span></span><button class="small" data-act="openreq" data-id="${esc(l.id)}">보기</button></li>`).join('')}</ul></div>`:''}
   ${pushCard()}
@@ -2720,39 +2720,41 @@ function vParentAi(){
     const selSubj=ui.aisubj||'수학';
     const selMode=ui.aimode||'flash';
     const busy=!!ui.aibusy;
-    const latest=ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):aiStore.records[0];
+    const inReq=!!ui.aireqid;
+    const latest=inReq?(ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):null):(ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):aiStore.records[0]);
     body=`<div class="card">
       <h2>문제집 사진 AI 채점</h2>
       <p class="muted">채점 전 사진을 찍으면 가장 정확해요. ${esc(usageStr)}</p>
-      <div class="row" style="gap:8px">
+      ${inReq?'':`<div class="row" style="gap:8px">
         <div style="flex:1"><label for="aikid">아이</label><select id="aikid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
         <div style="flex:1"><label for="aisubj">과목</label><select id="aisubj">${['수학','국어','영어'].map(s=>`<option value="${s}"${s===selSubj?' selected':''}>${s}</option>`).join('')}</select></div>
-      </div>
+      </div>`}
       ${ui.aiprev?`<img class="photo" src="${ui.aiprev}" alt="채점할 사진">`:''}
-      ${busy?aiBusyCard('나비 선생님이 문제를 꼼꼼히 채점하고 있어요!','조금만 기다려 주세요 (약 5~15초)'):`<label class="file">${ui.aiprev?'다른 사진으로 채점하기':'문제집 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiphoto"></label>`}
+      ${busy?aiBusyCard('나비 선생님이 문제를 꼼꼼히 채점하고 있어요!','조금만 기다려 주세요 (약 5~15초)'):inReq?'':`<label class="file">${ui.aiprev?'다른 사진으로 채점하기':'문제집 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiphoto"></label>`}
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${ui.aiprev&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrygrade">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
-    ${latest?aiRenderRecord(latest):''}
-    ${aiStore.records.length>1?`<div class="card"><h3>최근 채점 기록</h3><ul class="list">${aiStore.records.slice(0,10).map(r=>`<li><span class="t"><b>${esc(r.unit||r.subject)}</b> (${r.correct}/${r.total})<br><span class="muted">${esc(r.date)} · ${esc(r.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openrec" data-rid="${esc(r.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
+    ${!busy&&latest?aiRenderRecord(latest):''}
+    ${!inReq&&aiStore.records.length>1?`<div class="card"><h3>최근 채점 기록</h3><ul class="list">${aiStore.records.slice(0,10).map(r=>`<li><span class="t"><b>${esc(r.unit||r.subject)}</b> (${r.correct}/${r.total})<br><span class="muted">${esc(r.date)} · ${esc(r.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openrec" data-rid="${esc(r.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
   } else if(tab==='writing'){
     const kids=p.kids.length?p.kids.map(x=>x.kn):['아이'];
     const selKid=ui.aikid||kids[0];
     const selType=ui.aiwtype||'일기';
     const busy=!!ui.aibusy;
-    const latestW=ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):aiStore.writings[0];
+    const inReq=!!ui.aireqid;
+    const latestW=inReq?(ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):null):(ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):aiStore.writings[0]);
     body=`<div class="card">
       <h2>글쓰기 AI 첨삭</h2>
       <p class="muted">O/X 채점 없이 맞춤법·띄어쓰기·문법·주어술어만 바로잡고, 더 나은 표현은 의도에 맞춰 부드럽게 제안해 줘요. ${esc(usageStr)}</p>
-      <div class="row" style="gap:8px">
+      ${inReq?'':`<div class="row" style="gap:8px">
         <div style="flex:1"><label for="aiwkid">아이</label><select id="aiwkid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
         <div style="flex:1"><label for="aiwtype">글 종류</label><select id="aiwtype">${['일기','독후감','체험문','글짓기'].map(t=>`<option value="${t}"${t===selType?' selected':''}>${t}</option>`).join('')}</select></div>
-      </div>
+      </div>`}
       ${ui.aiwprev?`<img class="photo" src="${ui.aiwprev}" alt="첨삭할 글쓰기 사진">`:''}
-      ${busy?aiBusyCard('나비 선생님이 글의 마음을 읽고 첨삭 중이에요!','조금만 기다려 주세요 (약 10~25초)'):`<label class="file">${ui.aiwprev?'다른 글쓰기 사진 올리기':'공책 글쓰기 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiwriting"></label>`}
+      ${busy?aiBusyCard('나비 선생님이 글의 마음을 읽고 첨삭 중이에요!','조금만 기다려 주세요 (약 10~25초)'):inReq?'':`<label class="file">${ui.aiwprev?'다른 글쓰기 사진 올리기':'공책 글쓰기 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiwriting"></label>`}
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${ui.aiwprev&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrywrite">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
-    ${latestW?aiRenderWriting(latestW):''}
-    ${aiStore.writings.length>1?`<div class="card"><h3>최근 글쓰기 첨삭</h3><ul class="list">${aiStore.writings.slice(0,10).map(w=>`<li><span class="t"><b>${esc(w.title||w.writingType)}</b><br><span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openw" data-wid="${esc(w.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
+    ${!busy&&latestW?aiRenderWriting(latestW):''}
+    ${!inReq&&aiStore.writings.length>1?`<div class="card"><h3>최근 글쓰기 첨삭</h3><ul class="list">${aiStore.writings.slice(0,10).map(w=>`<li><span class="t"><b>${esc(w.title||w.writingType)}</b><br><span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openw" data-wid="${esc(w.id)}">보기</button></li>`).join('')}</ul></div>`:''}`;
   } else if(tab==='notes'){
     const filter=ui.aifilt||'open';
     const cards=[];
@@ -2812,15 +2814,15 @@ function vParentAi(){
     </div>`;
   }
 
-  return topbar('AI 채점 · 오답노트')+
-    (ui.aireqid?`<button class="sub" style="margin-bottom:8px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 원래 요청 화면 보기</button>`:'')+
-    tabs+body+aiQuickApproveCard()+
-    `<details style="margin:12px 0"><summary class="muted">AI 암호 · 학년 설정</summary><div class="card">
+  return topbar(ui.aireqid?'공부 인증 AI 채점 · 승인':'AI 채점 · 오답노트')+
+    (ui.aireqid?`<button class="sub" style="margin-bottom:8px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 사진만 보고 승인하기</button>`:tabs)+
+    body+aiQuickApproveCard()+
+    (ui.aireqid?'':`<details style="margin:12px 0"><summary class="muted">AI 암호 · 학년 설정</summary><div class="card">
       <label for="aigrade2">학년</label><input id="aigrade2" value="${esc(aiStore.grade||'초등 2학년')}">
       <label for="aipin2">부모 AI 암호 변경</label><input id="aipin2" type="password" inputmode="numeric" value="${esc(aiStore.pin)}">
       <button class="small sub" data-act="ai_updcfg">저장</button>
     </div></details>
-    <button class="sub" data-act="go" data-s="home">처음으로</button>`;
+    <button class="sub" data-act="go" data-s="home">처음으로</button>`);
 }
 
 function aiReqBtn(l){
