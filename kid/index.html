@@ -1154,7 +1154,7 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.kn&&o.sync.kn!==kid.kn){kid.kn=String(o.sync.kn).slice(0,12);p.log.forEach(x=>{if(x.kk===r.key&&x.st==='wait')x.kn=kid.kn})}if(o.sync.rules&&(p.rules.v||1)<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.kn&&o.sync.kn!==kid.kn){const _old=kid.kn;kid.kn=String(o.sync.kn).slice(0,12);if(typeof syncRenamedKidEverywhere==='function')syncRenamedKidEverywhere(r.key,_old,kid.kn)}if(o.sync.rules&&(p.rules.v||1)<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
         const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
@@ -1191,7 +1191,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
+      k.rulesV=o.v;if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -2061,6 +2061,26 @@ function requireParentPin(actionLabel, onPass, forceChange) {
   };
 }
 
+function syncRenamedKidEverywhere(kk, oldName, newName) {
+  const p = P(); if (!p || !newName || oldName === newName) return;
+  (p.log || []).forEach(l => { if (l.kk === kk || (oldName && l.kn === oldName)) l.kn = newName; });
+  (p.spends || []).forEach(x => { if (oldName && x.kn === oldName) x.kn = newName; });
+  (p.coupons || []).forEach(x => { if (oldName && x.kn === oldName) x.kn = newName; });
+  if (typeof aiStore !== 'undefined' && oldName) {
+    (aiStore.records || []).forEach(r => { if (r.kidName === oldName) r.kidName = newName; });
+    (aiStore.writings || []).forEach(w => { if (w.kidName === oldName) w.kidName = newName; });
+    (aiStore.reports || []).forEach(rp => { if (rp.kidName === oldName) rp.kidName = newName; });
+    if (aiStore.grades && aiStore.grades[oldName]) {
+      aiStore.grades[newName] = aiStore.grades[oldName];
+      delete aiStore.grades[oldName];
+    }
+    if (typeof aiSave === 'function') aiSave();
+  }
+  if (ui.aifkid === oldName) ui.aifkid = newName;
+  if (ui.aikid === oldName) ui.aikid = newName;
+  save();
+}
+
 function renameProfileCard() {
   const isP = store.role === 'parent';
   const cur = isP ? (P()?.name || '') : (K()?.name || '');
@@ -2101,7 +2121,15 @@ document.addEventListener('click', async e => {
     if (a === 'ny_renameme') {
       const nm = ($('#ny_myname')?.value || '').trim().slice(0, 12);
       if (!nm) return toast('이름을 입력해 주세요.');
-      if (store.role === 'parent' && P()) { P().name = nm; save(); toast(`부모 이름을 '${nm}'(으)로 바꿨어요!`); return render(); }
+      if (store.role === 'parent' && P()) {
+        const p = P(); p.name = nm; p.rules.v = (p.rules.v || 1) + 1; save();
+        if (FB && typeof linked === 'function' && linked().length && typeof enqueue === 'function') {
+          const code = await pack('U', { f: p.fam, ...p.rules, pn: nm, note: `부모 이름이 '${nm}'(으)로 바뀌었어요!` }, p.sk);
+          linked().forEach(kid => enqueue(kid.id, 'dn', code));
+          flush().catch(() => {});
+        }
+        toast(`부모 이름을 '${nm}'(으)로 바꿨어요! 아이 기기에도 곧 반영돼요.`); return render();
+      }
       if (store.role === 'kid' && K()) { K().name = nm; K().lastSyncSig = ''; save(); syncInstalledAppsToParent(); toast(`이름을 '${nm}'(으)로 바꿨어요! 엄마·아빠 화면에도 곧 반영돼요.`); return render(); }
       return;
     }
@@ -2112,9 +2140,10 @@ document.addEventListener('click', async e => {
       if (nn == null) return;
       const clean = nn.trim().slice(0, 12);
       if (!clean) return toast('이름을 입력해 주세요.');
+      const oldNm = kid.kn;
       kid.kn = clean;
-      p.log.forEach(l => { if (l.kk === kid.kk && l.st === 'wait') l.kn = clean; });
-      save(); toast(`아이 기기 이름을 '${clean}'(으)로 바꿨어요!`); return render();
+      syncRenamedKidEverywhere(kid.kk, oldNm, clean);
+      toast(`아이 이름을 '${clean}'(으)로 바꾸고 과거 기록에도 모두 반영했어요!`); return render();
     }
     if (a === 'ny_cancelreq') {
       const k = K(), id = b.dataset.id, r = k && k.pending && k.pending[id];
