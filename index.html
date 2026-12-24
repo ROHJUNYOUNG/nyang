@@ -2610,6 +2610,38 @@ function aiAllKids(){
   const arr=[...new Set((p&&p.kids||[]).map(x=>x.kn).filter(Boolean))];
   return arr.length?arr:['아이'];
 }
+function aiKidKeyOf(name){
+  const p=P();const k=p&&p.kids&&p.kids.find(x=>x.kn===name);
+  return k?k.kk:'';
+}
+function aiMatchesKid(item,kidName){
+  if(!item)return false;
+  const kk=aiKidKeyOf(kidName);
+  if(kk&&item.kidKey)return item.kidKey===kk;
+  return (item.kidName||'아이')===kidName;
+}
+function aiOrphanSummary(){
+  const linkedNames=new Set((P()&&P().kids||[]).map(x=>x.kn));
+  const linkedKeys=new Set((P()&&P().kids||[]).map(x=>x.kk));
+  if(!linkedNames.size)return null;
+  const isOrph=it=>!(it.kidKey&&linkedKeys.has(it.kidKey))&&!linkedNames.has(it.kidName||'');
+  const rCnt=(aiStore.records||[]).filter(isOrph).length;
+  const wCnt=(aiStore.writings||[]).filter(isOrph).length;
+  const pCnt=(aiStore.reports||[]).filter(isOrph).length;
+  const tot=rCnt+wCnt+pCnt;
+  if(!tot)return null;
+  const names=[...new Set([...(aiStore.records||[]).filter(isOrph).map(x=>x.kidName),...(aiStore.writings||[]).filter(isOrph).map(x=>x.kidName)].filter(Boolean))];
+  return {tot,names};
+}
+function aiAdoptBanner(selKid){
+  const orph=aiOrphanSummary();
+  if(!orph)return '';
+  const nmStr=orph.names.length?`'${orph.names.join(', ')}'`:'예전 이름';
+  return `<div class="card ny-inv" style="margin-bottom:10px">
+    <p style="margin:0 0 8px">📦 ${esc(nmStr)}으로 저장된 이전 기록 <b>${orph.tot}건</b>이 있어요.</p>
+    <button class="small" data-act="ai_adoptold" data-k="${esc(selKid)}">📥 '${esc(selKid)}' 기록으로 이어오기</button>
+  </div>`;
+}
 function aiActiveKid(){
   const kids=aiAllKids();
   if(ui.aifkid&&kids.includes(ui.aifkid))return ui.aifkid;
@@ -2692,8 +2724,10 @@ async function aiCall(payload){
 }
 
 function aiOpenWrongCount(){
+  const linked=aiAllKids();
   let n=0;
   for(const rec of aiStore.records){
+    if(!linked.some(kn=>aiMatchesKid(rec,kn)))continue;
     for(const it of (rec.items||[])){
       if(it.status!=='correct'&&!it.reviewed)n++;
     }
@@ -3281,14 +3315,14 @@ function vParentAi(){
     const selKid=aiActiveKid();
     const hsub=ui.aihsub||'grade';
     if(hsub==='grade'){
-      const kidRecs=aiStore.records.filter(r=>(r.kidName||'아이')===selKid);
+      const kidRecs=aiStore.records.filter(r=>aiMatchesKid(r,selKid));
       const rcat=ui.aircat||'전체';
       const cats=['전체',...new Set(['수학','국어','영어',...kidRecs.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||kidRecs.some(r=>(r.subject||'기타')===c));
       const flist=rcat==='전체'?kidRecs:kidRecs.filter(r=>(r.subject||'기타')===rcat);
       const openRec=ui.aihrecid?kidRecs.find(r=>r.id===ui.aihrecid):null;
       const byDate={};flist.forEach(r=>{const d=r.date||'기타';(byDate[d]=byDate[d]||[]).push(r)});
       const dates=Object.keys(byDate).sort().reverse();
-      body=`<div class="card">
+      body=aiAdoptBanner(selKid)+`<div class="card">
         <h2>📂 ${esc(selKid)} 채점 기록 (${flist.length}건)</h2>
         <div class="chips" style="margin:6px 0 10px">${cats.map(c=>{const cnt=c==='전체'?kidRecs.length:kidRecs.filter(r=>(r.subject||'기타')===c).length;return `<button class="chip${rcat===c?' on':''}" data-act="ai_rcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
         ${!dates.length?'<p class="muted">아직 저장된 채점 기록이 없어요. 아래 [🤖 AI 채점]에서 첫 채점을 해 보세요!</p>':dates.map(dt=>`
@@ -3297,14 +3331,14 @@ function vParentAi(){
         `).join('')}
       </div>${openRec?aiRenderRecord(openRec):''}`;
     } else {
-      const kidWrs=aiStore.writings.filter(w=>(w.kidName||'아이')===selKid);
+      const kidWrs=aiStore.writings.filter(w=>aiMatchesKid(w,selKid));
       const wcat=ui.aiwcat||'전체';
       const wcats=['전체',...new Set(['일기','독후감','체험문','글짓기',...kidWrs.map(w=>w.writingType||'글쓰기')])].filter(c=>c==='전체'||kidWrs.some(w=>(w.writingType||'글쓰기')===c));
       const wflist=wcat==='전체'?kidWrs:kidWrs.filter(w=>(w.writingType||'글쓰기')===wcat);
       const openW=ui.aihwId?kidWrs.find(w=>w.id===ui.aihwId):null;
       const byDate={};wflist.forEach(w=>{const d=w.date||'기타';(byDate[d]=byDate[d]||[]).push(w)});
       const dates=Object.keys(byDate).sort().reverse();
-      body=`<div class="card">
+      body=aiAdoptBanner(selKid)+`<div class="card">
         <h2>✍️ ${esc(selKid)} 글쓰기 보관함 (${wflist.length}편)</h2>
         <div class="chips" style="margin:6px 0 10px">${wcats.map(c=>{const cnt=c==='전체'?kidWrs.length:kidWrs.filter(w=>(w.writingType||'글쓰기')===c).length;return `<button class="chip${wcat===c?' on':''}" data-act="ai_wcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
         ${!dates.length?'<p class="muted">아직 저장된 글쓰기 기록이 없어요.</p>':dates.map(dt=>`
@@ -3315,7 +3349,7 @@ function vParentAi(){
     }
   } else if(tab==='notes'){
     const selKid=aiActiveKid();
-    const kidRecs=aiStore.records.filter(r=>(r.kidName||'아이')===selKid);
+    const kidRecs=aiStore.records.filter(r=>aiMatchesKid(r,selKid));
     const filter=ui.aifilt||'open';
     const ncat=ui.aincat||'전체';
     const ncats=['전체',...new Set(['수학','국어','영어',...kidRecs.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||kidRecs.some(r=>(r.subject||'기타')===c));
@@ -3330,7 +3364,7 @@ function vParentAi(){
       });
     }
     const kidOpenCnt=kidRecs.reduce((a,r)=>a+(r.items||[]).filter(x=>x.status!=='correct'&&!x.reviewed).length,0);
-    body=`<div class="card">
+    body=aiAdoptBanner(selKid)+`<div class="card">
       <h2>${esc(selKid)} 오답노트</h2>
       <div class="chips">
         <button class="chip${filter==='open'?' on':''}" data-act="ai_filt" data-f="open">다시 풀 문제 (${kidOpenCnt})</button>
@@ -3436,6 +3470,7 @@ async function aiRunGrade(blobOrUrl,meta){
       expectedCode:meta.expectedCode||'',
       date:aiToday(),
       kidName:meta.kidName||'아이',
+      kidKey:aiKidKeyOf(meta.kidName||'아이'),
       subject:meta.subject||'수학',
       ...res.result
     };
@@ -3469,6 +3504,7 @@ async function aiRunWriting(blobOrUrl,meta){
       reqId:meta.reqId||'',
       date:aiToday(),
       kidName:meta.kidName||'아이',
+      kidKey:aiKidKeyOf(meta.kidName||'아이'),
       writingType:meta.writingType||'일기',
       ...res.writing
     };
@@ -3509,6 +3545,17 @@ document.addEventListener('click',async e=>{
       toast('아이별 학년·설정을 저장했어요');return render();
     }
     if(a==='ai_selkid'){ui.aifkid=b.dataset.k;ui.aikid=b.dataset.k;ui.airecid='';ui.aiwid='';return render()}
+    if(a==='ai_adoptold'){
+      const target=b.dataset.k||aiActiveKid(), kk=aiKidKeyOf(target);
+      const linkedNames=new Set((P()&&P().kids||[]).map(x=>x.kn));
+      const linkedKeys=new Set((P()&&P().kids||[]).map(x=>x.kk));
+      const isOrph=it=>!(it.kidKey&&linkedKeys.has(it.kidKey))&&!linkedNames.has(it.kidName||'');
+      let moved=0;
+      (aiStore.records||[]).forEach(r=>{if(isOrph(r)){r.kidName=target;if(kk)r.kidKey=kk;moved++}});
+      (aiStore.writings||[]).forEach(w=>{if(isOrph(w)){w.kidName=target;if(kk)w.kidKey=kk;moved++}});
+      (aiStore.reports||[]).forEach(rp=>{if(isOrph(rp)){rp.kidName=target;if(kk)rp.kidKey=kk;moved++}});
+      aiSave();toast(`📥 이전 기록 ${moved}건을 '${target}' 기록으로 이어왔어요!`);return render();
+    }
     if(a==='ai_tab'){ui.aitab=b.dataset.t;ui.aierr='';return render()}
     if(a==='ai_hsub'){ui.aitab='hist';ui.aihsub=b.dataset.h;ui.aihrecid='';ui.aihwId='';return render()}
     if(a==='ai_hopenrec'){ui.aihrecid=b.dataset.rid;return render()}
