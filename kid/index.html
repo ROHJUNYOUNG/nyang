@@ -1096,7 +1096,7 @@ async function vKid(){
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><div style="display:flex;gap:4px"><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button><button class="small sub" style="color:#dc2626" data-act="ny_cancelreq" data-id="${esc(r.id)}">취소</button></div></li>`).join('')}</ul></div>`:''}
   ${boxCard()}
   ${kakaoIn(`<button data-act="clip">복사한 글 붙여 넣기</button>`+inbox('엄마·아빠가 카톡으로 보낸 승인 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
-  ${k.hist.length?`<div class="card"><h3>이번 주</h3>${weekBars(k.hist.filter(h=>h.d>0&&h.s&&h.t>weekAgo()).map(h=>({s:h.s,m:h.d})))}<ul class="list">${k.hist.slice(-8).reverse().map(h=>`<li><span class="t">${esc(h.w)}<br><span class="muted">${fmtTime(h.t)}</span></span><span class="num ${h.d>=0?'plus':'minus'}">${h.d>=0?'+':''}${fmtNyang(Math.abs(h.d))}</span></li>`).join('')}</ul></div>`:''}`;
+  ${k.hist.length?`<div class="card"><h3>이번 주</h3>${weekBars(k.hist.filter(h=>h.d>0&&h.s&&h.t>weekAgo()).map(h=>({s:h.s,m:h.d})))}<ul class="list">${k.hist.slice(-5).reverse().map(h=>`<li><span class="t">${esc(h.w)}<br><span class="muted">${fmtTime(h.t)}</span></span><span class="num ${h.d>=0?'plus':'minus'}">${h.d>=0?'+':''}${fmtNyang(Math.abs(h.d))}</span></li>`).join('')}</ul></div>`:''}`;
 }
 async function vKidPair(){
   const k=K();
@@ -1135,11 +1135,10 @@ function vSettings(){
   const other=store.role==='kid'?'부모':'아이';
   const me=store.role==='kid'?K():P();
   return topbar('설정')+`
-  ${store.role==='kid'?`${renameProfileCard()}${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`<div class="card"><h3>짝지은 아이</h3><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span></li>`).join('')||'<li>아직 없어요</li>'}</ul></div>`}
-  <div class="card"><h3>백업</h3><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
+  ${store.role==='kid'?`${renameProfileCard()}<div class="card"><h3>연결된 엄마·아빠</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">엄마·아빠 한 명 더 연결하기</button></div>`:`<div class="card"><h3>짝지은 아이</h3><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span></li>`).join('')||'<li>아직 없어요</li>'}</ul></div>`}
+  <div class="card"><details><summary class="muted" style="cursor:pointer">🔒 부모님 전용 (백업 · 초기화)</summary><div style="margin-top:10px"><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
   <button class="sub" data-act="backup">백업 코드 복사</button>
-  <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button></div>
-  <div class="card"><h3>처음부터</h3><button class="bad" data-act="wipe">이 역할 기록 지우기</button></div>
+  <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button><hr style="border:0;border-top:1px solid var(--soft);margin:12px 0"><button class="bad" data-act="wipe">기기 기록 초기화 (부모 PIN)</button></div></details></div>
   <button data-act="go" data-s="home">처음으로</button>`;
 }
 
