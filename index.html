@@ -2607,10 +2607,7 @@ if(!aiStore.grades||typeof aiStore.grades!=='object')aiStore.grades={};
 const aiSave=()=>{try{localStorage.setItem(AI_KEY,JSON.stringify(aiStore))}catch(e){}};
 function aiAllKids(){
   const p=P();
-  const s=new Set((p&&p.kids||[]).map(x=>x.kn).filter(Boolean));
-  (aiStore.records||[]).forEach(r=>{if(r.kidName)s.add(r.kidName)});
-  (aiStore.writings||[]).forEach(w=>{if(w.kidName)s.add(w.kidName)});
-  const arr=[...s];
+  const arr=[...new Set((p&&p.kids||[]).map(x=>x.kn).filter(Boolean))];
   return arr.length?arr:['아이'];
 }
 function aiActiveKid(){
