@@ -2189,13 +2189,14 @@ function parentNavBar() {
   const aiOn = s === 'ai';
   const curTab = aiOn ? (ui.aitab || 'grade') : s;
   const hasAi = typeof AI_URL !== 'undefined' && !!AI_URL;
+  const isBasic = ensureParentSub(P()).plan === 'basic';
   const { tot: pendCnt } = parentAlertCount();
-  const openW = typeof aiOpenWrongCount === 'function' ? aiOpenWrongCount() : 0;
+  const openW = (!isBasic && typeof aiOpenWrongCount === 'function') ? aiOpenWrongCount() : 0;
   return `<nav class="ny-nav no-print" aria-label="부모 메뉴">
     <button class="${s === 'home' || s === 'req' ? 'on' : ''}" data-act="go" data-s="home">🏠<span>홈${pendCnt ? `(${pendCnt})` : ''}</span></button>
-    ${hasAi ? `<button class="${aiOn && (curTab === 'grade' || curTab === 'writing') ? 'on' : ''}" data-act="ny_aitab" data-t="grade">🤖<span>AI 채점</span></button>` : ''}
-    ${hasAi ? `<button class="${aiOn && (curTab === 'hist' || curTab === 'report') ? 'on' : ''}" data-act="ny_aitab" data-t="hist">📂<span>기록</span></button>` : ''}
-    ${hasAi ? `<button class="${aiOn && curTab === 'notes' ? 'on' : ''}" data-act="ny_aitab" data-t="notes">📝<span>오답${openW ? `(${openW})` : ''}</span></button>` : ''}
+    ${hasAi ? `<button class="${aiOn && (curTab === 'grade' || curTab === 'writing') ? 'on' : ''}" style="${isBasic ? 'opacity:.55' : ''}" data-act="ny_aitab" data-t="grade">${isBasic ? '🔒' : '🤖'}<span>AI 채점</span></button>` : ''}
+    ${hasAi ? `<button class="${aiOn && (curTab === 'hist' || curTab === 'report') ? 'on' : ''}" style="${isBasic ? 'opacity:.55' : ''}" data-act="ny_aitab" data-t="hist">${isBasic ? '🔒' : '📂'}<span>기록</span></button>` : ''}
+    ${hasAi ? `<button class="${aiOn && curTab === 'notes' ? 'on' : ''}" style="${isBasic ? 'opacity:.55' : ''}" data-act="ny_aitab" data-t="notes">${isBasic ? '🔒' : '📝'}<span>오답${openW ? `(${openW})` : ''}</span></button>` : ''}
   </nav>`;
 }
 

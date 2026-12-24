@@ -2225,13 +2225,14 @@ function parentNavBar() {
   const aiOn = s === 'ai';
   const curTab = aiOn ? (ui.aitab || 'grade') : s;
   const hasAi = typeof AI_URL !== 'undefined' && !!AI_URL;
+  const isBasic = ensureParentSub(P()).plan === 'basic';
   const { tot: pendCnt } = parentAlertCount();
-  const openW = typeof aiOpenWrongCount === 'function' ? aiOpenWrongCount() : 0;
+  const openW = (!isBasic && typeof aiOpenWrongCount === 'function') ? aiOpenWrongCount() : 0;
   return `<nav class="ny-nav no-print" aria-label="부모 메뉴">
     <button class="${s === 'home' || s === 'req' ? 'on' : ''}" data-act="go" data-s="home">🏠<span>홈${pendCnt ? `(${pendCnt})` : ''}</span></button>
-    ${hasAi ? `<button class="${aiOn && (curTab === 'grade' || curTab === 'writing') ? 'on' : ''}" data-act="ny_aitab" data-t="grade">🤖<span>AI 채점</span></button>` : ''}
-    ${hasAi ? `<button class="${aiOn && (curTab === 'hist' || curTab === 'report') ? 'on' : ''}" data-act="ny_aitab" data-t="hist">📂<span>기록</span></button>` : ''}
-    ${hasAi ? `<button class="${aiOn && curTab === 'notes' ? 'on' : ''}" data-act="ny_aitab" data-t="notes">📝<span>오답${openW ? `(${openW})` : ''}</span></button>` : ''}
+    ${hasAi ? `<button class="${aiOn && (curTab === 'grade' || curTab === 'writing') ? 'on' : ''}" style="${isBasic ? 'opacity:.55' : ''}" data-act="ny_aitab" data-t="grade">${isBasic ? '🔒' : '🤖'}<span>AI 채점</span></button>` : ''}
+    ${hasAi ? `<button class="${aiOn && (curTab === 'hist' || curTab === 'report') ? 'on' : ''}" style="${isBasic ? 'opacity:.55' : ''}" data-act="ny_aitab" data-t="hist">${isBasic ? '🔒' : '📂'}<span>기록</span></button>` : ''}
+    ${hasAi ? `<button class="${aiOn && curTab === 'notes' ? 'on' : ''}" style="${isBasic ? 'opacity:.55' : ''}" data-act="ny_aitab" data-t="notes">${isBasic ? '🔒' : '📝'}<span>오답${openW ? `(${openW})` : ''}</span></button>` : ''}
   </nav>`;
 }
 
@@ -3691,16 +3692,17 @@ function vParentAi(){
   </div>`:'';
 
   const subObj = typeof ensureParentSub === 'function' ? ensureParentSub(p) : { plan: 'ai_plus' };
-  if(isNewMode && subObj.plan === 'basic'){
-    return topbar('🤖 AI 채점 · 글쓰기') + aiKidBar() + `<div class="card ny-inv" style="text-align:center;padding:24px 18px">
+  if(subObj.plan === 'basic'){
+    const lockTitle = tab === 'notes' ? '📝 오답노트 (AI 플러스)' : isHistMode ? '📂 학습 기록 · 리포트 (AI 플러스)' : '🤖 AI 채점 · 글쓰기 (AI 플러스)';
+    return topbar(lockTitle) + `<div class="card ny-inv" style="text-align:center;padding:24px 18px">
       <div style="width:96px;margin:0 auto 10px">${typeof CAT_V2!=='undefined'?CAT_V2:''}</div>
-      <h2>✨ AI 플러스로 업그레이드해 보세요!</h2>
-      <p class="muted" style="line-height:1.65;margin:8px 0 16px">현재 <b>기본 요금제</b>를 이용 중이에요.<br><b>AI 플러스</b>로 올리면 아래 기능을 매달 100쪽까지 쓸 수 있어요!</p>
+      <h2>🔒 AI 플러스 전용 기능이에요</h2>
+      <p class="muted" style="line-height:1.65;margin:8px 0 16px">현재 <b>기본 요금제</b>를 이용 중이에요.<br><b>AI 채점 · 학습 기록 · 오답노트</b>는 <b>AI 플러스</b>로 업그레이드하면 모두 열려요!</p>
       <div style="text-align:left;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:14px;line-height:1.7">
         • 📷 문제집 자동 채점 &amp; 틀린 문제 오답노트<br>
         • 📝 1장 A4 유사문제 시험지 PDF 출력<br>
         • ✍️ 일기·독후감 첨삭 &amp; 그림자 제거 문서 스캔<br>
-        • 📊 주간 학습 리포트 자동 생성
+        • 📊 과목별 학습 기록 보관 &amp; 주간 리포트
       </div>
       <button data-act="go" data-s="planmgr">✨ AI 플러스 시작하기 (월 6,900원 / 연 65,000원)</button>
       <button class="sub" style="margin-top:6px" data-act="go" data-s="home">홈으로 돌아가기</button>
@@ -4174,16 +4176,17 @@ document.addEventListener('click',async e=>{
       const all=(typeof picsAll!=='undefined'&&picsAll.get(l.id))||[];
       const u=all[pidx]||pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
       const subObj = typeof ensureParentSub === 'function' ? ensureParentSub(p) : { plan: 'ai_plus' };
-  if(isNewMode && subObj.plan === 'basic'){
-    return topbar('🤖 AI 채점 · 글쓰기') + aiKidBar() + `<div class="card ny-inv" style="text-align:center;padding:24px 18px">
+  if(subObj.plan === 'basic'){
+    const lockTitle = tab === 'notes' ? '📝 오답노트 (AI 플러스)' : isHistMode ? '📂 학습 기록 · 리포트 (AI 플러스)' : '🤖 AI 채점 · 글쓰기 (AI 플러스)';
+    return topbar(lockTitle) + `<div class="card ny-inv" style="text-align:center;padding:24px 18px">
       <div style="width:96px;margin:0 auto 10px">${typeof CAT_V2!=='undefined'?CAT_V2:''}</div>
-      <h2>✨ AI 플러스로 업그레이드해 보세요!</h2>
-      <p class="muted" style="line-height:1.65;margin:8px 0 16px">현재 <b>기본 요금제</b>를 이용 중이에요.<br><b>AI 플러스</b>로 올리면 아래 기능을 매달 100쪽까지 쓸 수 있어요!</p>
+      <h2>🔒 AI 플러스 전용 기능이에요</h2>
+      <p class="muted" style="line-height:1.65;margin:8px 0 16px">현재 <b>기본 요금제</b>를 이용 중이에요.<br><b>AI 채점 · 학습 기록 · 오답노트</b>는 <b>AI 플러스</b>로 업그레이드하면 모두 열려요!</p>
       <div style="text-align:left;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:14px;line-height:1.7">
         • 📷 문제집 자동 채점 &amp; 틀린 문제 오답노트<br>
         • 📝 1장 A4 유사문제 시험지 PDF 출력<br>
         • ✍️ 일기·독후감 첨삭 &amp; 그림자 제거 문서 스캔<br>
-        • 📊 주간 학습 리포트 자동 생성
+        • 📊 과목별 학습 기록 보관 &amp; 주간 리포트
       </div>
       <button data-act="go" data-s="planmgr">✨ AI 플러스 시작하기 (월 6,900원 / 연 65,000원)</button>
       <button class="sub" style="margin-top:6px" data-act="go" data-s="home">홈으로 돌아가기</button>
@@ -4199,16 +4202,17 @@ document.addEventListener('click',async e=>{
       const all=(typeof picsAll!=='undefined'&&picsAll.get(l.id))||[];
       const u=all[pidx]||pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
       const subObj = typeof ensureParentSub === 'function' ? ensureParentSub(p) : { plan: 'ai_plus' };
-  if(isNewMode && subObj.plan === 'basic'){
-    return topbar('🤖 AI 채점 · 글쓰기') + aiKidBar() + `<div class="card ny-inv" style="text-align:center;padding:24px 18px">
+  if(subObj.plan === 'basic'){
+    const lockTitle = tab === 'notes' ? '📝 오답노트 (AI 플러스)' : isHistMode ? '📂 학습 기록 · 리포트 (AI 플러스)' : '🤖 AI 채점 · 글쓰기 (AI 플러스)';
+    return topbar(lockTitle) + `<div class="card ny-inv" style="text-align:center;padding:24px 18px">
       <div style="width:96px;margin:0 auto 10px">${typeof CAT_V2!=='undefined'?CAT_V2:''}</div>
-      <h2>✨ AI 플러스로 업그레이드해 보세요!</h2>
-      <p class="muted" style="line-height:1.65;margin:8px 0 16px">현재 <b>기본 요금제</b>를 이용 중이에요.<br><b>AI 플러스</b>로 올리면 아래 기능을 매달 100쪽까지 쓸 수 있어요!</p>
+      <h2>🔒 AI 플러스 전용 기능이에요</h2>
+      <p class="muted" style="line-height:1.65;margin:8px 0 16px">현재 <b>기본 요금제</b>를 이용 중이에요.<br><b>AI 채점 · 학습 기록 · 오답노트</b>는 <b>AI 플러스</b>로 업그레이드하면 모두 열려요!</p>
       <div style="text-align:left;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:14px;line-height:1.7">
         • 📷 문제집 자동 채점 &amp; 틀린 문제 오답노트<br>
         • 📝 1장 A4 유사문제 시험지 PDF 출력<br>
         • ✍️ 일기·독후감 첨삭 &amp; 그림자 제거 문서 스캔<br>
-        • 📊 주간 학습 리포트 자동 생성
+        • 📊 과목별 학습 기록 보관 &amp; 주간 리포트
       </div>
       <button data-act="go" data-s="planmgr">✨ AI 플러스 시작하기 (월 6,900원 / 연 65,000원)</button>
       <button class="sub" style="margin-top:6px" data-act="go" data-s="home">홈으로 돌아가기</button>
