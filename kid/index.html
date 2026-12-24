@@ -1382,8 +1382,8 @@ function fmtLeftSec(ms) {
 
 // ---------- 3단계 계층 체계: 가족 → 아이(프로필) → 기기(폰·태블릿) & 구독 요금제 ----------
 const PLAN_CATALOG = {
-  basic: { id: 'basic', name: '기본 요금제', mPrice: 2900, yPrice: 24900, sibM: 2000, sibY: 15000, desc: '앱 잠금 · 공부 인증 · 냥 상점 · 가족 쿠폰 · 태블릿 무료 추가' },
-  ai_plus: { id: 'ai_plus', name: 'AI 플러스', mPrice: 6900, yPrice: 66000, sibM: 3000, sibY: 33000, desc: '기본 전체 + AI 문제집 채점·오답노트·유사문제 PDF·일기 첨삭 (1명 월 100쪽 · 2명 월 180쪽)' }
+  basic: { id: 'basic', name: '기본 요금제', mPrice: 2900, yPrice: 29000, sibM: 2000, sibY: 20000, desc: '앱 잠금 · 공부 인증 · 냥 상점 · 가족 쿠폰 · 태블릿 무료 추가' },
+  ai_plus: { id: 'ai_plus', name: 'AI 플러스', mPrice: 6900, yPrice: 69000, sibM: 3000, sibY: 30000, desc: '기본 전체 + AI 문제집 채점·오답노트·유사문제 PDF·일기 첨삭 (1명 월 100회 · 2명 월 180회)' }
 };
 
 function ensureParentSub(p) {
@@ -2030,7 +2030,7 @@ function vParentPlanMgr() {
   const curBasic = isYr ? PLAN_CATALOG.basic.yPrice : PLAN_CATALOG.basic.mPrice;
   const curAi = isYr ? PLAN_CATALOG.ai_plus.yPrice : PLAN_CATALOG.ai_plus.mPrice;
   const curSib = pr.sibUnit;
-  const aiLimitTxt = sub.kidSlots >= 2 ? `가족 합산 월 ${100 + (sub.kidSlots - 1) * 80}쪽` : '월 100쪽 (재시도 포함 120회)';
+  const aiLimitTxt = sub.kidSlots >= 2 ? `가족 합산 월 ${100 + (sub.kidSlots - 1) * 80}회` : '월 100회';
   return topbar('💳 구독 및 요금제 관리') +
     `<div class="card ny-inv">
       <div style="display:flex;justify-content:space-between;align-items:center">
@@ -2044,7 +2044,7 @@ function vParentPlanMgr() {
       <h3 style="margin-top:0">1. 결제 주기</h3>
       <div class="chips">
         <button class="chip${!isYr ? ' on' : ''}" data-act="ny_setcycle" data-v="monthly">월간 결제</button>
-        <button class="chip${isYr ? ' on' : ''}" data-act="ny_setcycle" data-v="yearly">연간 결제 (최대 32% 할인)</button>
+        <button class="chip${isYr ? ' on' : ''}" data-act="ny_setcycle" data-v="yearly">연간 결제 (2개월 무료)</button>
       </div>
       <h3 style="margin-top:14px">2. 요금제 선택</h3>
       <div style="border:2px solid ${!isAi ? 'var(--acc)' : 'var(--soft)'};border-radius:12px;padding:12px;margin-bottom:8px">
@@ -2052,7 +2052,7 @@ function vParentPlanMgr() {
           <b>🪙 기본 요금제</b>
           <b>${curBasic.toLocaleString('ko-KR')}원 / ${isYr ? '년' : '월'}</b>
         </div>
-        <p class="muted" style="margin:4px 0 8px;font-size:13px">${PLAN_CATALOG.basic.desc} · 2명 ${isYr ? '연 39,900원' : '월 4,900원'}</p>
+        <p class="muted" style="margin:4px 0 8px;font-size:13px">${PLAN_CATALOG.basic.desc} · 2명 ${isYr ? '연 49,000원' : '월 4,900원'}</p>
         ${!isAi ? '<span style="color:var(--acc);font-weight:700;font-size:13px">✅ 현재 선택된 요금제</span>' : `<button class="small sub" data-act="ny_setplan" data-v="basic">기본 요금제로 전환</button>`}
       </div>
       <div style="border:2px solid ${isAi ? 'var(--acc)' : 'var(--soft)'};border-radius:12px;padding:12px">
