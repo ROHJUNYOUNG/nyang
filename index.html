@@ -1166,7 +1166,7 @@ function vSettings(){
   const other=store.role==='kid'?'부모':'아이';
   const me=store.role==='kid'?K():P();
   return topbar('설정')+`
-  ${store.role==='kid'?`${renameProfileCard()}${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`${renameProfileCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><div style="display:flex;gap:4px"><button class="small sub" data-act="ny_renamekid" data-kk="${esc(x.kk)}">이름</button><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></div></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${(me.pinHash||me.pin)?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>${alarmCard()}${parentCloudCard()}`}
+  ${store.role==='kid'?`${renameProfileCard()}${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`${renameProfileCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t"><b>${esc(x.kn)}</b><br><span class="muted">${typeof aiGradeOf==="function"?esc(aiGradeOf(x.kn)):""}</span></span><div style="display:flex;gap:4px"><button class="small sub" data-act="ny_renamekid" data-kk="${esc(x.kk)}">이름</button><button class="small sub" data-act="ny_gradekid" data-kk="${esc(x.kk)}">학년</button><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></div></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${(me.pinHash||me.pin)?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>${alarmCard()}${parentCloudCard()}`}
   <div class="card"><details><summary style="font-weight:700;cursor:pointer">⚙️ 고급 · 수동 백업 · 데이터 초기화</summary><div style="margin-top:10px"><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
   <button class="sub" data-act="backup">백업 코드 복사</button>
   <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button><hr style="border:0;border-top:1px solid var(--soft);margin:14px 0"><button class="bad" data-act="wipe">이 역할 기록 지우기</button></div></details></div>
@@ -2172,9 +2172,14 @@ document.addEventListener('click', async e => {
   const a = b.dataset.act;
   if (a === 'wipe' && store.role === 'parent') {
     e.stopImmediatePropagation();
-    return requireParentPin('부모 화면의 모든 기록 초기화', () => {
-      store.parent = null; if (typeof idt !== 'undefined') { idt = ''; idtTill = 0; }
-      save(); toast('부모 기록을 초기화했어요.'); go('home');
+    return requireParentPin('부모 화면의 모든 기록 초기화 (AI 채점·오답·글쓰기 포함)', () => {
+      store.parent = null;
+      if (typeof idt !== 'undefined') { idt = ''; idtTill = 0; }
+      if (typeof aiStore !== 'undefined') {
+        aiStore.records = []; aiStore.writings = []; aiStore.reports = []; aiStore.grades = {};
+        if (typeof aiSave === 'function') aiSave();
+      }
+      save(); toast('부모 기록과 AI 채점·오답·글쓰기 기록을 모두 초기화했어요.'); go('home');
     });
   }
   if (!a.startsWith('ny_')) return;
@@ -2206,6 +2211,20 @@ document.addEventListener('click', async e => {
       kid.kn = clean;
       syncRenamedKidEverywhere(kid.kk, oldNm, clean);
       toast(`아이 이름을 '${clean}'(으)로 바꾸고 과거 기록에도 모두 반영했어요!`); return render();
+    }
+    if (a === 'ny_gradekid') {
+      const p = P(), kid = p && p.kids.find(x => x.kk === b.dataset.kk);
+      if (!kid || typeof aiStore === 'undefined') return;
+      const curG = (aiStore.grades && aiStore.grades[kid.kn]) || aiStore.grade || '초등 2학년';
+      const ng = prompt(`'${kid.kn}'의 학년을 입력해 주세요. (예: 초등 2학년, 초등 4학년)`, curG);
+      if (ng == null) return;
+      const cleanG = ng.trim().slice(0, 16);
+      if (!cleanG) return toast('학년을 입력해 주세요.');
+      if (!aiStore.grades) aiStore.grades = {};
+      aiStore.grades[kid.kn] = cleanG;
+      if (p.kids[0] && p.kids[0].kk === kid.kk) aiStore.grade = cleanG;
+      if (typeof aiSave === 'function') aiSave();
+      toast(`🎓 '${kid.kn}' 학년을 '${cleanG}'(으)로 저장했어요!`); return render();
     }
     if (a === 'ny_cancelreq') {
       const k = K(), id = b.dataset.id, r = k && k.pending && k.pending[id];
