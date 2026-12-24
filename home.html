@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>냥공부 — 공부해서 '냥'을 벌고 스스로 조절하는 초등 AI 학습 매니저</title>
+<meta name="description" content="집에 있는 문제집 그대로! 공부해서 황금 '냥'을 벌고, 모은 냥으로 게임 시간과 가족 쿠폰을 사는 초등 학습·앱 잠금·AI 채점 매니저.">
+<style>
+  :root{
+    --bg:#FAF8F5;--card:#FFFFFF;--ink:#1F2430;--muted:#64605C;
+    --acc:#4338CA;--acc2:#3B82F6;--gold:#F59E0B;--mint:#10B981;--soft:#EEF2FF;--line:#E7E5E4;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;z-index:20;background:rgba(250,248,245,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:62px}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:var(--ink)}
+  .brand svg{width:34px;height:34px}
+  .nav-links{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600}
+  .nav-links a.link{color:var(--muted)}
+  .nav-links a.link:hover{color:var(--acc)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 20px;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer;border:0;transition:transform .12s,box-shadow .12s}
+  .btn:active{transform:scale(.98)}
+  .btn-pri{background:linear-gradient(135deg,var(--acc) 0%,var(--acc2) 100%);color:#fff;box-shadow:0 6px 18px rgba(67,56,202,.25)}
+  .btn-gold{background:linear-gradient(135deg,#FF9F43 0%,var(--gold) 100%);color:#fff;box-shadow:0 6px 18px rgba(245,158,11,.25)}
+  .btn-sub{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+  .btn-sm{padding:8px 14px;font-size:13px;border-radius:10px}
+
+  .hero{padding:52px 0 42px;text-align:center}
+  .hero-badge{display:inline-block;background:var(--soft);color:var(--acc);font-weight:700;font-size:13px;padding:6px 14px;border-radius:999px;margin-bottom:14px}
+  .hero h1{font-size:clamp(28px,5vw,44px);line-height:1.25;margin:0 0 14px;letter-spacing:-.02em}
+  .hero h1 em{font-style:normal;color:var(--acc)}
+  .hero p{max-width:620px;margin:0 auto 24px;color:var(--muted);font-size:17px}
+  .hero-cat{width:116px;height:116px;margin:0 auto 14px}
+  .hero-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+  section{padding:44px 0}
+  .sec-title{text-align:center;margin:0 0 8px;font-size:clamp(22px,3.6vw,30px);letter-spacing:-.02em}
+  .sec-sub{text-align:center;color:var(--muted);margin:0 auto 28px;max-width:560px;font-size:15px}
+
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 2px 10px rgba(31,36,48,.04)}
+  .card .ico{font-size:32px;margin-bottom:8px}
+  .card h3{margin:0 0 8px;font-size:18px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .step{background:var(--card);border-radius:16px;padding:20px;border:1px solid var(--line);text-align:center}
+  .step-num{display:inline-flex;width:30px;height:30px;border-radius:999px;background:var(--soft);color:var(--acc);font-weight:800;align-items:center;justify-content:center;margin-bottom:8px;font-size:14px}
+
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+  th,td{padding:14px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14.5px}
+  th{background:#F5F3EF;font-weight:700}
+  tr:last-child td{border-bottom:0}
+
+  .toggle-wrap{display:flex;justify-content:center;gap:8px;margin-bottom:22px}
+  .tog{padding:9px 18px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:14px;cursor:pointer;color:var(--muted)}
+  .tog.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+  .plan{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:26px;position:relative;display:flex;flex-direction:column}
+  .plan.hot{border-color:var(--acc);box-shadow:0 10px 28px rgba(67,56,202,.12)}
+  .plan-tag{position:absolute;top:-12px;right:20px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px}
+  .price{font-size:32px;font-weight:800;margin:10px 0 4px;letter-spacing:-.02em}
+  .price small{font-size:14px;font-weight:600;color:var(--muted)}
+  .plan ul{list-style:none;padding:0;margin:16px 0 22px;flex:1}
+  .plan li{padding:5px 0;font-size:14.5px}
+  .plan-2kid{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:8px;color:var(--ink)}
+
+  details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+  summary{font-weight:700;cursor:pointer;font-size:15px}
+  details p{margin:10px 0 2px;color:var(--muted);font-size:14.5px}
+
+  footer{background:#1F2430;color:#CBD5E1;padding:38px 0 48px;font-size:13.5px;margin-top:36px}
+  footer a{color:#E2E8F0;text-decoration:underline}
+  .foot-links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;font-weight:600}
+  @media(max-width:640px){.nav-links a.link{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="nf" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE0B5"/><stop offset="100%" stop-color="#FFBE7B"/></linearGradient>
+          <linearGradient id="nc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE66D"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+        </defs>
+        <path d="M22 48 L24 14 L48 34 Z" fill="url(#nf)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M98 48 L96 14 L72 34 Z" fill="url(#nf)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
+        <ellipse cx="60" cy="60" rx="38" ry="34" fill="url(#nf)" stroke="#8B5A2B" stroke-width="2.5"/>
+        <circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="76" cy="56" r="5.5" fill="#2D1E12"/>
+        <path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/>
+        <circle cx="60" cy="96" r="18" fill="url(#nc)" stroke="#B45309" stroke-width="2.5"/>
+        <text x="60" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#92400E">냥</text>
+      </svg>
+      <span>냥공부</span>
+    </a>
+    <div class="nav-links">
+      <a class="link" href="#features">기능</a>
+      <a class="link" href="#devices">지원 기기</a>
+      <a class="link" href="#pricing">요금제</a>
+      <a class="link" href="#faq">FAQ</a>
+      <a class="btn btn-pri btn-sm" href="./">부모 앱 열기</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-cat">
+      <svg viewBox="0 0 120 120" aria-label="냥공부 고양이 나비">
+        <defs>
+          <linearGradient id="nyFur" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE0B5"/><stop offset="100%" stop-color="#FFBE7B"/></linearGradient>
+          <linearGradient id="nyCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE66D"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+        </defs>
+        <path d="M22 48 L24 14 L48 34 Z" fill="url(#nyFur)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M98 48 L96 14 L72 34 Z" fill="url(#nyFur)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M28 42 L29 24 L42 35 Z" fill="#FFA69E"/><path d="M92 42 L91 24 L78 35 Z" fill="#FFA69E"/>
+        <ellipse cx="60" cy="60" rx="38" ry="34" fill="url(#nyFur)" stroke="#8B5A2B" stroke-width="2.5"/>
+        <path d="M52 28 L55 37 M60 26 L60 36 M68 28 L65 37" stroke="#D97736" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="42.5" cy="54.2" r="1.8" fill="#fff"/>
+        <circle cx="76" cy="56" r="5.5" fill="#2D1E12"/><circle cx="74.5" cy="54.2" r="1.8" fill="#fff"/>
+        <ellipse cx="35" cy="64" rx="5.5" ry="3" fill="#FF9AA2" opacity=".65"/><ellipse cx="85" cy="64" rx="5.5" ry="3" fill="#FF9AA2" opacity=".65"/>
+        <path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/>
+        <path d="M60 69 Q54 75 48 72 M60 69 Q66 75 72 72" stroke="#2D1E12" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <circle cx="60" cy="96" r="18" fill="url(#nyCoin)" stroke="#B45309" stroke-width="2.5"/>
+        <rect x="55" y="91" width="10" height="10" rx="1.5" fill="#FFF6E5" stroke="#B45309" stroke-width="1.8"/>
+        <text x="60" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#92400E">냥</text>
+      </svg>
+    </div>
+    <div class="hero-badge">초등 학부모를 위한 말싸움 없는 공부·게임 관리</div>
+    <h1>공부해서 <em>황금 냥(🪙)</em>을 벌고<br>스스로 조절하는 AI 학습 매니저</h1>
+    <p>전용 태블릿도, 2년 약정도 필요 없어요. 집에 있는 문제집·학습지 그대로 공부하고 인증하면, AI 채점·오답노트부터 게임 자동 잠금까지 한 번에 해결돼요.</p>
+    <div class="hero-cta">
+      <a class="btn btn-pri" href="./">🚀 부모 앱 바로 시작하기 (7일 무료)</a>
+      <a class="btn btn-gold" href="./kid/">🐱 아이 화면 열기 (아이폰·웹)</a>
+    </div>
+  </section>
+
+  <section id="features" class="wrap">
+    <h2 class="sec-title">부모의 진짜 고민 3가지를 한 번에</h2>
+    <p class="sec-sub">무조건 못 하게 막고 싸우는 대신, 공부해 당당하게 벌고 스스로 선택하는 경제 습관까지 길러요.</p>
+    <div class="grid3">
+      <div class="card">
+        <div class="ico">🪙</div>
+        <h3>말싸움 없는 '냥' 경제 교육</h3>
+        <p>아이가 공부한 종이에 오늘의 인증번호를 적어 보내면 엄마·아빠가 1탭으로 승인! 모은 냥으로 게임 시간이나 <b>아이스크림·가족 영화 쿠폰</b>을 직접 골라 사요.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🔒</div>
+        <h3>기기별 스마트 앱 잠금</h3>
+        <p>같은 아이가 <b>스마트폰과 태블릿</b>을 둘 다 써도 지갑은 공유하고, 잠금 앱은 기기마다 따로 설정해요. 새로 깔린 게임도 자동 잠금, 종료 5분·1분 전 미리 알림!</p>
+      </div>
+      <div class="card">
+        <div class="ico">🤖</div>
+        <h3>AI 채점 · 오답노트 · 일기 첨삭</h3>
+        <p>문제집 사진 한 장으로 1차 채점과 틀린 문제 <b>A4 유사문제 시험지 PDF</b> 생성! 일기는 그림자를 싹 지워 반듯하게 저장하고, O/X 없이 따뜻한 첨삭을 해 줘요.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2 class="sec-title">5초 연결, 3단계면 끝!</h2>
+    <p class="sec-sub">QR 찍을 필요 없이 숫자 6자리로 엄마·아빠 두 분 모두 연결할 수 있어요.</p>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><b>6자리 코드 연결</b><p class="muted" style="font-size:13.5px;margin:6px 0 0">부모 화면의 숫자 6자리를 아이 기기에 입력해 5초 만에 연결</p></div>
+      <div class="step"><div class="step-num">2</div><b>공부 인증 &amp; AI 채점</b><p class="muted" style="font-size:13.5px;margin:6px 0 0">아이가 사진을 찍어 보내면 부모가 AI 채점 후 1탭 승인</p></div>
+      <div class="step"><div class="step-num">3</div><b>냥 상점 &amp; 자동 잠금</b><p class="muted" style="font-size:13.5px;margin:6px 0 0">모은 냥으로 게임 시간을 사면 열리고, 끝나면 자동으로 잠금</p></div>
+      <div class="step"><div class="step-num">4</div><b>오답 복습 &amp; PDF</b><p class="muted" style="font-size:13.5px;margin:6px 0 0">틀린 문제와 일기가 과목별로 정리되어 A4 복습지로 바로 인쇄</p></div>
+    </div>
+  </section>
+
+  <section id="devices" class="wrap">
+    <h2 class="sec-title">지원 기기 안내</h2>
+    <p class="sec-sub">부모 기기 종류와 상관없이, 게임 자동 잠금 여부는 아이 기기 기준으로 결정돼요.</p>
+    <table>
+      <thead>
+        <tr><th>구분</th><th>공부 인증 · 냥 지갑</th><th>게임·유튜브 자동 잠금</th><th>비고</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><b>부모 기기 (아이폰 · 갤럭시 · PC)</b></td><td>✅ 완벽 지원</td><td>✅ 원격 잠금 설정</td><td>엄마·아빠 최대 2명 공동 관리</td></tr>
+        <tr><td><b>아이 기기 · 갤럭시 (폰 / 탭)</b></td><td>✅ 완벽 지원</td><td>✅ 자동 잠금 · 해제</td><td>전용 냥공부 키즈 앱 설치</td></tr>
+        <tr><td><b>아이 기기 · 아이폰 / 아이패드</b></td><td>✅ 완벽 지원</td><td>⏳ 정식 앱 준비 중</td><td>현재 아이폰 스크린 타임과 병행</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="pricing" class="wrap">
+    <h2 class="sec-title">투명하고 부담 없는 요금제</h2>
+    <p class="sec-sub">기기 수가 아닌 <b>아이 수</b> 기준 과금! 같은 아이의 태블릿 추가는 무료이며, 연간 결제는 전 구간 <b>2개월 무료</b>예요.</p>
+    <div class="toggle-wrap">
+      <button class="tog on" id="togM" onclick="setCycle('m')">월간 결제</button>
+      <button class="tog" id="togY" onclick="setCycle('y')">연간 결제 (2개월 무료)</button>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <h3 style="margin:0">🪙 기본 요금제</h3>
+        <div class="price" id="pBasic">2,900원 <small>/ 월 (아이 1명)</small></div>
+        <div class="plan-2kid" id="pBasic2">👧👦 아이 2명: <b>월 4,900원</b> (형제 +2,000원/월)</div>
+        <ul>
+          <li>✅ 공부 사진 인증 · 1탭 승인</li>
+          <li>✅ 냥 지갑 · 냥 상점 · 가족 쿠폰</li>
+          <li>✅ 기기별 게임·유튜브 자동 잠금 (갤럭시)</li>
+          <li>✅ 매일 공부 알람 · 5분/1분 종료 예고</li>
+          <li>✅ 같은 아이 스마트폰+태블릿 추가 <b>무료</b></li>
+          <li style="color:var(--muted)">— AI 채점 · 오답노트 · 일기 첨삭 미포함</li>
+        </ul>
+        <a class="btn btn-sub" href="./">7일 무료 체험 시작</a>
+      </div>
+      <div class="plan hot">
+        <div class="plan-tag">가장 인기</div>
+        <h3 style="margin:0">✨ AI 플러스</h3>
+        <div class="price" id="pAi">6,900원 <small>/ 월 (아이 1명)</small></div>
+        <div class="plan-2kid" id="pAi2">👧👦 아이 2명: <b>월 9,900원</b> (형제 +3,000원/월 · 합산 월 180회)</div>
+        <ul>
+          <li>✅ <b>기본 요금제 전체 기능 포함</b></li>
+          <li>✅ <b>AI 문제집 자동 채점</b> (1인 월 100회 / 2인 월 180회)</li>
+          <li>✅ 틀린 문제 <b>오답노트 &amp; A4 유사문제 PDF</b></li>
+          <li>✅ <b>일기·독후감 첨삭</b> &amp; 그림자 제거 문서 스캔</li>
+          <li>✅ 과목별 학습 기록 보관 &amp; <b>주간 학습 리포트</b></li>
+          <li>✅ 클라우드 백업 · 기본 전환 시 기존 기록 안전 보관</li>
+        </ul>
+        <a class="btn btn-pri" href="./">✨ AI 플러스 7일 무료 체험</a>
+      </div>
+    </div>
+    <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:16px">
+      ※ 생성형 AI 결과물은 1차 참고용이며 오차가 있을 수 있어 보호자 확인이 필요합니다. 결제 후 7일 이내 미사용 시 전액 환불(사용 시 횟수 공제)되며, 언제든 해지할 수 있습니다.
+    </p>
+  </section>
+
+  <section id="faq" class="wrap">
+    <h2 class="sec-title">자주 묻는 질문</h2>
+    <details>
+      <summary>📱 아이가 스마트폰과 태블릿을 둘 다 쓰는데 요금이 2배인가요?</summary>
+      <p>아니요! 냥공부는 기기 수가 아니라 <b>아이(프로필) 수</b> 기준입니다. 같은 아이의 태블릿 추가는 무료이며, 지갑과 AI 기록은 공유하고 잠금 앱만 기기별로 따로 설정할 수 있어요.</p>
+    </details>
+    <details>
+      <summary>🔒 AI 채점 사진은 서버에 저장되나요?</summary>
+      <p>아니요. 문제집과 일기 사진은 상용 Vertex AI(모델 학습 미사용)로 분석한 직후 <b>서버에 저장하지 않고 즉시 폐기</b>합니다.</p>
+    </details>
+    <details>
+      <summary>💳 AI 플러스를 쓰다가 기본 요금제로 바꾸면 기존 오답노트가 지워지나요?</summary>
+      <p>지워지지 않고 안전하게 보관됩니다. 기본 요금제에서는 AI 탭이 잠기지만, 나중에 AI 플러스로 다시 올리면 기존 오답노트와 일기 기록이 그대로 복원됩니다.</p>
+    </details>
+    <details>
+      <summary>🛡️ 아이가 앱을 몰래 지우거나 잠금을 풀 수 없나요?</summary>
+      <p>갤럭시 냥공부 키즈 앱은 부모 보안 PIN으로 보호되며, 설정 화면 삭제 시도 차단 및 5회 이상 오입력 시 대기 잠금이 적용됩니다. 부모 설정 화면에서 홈으로 나가면 즉시 자동 잠금됩니다.</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-links">
+      <a href="./">부모 앱</a>
+      <a href="./kid/">아이 웹</a>
+      <a href="./terms.html">이용약관</a>
+      <a href="./privacy.html">개인정보 처리방침</a>
+      <a href="mailto:roharchitect@gmail.com">1:1 이메일 문의</a>
+    </div>
+    <div>
+      <b>서비스명:</b> 냥공부 (NyangStudy) · <b>대표자:</b> 노준영<br>
+      <b>사업자등록번호:</b> 정식 유료 출시 전 등록 예정 · <b>통신판매업 신고번호:</b> 정식 유료 출시 전 신고 예정<br>
+      <b>고객센터:</b> <a href="mailto:roharchitect@gmail.com">roharchitect@gmail.com</a>
+    </div>
+    <div style="margin-top:12px;color:#94A3B8;font-size:12px">© 2026 NyangStudy. All rights reserved.</div>
+  </div>
+</footer>
+
+<script>
+function setCycle(c){
+  const y = c === 'y';
+  document.getElementById('togM').classList.toggle('on', !y);
+  document.getElementById('togY').classList.toggle('on', y);
+  document.getElementById('pBasic').innerHTML = y ? '29,000원 <small>/ 년 (월 2,417원 · 2개월 무료)</small>' : '2,900원 <small>/ 월 (아이 1명)</small>';
+  document.getElementById('pBasic2').innerHTML = y ? '👧👦 아이 2명: <b>연 49,000원</b> (형제 +20,000원/년 · 2개월 무료)' : '👧👦 아이 2명: <b>월 4,900원</b> (형제 +2,000원/월)';
+  document.getElementById('pAi').innerHTML = y ? '69,000원 <small>/ 년 (월 5,750원 · 2개월 무료)</small>' : '6,900원 <small>/ 월 (아이 1명)</small>';
+  document.getElementById('pAi2').innerHTML = y ? '👧👦 아이 2명: <b>연 99,000원</b> (형제 +30,000원/년 · 합산 월 180회)' : '👧👦 아이 2명: <b>월 9,900원</b> (형제 +3,000원/월 · 합산 월 180회)';
+}
+</script>
+</body>
+</html>

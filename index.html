@@ -1192,7 +1192,7 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.kn&&o.sync.kn!==kid.kn){const _old=kid.kn;kid.kn=String(o.sync.kn).slice(0,12);if(typeof syncRenamedKidEverywhere==='function')syncRenamedKidEverywhere(r.key,_old,kid.kn)}if(o.sync.gr){kid.gr=String(o.sync.gr).slice(0,16);kid.gy=Number(o.sync.gy)||currentSchoolYear();if(typeof aiStore!=='undefined'){if(!aiStore.grades)aiStore.grades={};aiStore.grades[kid.kn]=kid.gr;if(typeof aiSave==='function')aiSave()}}if(o.sync.rules&&(p.rules.v||1)<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.rv)kid.ruleAckV=o.sync.rv;if(o.sync.kn&&o.sync.kn!==kid.kn){const _old=kid.kn;kid.kn=String(o.sync.kn).slice(0,12);if(typeof syncRenamedKidEverywhere==='function')syncRenamedKidEverywhere(r.key,_old,kid.kn)}if(o.sync.gr){kid.gr=String(o.sync.gr).slice(0,16);kid.gy=Number(o.sync.gy)||currentSchoolYear();if(typeof aiStore!=='undefined'){if(!aiStore.grades)aiStore.grades={};aiStore.grades[kid.kn]=kid.gr;if(typeof aiSave==='function')aiSave()}}if(o.sync.rules){const _cv=p.rules.v||1;if(_cv<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}else if(o.sync.conflict&&o.sync.rules.v>=_cv){p.rules={...p.rules,...o.sync.rules};toast('⚠️ 다른 부모님이 먼저 규칙을 바꿨어요. 최신 규칙으로 맞췄어요!')}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
         const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
@@ -1229,7 +1229,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}if(o.gr){k.grade=String(o.gr).slice(0,16);k.gradeYear=Number(o.gy)||currentSchoolYear();}if(o.ph){k.parentPinHash=String(o.ph);if(o.pf)k.parentFam=String(o.pf);}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
+      k.rulesV=o.v;if(o.unpair){k.parents=k.parents.filter(x=>x.pk!==r.key);save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 기기 연결을 해제했어요.`});return}if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}if(o.gr){k.grade=String(o.gr).slice(0,16);k.gradeYear=Number(o.gy)||currentSchoolYear();}if(o.ph){k.parentPinHash=String(o.ph);if(o.pf)k.parentFam=String(o.pf);}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -1613,7 +1613,7 @@ async function syncInstalledAppsToParent() {
     }
     const autoG = resolveAutoGrade(k.grade || '초등 2학년', k.gradeYear);
     if (autoG !== k.grade || k.gradeYear !== currentSchoolYear()) { k.grade = autoG; k.gradeYear = currentSchoolYear(); save(); }
-    const payload = { rules: k.rules, w: k.wallet, kn: k.name, gr: k.grade, gy: k.gradeYear };
+    const payload = { rules: k.rules, rv: k.rules?.v || 1, w: k.wallet, kn: k.name, gr: k.grade, gy: k.gradeYear };
     const sigObj = { ps: ps.map(p => p.id).sort(), rules: k.rules, w: k.wallet, kn: k.name, gr: k.grade, gy: k.gradeYear, ap };
     const sig = JSON.stringify(sigObj);
     if (sig === k.lastSyncSig) return;
@@ -1795,9 +1795,40 @@ async function cldAuth(mode, email, pw) {
     if (m.includes('WEAK_PASSWORD')) throw new Error('비밀번호는 6자리 이상으로 정해 주세요.');
     throw new Error('로그인 실패: ' + m);
   }
-  cld = { email: j.email, uid: j.localId, rt: j.refreshToken, last: cld.last || 0 };
+  cld = { email: j.email, uid: j.localId, rt: j.refreshToken, last: cld.last || 0, verified: !!j.emailVerified };
   cldTok = j.idToken; cldExp = Date.now() + (+j.expiresIn - 300) * 1000;
   cldSave();
+  if (mode === 'up') {
+    // 법정대리인(부모) 이메일 본인확인 메일 자동 발송 (#5)
+    cldSendVerify(j.idToken).catch(() => {});
+  } else {
+    cldCheckVerified(j.idToken).catch(() => {});
+  }
+}
+
+async function cldSendVerify(idTok) {
+  if (!FB) return;
+  const tk = idTok || await cldToken();
+  await fetch(AUTH + 'accounts:sendOobCode?key=' + FB.apiKey, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: tk })
+  });
+}
+
+async function cldCheckVerified(idTok) {
+  if (!FB || !cld.rt) return false;
+  const tk = idTok || await cldToken();
+  const r = await fetch(AUTH + 'accounts:lookup?key=' + FB.apiKey, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ idToken: tk })
+  });
+  const j = await r.json();
+  const v = !!(j.users && j.users[0] && j.users[0].emailVerified);
+  if (v !== !!cld.verified) { cld.verified = v; cldSave(); }
+  if (v && P() && P().consent) { P().consent.verifiedAt = P().consent.verifiedAt || now(); P().consent.method = 'email_verify'; save(); }
+  return v;
 }
 
 async function cldUpload() {
@@ -1881,8 +1912,9 @@ function parentCloudCard() {
   if (store.role !== 'parent' || !FB) return '';
   if (cld.rt && cld.email) {
     return `<div class="card">
-      <h3>☁️ 클라우드 백업 (연결됨)</h3>
-      <p class="muted"><b>${esc(cld.email)}</b>${cld.last ? ` · 최근 백업 ${fmtTime(cld.last)}` : ''}<br>폰을 바꿔도 기기 연결·오답노트·글쓰기·가족 쿠폰을 그대로 복원할 수 있어요.</p>
+      <h3>☁️ 클라우드 백업 · 법정대리인 계정</h3>
+      <p class="muted"><b>${esc(cld.email)}</b> ${cld.verified ? '<span style="color:#16a34a;font-weight:700">✅ 이메일 본인확인 완료</span>' : '<span style="color:#d97706;font-weight:700">⏳ 이메일 확인 대기 중</span>'}${cld.last ? `<br>최근 백업 ${fmtTime(cld.last)}` : ''}<br>로그인된 계정은 <b>AI 채점 본인 인증</b>과 <b>백업 복원</b>에 함께 사용돼요.</p>
+      ${!cld.verified ? `<div class="row" style="margin-bottom:8px"><button class="small ghost" data-act="ny_cldver">📧 인증 메일 다시 보내기</button><button class="small sub" data-act="ny_cldchk">🔄 확인 완료 새로고침</button></div>` : ''}
       <div class="row">
         <button data-act="ny_cldup">☁️ 지금 백업</button>
         <button class="sub" data-act="ny_clddn">📥 불러오기</button>
@@ -2162,8 +2194,17 @@ function startInvitePoll(num) {
       if (d && d.fields && d.fields.k && d.fields.k.stringValue) {
         stopInvitePoll();
         const kCode = d.fields.k.stringValue;
-        const prevKks = new Set((P()?.kids || []).map(x => x.kk));
         commit([del(`invites/${num}`)]).catch(() => {});
+        // 부모 측 최종 수락 확인 (#8: 아이 이름 + 확인 번호 확인 후에만 연결)
+        try {
+          const pre = await unpack(kCode, (t, o) => [o.kk]);
+          const ko = pre.obj;
+          const vnPre = await verifyNumber(P().pk, ko.kk);
+          if (!confirm(`'${ko.kn}' 아이 기기를 연결할까요?\n(확인 번호: ${vnPre})\n\n우리 아이 기기가 맞는지 꼭 확인해 주세요.`)) {
+            ui.inv = ''; toast('아이 기기 연결을 취소했어요.'); render(); return;
+          }
+        } catch (e) {}
+        const prevKks = new Set((P()?.kids || []).map(x => x.kk));
         await handleCode(kCode);
         if (ui.pairForCid && P() && P().kids) {
           const added = P().kids.find(x => !prevKks.has(x.kk));
@@ -2713,12 +2754,31 @@ document.addEventListener('click', async e => {
     }
     if (a === 'ny_unpair') {
       const kk = b.dataset.kk, kn = b.dataset.kn || '아이';
-      return requireParentPin(`'${kn}' 기기 연결 해제`, () => {
+      return requireParentPin(`'${kn}' 기기 연결 해제`, async () => {
         const p = P();
+        // 양방향 해제: 아이 기기에도 해제 신호 전송 (#A-4)
+        try {
+          if (FB && typeof enqueue === 'function' && typeof pack === 'function') {
+            const code = await pack('U', { f: p.fam, v: (p.rules.v || 1) + 1, max: p.rules.max, rates: p.rules.rates, unpair: true }, p.sk);
+            enqueue(kk, 'dn', code);
+            await flush().catch(() => {});
+          }
+        } catch (e) {}
         p.kids = p.kids.filter(x => x.kk !== kk);
         if (typeof rt !== 'undefined' && rt[kk]) delete rt[kk];
-        save(); toast(`'${kn}' 기기 연결을 해제했어요.`); render();
+        save(); toast(`'${kn}' 기기 연결을 해제하고 아이 기기에도 알렸어요.`); render();
       });
+    }
+    if (a === 'ny_cldver') {
+      b.disabled = true; b.textContent = '보내는 중…';
+      try { await cldSendVerify(); toast('📧 이메일 인증 메일을 보냈어요! 메일함에서 링크를 눌러 주세요.'); }
+      finally { b.disabled = false; render(); }
+      return;
+    }
+    if (a === 'ny_cldchk') {
+      const ok = await cldCheckVerified();
+      toast(ok ? '✅ 법정대리인 이메일 본인확인이 완료됐어요!' : '아직 인증 전이에요. 메일함의 링크를 먼저 눌러 주세요.');
+      return render();
     }
     if (a === 'ny_cldin' || a === 'ny_cldsup') {
       const em = ($('#cldem')?.value || '').trim(), pw = ($('#cldpw')?.value || '');
@@ -3155,13 +3215,21 @@ async function aiResizeToB64(blobOrFile){
 
 async function aiCall(payload){
   if(!AI_URL)throw new Error('AI 채점 서버 주소가 아직 연결되지 않았어요.');
-  if(!aiStore.pin)throw new Error('먼저 부모 AI 암호를 입력해 주세요.');
+  const hdrs={'Content-Type':'application/json'};
+  let authed=false;
+  if(typeof cld!=='undefined'&&cld.rt&&typeof cldToken==='function'){
+    try{const tk=await cldToken();hdrs['Authorization']='Bearer '+tk;authed=true;}catch(e){}
+  }
+  if(!authed){
+    if(!aiStore.pin)throw new Error('먼저 설정에서 클라우드 계정에 로그인하거나 부모 AI 암호를 입력해 주세요.');
+    hdrs['X-Nyang-Pin']=aiStore.pin;
+  }
   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),115000);
   let r;
   try{
     r=await fetch(AI_URL,{
       method:'POST',
-      headers:{'Content-Type':'application/json','X-Nyang-Pin':aiStore.pin},
+      headers:hdrs,
       body:JSON.stringify(payload),
       signal:ac.signal,
       cache:'no-store'
@@ -3718,14 +3786,16 @@ function vParentAi(){
     </div>`;
   }
 
-  if(!aiStore.pin){
+  const hasCloudAuth = typeof cld !== 'undefined' && !!cld.rt;
+  if(!aiStore.pin && !hasCloudAuth){
     return topbar('AI 채점 · 오답노트')+`<div class="card">
-      <h2>부모 전용 AI 암호 입력</h2>
-      <p class="muted">남이 내 크레딧을 쓰지 못하게 처음 한 번만 암호를 입력해 두어요.</p>
-      <input id="aipin" type="password" inputmode="numeric" placeholder="암호 입력 (예: 숫자 4자리)" aria-label="부모 AI 암호">
+      <h2>🔐 AI 채점 시작하기</h2>
+      <p class="muted"><b>설정 → 클라우드 계정</b>에 이메일로 로그인하면 암호 없이 바로 AI 채점을 쓸 수 있어요!<br>또는 베타 테스트용 부모 AI 암호를 입력해 주세요.</p>
+      <button class="ghost" style="margin-bottom:12px" data-act="go" data-s="settings">☁️ 설정에서 이메일 로그인하기</button>
+      <input id="aipin" type="password" inputmode="numeric" placeholder="또는 베타 AI 암호 입력" aria-label="부모 AI 암호">
       <label for="aigrade">아이 학년</label>
       <input id="aigrade" value="${esc(aiStore.grade||'초등 2학년')}" aria-label="아이 학년">
-      <button data-act="ai_savepin">연결하기</button>
+      <button data-act="ai_savepin">암호로 연결하기</button>
     </div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
   }
 
