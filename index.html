@@ -2150,11 +2150,11 @@ function syncRenamedKidEverywhere(kk, oldName, newName) {
   (p.log || []).forEach(l => { if (l.kk === kk || (oldName && l.kn === oldName)) l.kn = newName; });
   (p.spends || []).forEach(x => { if (oldName && x.kn === oldName) x.kn = newName; });
   (p.coupons || []).forEach(x => { if (oldName && x.kn === oldName) x.kn = newName; });
-  if (typeof aiStore !== 'undefined' && oldName) {
-    (aiStore.records || []).forEach(r => { if (r.kidName === oldName) r.kidName = newName; });
-    (aiStore.writings || []).forEach(w => { if (w.kidName === oldName) w.kidName = newName; });
-    (aiStore.reports || []).forEach(rp => { if (rp.kidName === oldName) rp.kidName = newName; });
-    if (aiStore.grades && aiStore.grades[oldName]) {
+  if (typeof aiStore !== 'undefined') {
+    (aiStore.records || []).forEach(r => { if ((kk && r.kidKey === kk) || (oldName && r.kidName === oldName)) { r.kidName = newName; if (kk) r.kidKey = kk; } });
+    (aiStore.writings || []).forEach(w => { if ((kk && w.kidKey === kk) || (oldName && w.kidName === oldName)) { w.kidName = newName; if (kk) w.kidKey = kk; } });
+    (aiStore.reports || []).forEach(rp => { if ((kk && rp.kidKey === kk) || (oldName && rp.kidName === oldName)) { rp.kidName = newName; if (kk) rp.kidKey = kk; } });
+    if (oldName && aiStore.grades && aiStore.grades[oldName]) {
       aiStore.grades[newName] = aiStore.grades[oldName];
       delete aiStore.grades[oldName];
     }
