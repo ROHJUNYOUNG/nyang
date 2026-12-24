@@ -2173,7 +2173,8 @@ document.addEventListener('click', async e => {
   if (a === 'wipe' && store.role === 'parent') {
     e.stopImmediatePropagation();
     return requireParentPin('부모 화면의 모든 기록 초기화', () => {
-      store.parent = null; save(); toast('부모 기록을 초기화했어요.'); go('home');
+      store.parent = null; if (typeof idt !== 'undefined') { idt = ''; idtTill = 0; }
+      save(); toast('부모 기록을 초기화했어요.'); go('home');
     });
   }
   if (!a.startsWith('ny_')) return;
@@ -3631,10 +3632,11 @@ async function call(url,opt={},auth=true){
 }
 let idt='',idtTill=0,tokP=null;
 function token(){
-  if(idt&&Date.now()<idtTill)return Promise.resolve(idt);
+  const cur=me();
+  if(idt&&Date.now()<idtTill&&cur&&cur.box&&cur.box.uid)return Promise.resolve(idt);
   return tokP||(tokP=(async()=>{
     const b=me().box;let j;
-    if(b.rt){j=await call(TOK+'?key='+FB.apiKey,{form:true,body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(b.rt)},false);idt=j.id_token;b.rt=j.refresh_token||b.rt;idtTill=Date.now()+(+j.expires_in-300)*1000}
+    if(b.rt){j=await call(TOK+'?key='+FB.apiKey,{form:true,body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(b.rt)},false);idt=j.id_token;b.rt=j.refresh_token||b.rt;if(j.user_id)b.uid=j.user_id;idtTill=Date.now()+(+j.expires_in-300)*1000}
     else{j=await call(AUTH+'accounts:signUp?key='+FB.apiKey,{body:{returnSecureToken:true}},false);idt=j.idToken;b.rt=j.refreshToken;b.uid=j.localId;idtTill=Date.now()+(+j.expiresIn-300)*1000}
     save();return idt;
   })().finally(()=>{tokP=null}));
