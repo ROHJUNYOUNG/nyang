@@ -1149,8 +1149,7 @@ async function vKidStudy(){const _dcode=await dailyCode(K().fam);
   ${rate.u==='쪽'?`<label for="bk">무슨 책이야?</label><input id="bk" list="bks" maxlength="20" value="${esc(ui.bk||'')}" placeholder="예: 수학 익힘"><datalist id="bks">${[...new Set((k.books||[]).map(x=>x.b))].map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
   <label for="pg">몇 쪽부터 했어?</label><input id="pg" type="number" inputmode="numeric" min="1" value="${esc(ui.pg||'')}" placeholder="예: 45">`:''}</div>
   <div class="card"><h2>사진 찍기</h2><div style="display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0"><span class="muted">종이에 적을 오늘의 인증번호</span><b style="font-size:22px;letter-spacing:3px;color:var(--acc)">${esc(_dcode)}</b></div><p class="muted">공부한 종이 빈 곳에 위 번호를 적고 같이 찍어요!</p>
-  ${ui.photo?`<p><b>${ui.cd&&ui.cd.ok?'암호를 찾았어요!':ui.find?'암호를 찾고 있어요…':'암호 숫자 4개의 가운데를 톡 눌러 줘'}</b></p><div class="tap" data-act="tapcode"><img class="photo" src="${ui.photo.url}" alt="찍은 사진. 암호를 쓴 곳을 누르세요">${codeMark(ui.cd)}</div>`:''}
-  <label class="file ${ui.photo?'sub':''}">${ui.photo?'다시 찍기':'사진 찍기'}<input type="file" accept="image/*" capture="environment" data-act="photo"></label>
+  ${kidStudyPhotosHtml(amt,rate.u)}
   <div id="kchk">${ui.photo?chkList(kidChecks()):''}</div></div>
   <button data-act="sendreq" ${ui.photo&&amt>0?'':'disabled class="dim"'}>${linked().length?'엄마·아빠한테 보내기':'엄마·아빠한테 보낼 준비'}</button>
   <button class="sub" data-act="go" data-s="home">그만하기</button>`;
@@ -2459,10 +2458,33 @@ document.addEventListener('click', async e => {
 // 기존 짝짓기·지갑(nyang-web-v1)과 완전히 분리된 nyang-ai-v1에 저장해요.
 const AI_URL="https://nyang-ai-grade-216919234075.asia-northeast3.run.app";
 const AI_KEY='nyang-ai-v1';
-let aiStore={pin:'',grade:'초등 2학년',records:[],writings:[],reports:[],usage:null};
+let aiStore={pin:'',grade:'초등 2학년',grades:{},records:[],writings:[],reports:[],usage:null};
 try{const _a=localStorage.getItem(AI_KEY);if(_a)aiStore={...aiStore,...JSON.parse(_a)}}catch(e){}
 if(!Array.isArray(aiStore.writings))aiStore.writings=[];
+if(!aiStore.grades||typeof aiStore.grades!=='object')aiStore.grades={};
 const aiSave=()=>{try{localStorage.setItem(AI_KEY,JSON.stringify(aiStore))}catch(e){}};
+function aiAllKids(){
+  const p=P();
+  const s=new Set((p&&p.kids||[]).map(x=>x.kn).filter(Boolean));
+  (aiStore.records||[]).forEach(r=>{if(r.kidName)s.add(r.kidName)});
+  (aiStore.writings||[]).forEach(w=>{if(w.kidName)s.add(w.kidName)});
+  const arr=[...s];
+  return arr.length?arr:['아이'];
+}
+function aiActiveKid(){
+  const kids=aiAllKids();
+  if(ui.aifkid&&kids.includes(ui.aifkid))return ui.aifkid;
+  return kids[0];
+}
+function aiGradeOf(kid){
+  return (kid&&aiStore.grades&&aiStore.grades[kid])||aiStore.grade||'초등 2학년';
+}
+function aiKidBar(){
+  const kids=aiAllKids();
+  if(kids.length<=1)return '';
+  const cur=aiActiveKid();
+  return `<div class="chips" style="margin-bottom:10px">${kids.map(k=>`<button class="chip${cur===k?' on':''}" data-act="ai_selkid" data-k="${esc(k)}">👧 ${esc(k)} (${esc(aiGradeOf(k))})</button>`).join('')}</div>`;
+}
 
 function aiToday(){
   const d=new Date();
@@ -2710,8 +2732,10 @@ function aiQuickApproveCard(){
   </div>`;
 }
 
-function aiPortfolioCats(){
-  const recs=aiStore.records||[], wrs=aiStore.writings||[], reps=aiStore.reports||[];
+function aiPortfolioCats(kidName){
+  const recs=(aiStore.records||[]).filter(r=>!kidName||(r.kidName||'아이')===kidName);
+  const wrs=(aiStore.writings||[]).filter(w=>!kidName||(w.kidName||'아이')===kidName);
+  const reps=(aiStore.reports||[]).filter(rp=>!kidName||(rp.kidName||'아이')===kidName);
   const out=[];
   const subjs=[...new Set(['수학','국어','영어',...recs.map(r=>r.subject||'기타')])].filter(s=>recs.some(r=>(r.subject||'기타')===s));
   subjs.forEach(s=>out.push({id:'s:'+s,label:`📝 ${s}만`}));
@@ -2722,12 +2746,13 @@ function aiPortfolioCats(){
   return out;
 }
 
-function aiBuildPortfolioHtml(catId){
-  const p=P();
-  const kidName=(p&&p.kids[0]&&p.kids[0].kn)||'우리 아이';
-  const grade=aiStore.grade||'초등';
+function aiBuildPortfolioHtml(catId,kidFilter){
+  const kidName=kidFilter||aiActiveKid();
+  const grade=aiGradeOf(kidName);
   const cat=catId||'all';
-  const allRecs=aiStore.records||[], allWrs=aiStore.writings||[], allReps=aiStore.reports||[];
+  const allRecs=(aiStore.records||[]).filter(r=>(r.kidName||'아이')===kidName);
+  const allWrs=(aiStore.writings||[]).filter(w=>(w.kidName||'아이')===kidName);
+  const allReps=(aiStore.reports||[]).filter(rp=>(rp.kidName||'아이')===kidName);
   const isSubj=cat.startsWith('s:'), isWrite=cat.startsWith('w:'), isRep=cat==='rep';
   const recs=cat==='all'?allRecs:isSubj?allRecs.filter(r=>(r.subject||'기타')===cat.slice(2)):[];
   const wrs=cat==='all'?allWrs:isWrite?allWrs.filter(w=>(w.writingType||'글쓰기')===cat.slice(2)):[];
@@ -2798,11 +2823,13 @@ function aiBuildPortfolioHtml(catId){
 }
 
 function vParentAiPortfolio(){
-  const cats=aiPortfolioCats();
-  const cat=ui.aiportcat||(cats[0]&&cats[0].id)||'all';
-  const {title,catName,body,a4Ready,a4Msg}=aiBuildPortfolioHtml(cat);
+  const kid=aiActiveKid();
+  const cats=aiPortfolioCats(kid);
+  const cat=ui.aiportcat&&cats.some(c=>c.id===ui.aiportcat)?ui.aiportcat:(cats[0]&&cats[0].id)||'all';
+  const {title,catName,body,a4Ready,a4Msg}=aiBuildPortfolioHtml(cat,kid);
   return `<div class="no-print">
-    ${topbar('📚 과목·종류별 PDF 모음집')}
+    ${topbar(`📚 ${kid} PDF 모음집`)}
+    ${aiKidBar()}
     <div class="card">
       <h2>📚 ${esc(title)}</h2>
       <p class="muted" style="margin-top:0">수학은 수학만, 일기는 일기만 따로 골라 <b>A4 1쪽 이상 분량</b>이 모였을 때 깔끔하게 PDF로 만들 수 있어요!</p>
@@ -3051,15 +3078,16 @@ function vParentAi(){
 
   let body='';
   if(tab==='grade'){
-    const kids=p.kids.length?p.kids.map(x=>x.kn):['아이'];
-    const selKid=ui.aikid||kids[0];
+    const kids=aiAllKids();
+    const selKid=aiActiveKid();
     const selSubj=ui.aisubj||'수학';
     const selMode=ui.aimode||'flash';
     const busy=!!ui.aibusy;
     const inReq=!!ui.aireqid;
-    const latest=inReq?(ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):null):(ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):aiStore.records[0]);
+    const kidRecs=aiStore.records.filter(r=>(r.kidName||'아이')===selKid);
+    const latest=inReq?(ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):null):(ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):kidRecs[0]);
     body=`<div class="card">
-      <h2>문제집 사진 AI 채점</h2>
+      <h2>문제집 사진 AI 채점 · ${esc(selKid)} (${esc(aiGradeOf(selKid))})</h2>
       <p class="muted">채점 전 사진을 찍으면 가장 정확해요. ${esc(usageStr)}</p>
       ${inReq?'':`<div class="row" style="gap:8px">
         <div style="flex:1"><label for="aikid">아이</label><select id="aikid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
@@ -3070,24 +3098,25 @@ function vParentAi(){
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${ui.aiprev&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrygrade">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
     ${!busy&&latest?aiRenderRecord(latest):''}
-    ${!inReq&&aiStore.records.length?(()=>{
+    ${!inReq&&kidRecs.length?(()=>{
       const rcat=ui.aircat||'전체';
-      const cats=['전체',...new Set(['수학','국어','영어',...aiStore.records.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||aiStore.records.some(r=>(r.subject||'기타')===c));
-      const flist=rcat==='전체'?aiStore.records:aiStore.records.filter(r=>(r.subject||'기타')===rcat);
-      return `<div class="card"><h3>📂 과목별 과거 채점 기록 (${flist.length}건)</h3>
-        <div class="chips" style="margin:6px 0 10px">${cats.map(c=>{const cnt=c==='전체'?aiStore.records.length:aiStore.records.filter(r=>(r.subject||'기타')===c).length;return `<button class="chip${rcat===c?' on':''}" data-act="ai_rcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
-        <ul class="list">${flist.slice(0,20).map(r=>`<li><span class="t"><b>[${esc(r.subject||'기타')}] ${esc(r.unit||r.subject)}</b> (${r.correct}/${r.total})<br><span class="muted">${esc(r.date)} · ${esc(r.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openrec" data-rid="${esc(r.id)}">보기</button></li>`).join('')||'<li>이 카테고리에 기록이 없어요.</li>'}</ul></div>`;
+      const cats=['전체',...new Set(['수학','국어','영어',...kidRecs.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||kidRecs.some(r=>(r.subject||'기타')===c));
+      const flist=rcat==='전체'?kidRecs:kidRecs.filter(r=>(r.subject||'기타')===rcat);
+      return `<div class="card"><h3>📂 ${esc(selKid)} 과목별 채점 기록 (${flist.length}건)</h3>
+        <div class="chips" style="margin:6px 0 10px">${cats.map(c=>{const cnt=c==='전체'?kidRecs.length:kidRecs.filter(r=>(r.subject||'기타')===c).length;return `<button class="chip${rcat===c?' on':''}" data-act="ai_rcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
+        <ul class="list">${flist.slice(0,20).map(r=>`<li><span class="t"><b>[${esc(r.subject||'기타')}] ${esc(r.unit||r.subject)}</b> (${r.correct}/${r.total})<br><span class="muted">${esc(r.date)}</span></span><button class="small sub" data-act="ai_openrec" data-rid="${esc(r.id)}">보기</button></li>`).join('')||'<li>이 카테고리에 기록이 없어요.</li>'}</ul></div>`;
     })():''}`;
   } else if(tab==='writing'){
-    const kids=p.kids.length?p.kids.map(x=>x.kn):['아이'];
-    const selKid=ui.aikid||kids[0];
+    const kids=aiAllKids();
+    const selKid=aiActiveKid();
     const selType=ui.aiwtype||'일기';
     const busy=!!ui.aibusy;
     const inReq=!!ui.aireqid;
     const wlist=Array.isArray(ui.aiwlist)?ui.aiwlist:(ui.aiwprev?[ui.aiwprev]:[]);
-    const latestW=inReq?(ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):null):(ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):aiStore.writings[0]);
+    const kidWrs=aiStore.writings.filter(w=>(w.kidName||'아이')===selKid);
+    const latestW=inReq?(ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):null):(ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):kidWrs[0]);
     body=`<div class="card">
-      <h2>글쓰기 AI 첨삭</h2>
+      <h2>글쓰기 AI 첨삭 · ${esc(selKid)} (${esc(aiGradeOf(selKid))})</h2>
       <p class="muted">일기가 여러 장이어도 최대 4장까지 올려 한 번에 첨삭하고, 그림자 없이 반듯하게 펴서 이미지로 저장할 수 있어요. ${esc(usageStr)}</p>
       ${inReq?'':`<div class="row" style="gap:8px">
         <div style="flex:1"><label for="aiwkid">아이</label><select id="aiwkid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
@@ -3110,20 +3139,22 @@ function vParentAi(){
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${wlist.length&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrywrite">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
     ${!busy&&latestW?aiRenderWriting(latestW):''}
-    ${!inReq&&aiStore.writings.length?(()=>{
+    ${!inReq&&kidWrs.length?(()=>{
       const wcat=ui.aiwcat||'전체';
-      const wcats=['전체',...new Set(['일기','독후감','체험문','글짓기',...aiStore.writings.map(w=>w.writingType||'글쓰기')])].filter(c=>c==='전체'||aiStore.writings.some(w=>(w.writingType||'글쓰기')===c));
-      const wflist=wcat==='전체'?aiStore.writings:aiStore.writings.filter(w=>(w.writingType||'글쓰기')===wcat);
-      return `<div class="card"><h3>📂 종류별 과거 글쓰기 보관함 (${wflist.length}편)</h3>
-        <div class="chips" style="margin:6px 0 10px">${wcats.map(c=>{const cnt=c==='전체'?aiStore.writings.length:aiStore.writings.filter(w=>(w.writingType||'글쓰기')===c).length;return `<button class="chip${wcat===c?' on':''}" data-act="ai_wcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
-        <ul class="list">${wflist.slice(0,20).map(w=>`<li><span class="t"><b>[${esc(w.writingType||'글쓰기')}] ${esc(w.title||w.writingType)}</b><br><span class="muted">${esc(w.date)} · ${esc(w.kidName||'아이')}</span></span><button class="small sub" data-act="ai_openw" data-wid="${esc(w.id)}">보기</button></li>`).join('')||'<li>이 카테고리에 글이 없어요.</li>'}</ul></div>`;
+      const wcats=['전체',...new Set(['일기','독후감','체험문','글짓기',...kidWrs.map(w=>w.writingType||'글쓰기')])].filter(c=>c==='전체'||kidWrs.some(w=>(w.writingType||'글쓰기')===c));
+      const wflist=wcat==='전체'?kidWrs:kidWrs.filter(w=>(w.writingType||'글쓰기')===wcat);
+      return `<div class="card"><h3>📂 ${esc(selKid)} 종류별 글쓰기 보관함 (${wflist.length}편)</h3>
+        <div class="chips" style="margin:6px 0 10px">${wcats.map(c=>{const cnt=c==='전체'?kidWrs.length:kidWrs.filter(w=>(w.writingType||'글쓰기')===c).length;return `<button class="chip${wcat===c?' on':''}" data-act="ai_wcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
+        <ul class="list">${wflist.slice(0,20).map(w=>`<li><span class="t"><b>[${esc(w.writingType||'글쓰기')}] ${esc(w.title||w.writingType)}</b><br><span class="muted">${esc(w.date)}</span></span><button class="small sub" data-act="ai_openw" data-wid="${esc(w.id)}">보기</button></li>`).join('')||'<li>이 카테고리에 글이 없어요.</li>'}</ul></div>`;
     })():''}`;
   } else if(tab==='notes'){
+    const selKid=aiActiveKid();
+    const kidRecs=aiStore.records.filter(r=>(r.kidName||'아이')===selKid);
     const filter=ui.aifilt||'open';
     const ncat=ui.aincat||'전체';
-    const ncats=['전체',...new Set(['수학','국어','영어',...aiStore.records.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||aiStore.records.some(r=>(r.subject||'기타')===c));
+    const ncats=['전체',...new Set(['수학','국어','영어',...kidRecs.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||kidRecs.some(r=>(r.subject||'기타')===c));
     const cards=[];
-    for(const rec of aiStore.records){
+    for(const rec of kidRecs){
       if(ncat!=='전체'&&(rec.subject||'기타')!==ncat)continue;
       (rec.items||[]).forEach((it,idx)=>{
         if(it.status==='correct')return;
@@ -3132,18 +3163,19 @@ function vParentAi(){
         cards.push({rec,it,idx});
       });
     }
+    const kidOpenCnt=kidRecs.reduce((a,r)=>a+(r.items||[]).filter(x=>x.status!=='correct'&&!x.reviewed).length,0);
     body=`<div class="card">
-      <h2>오답노트</h2>
+      <h2>${esc(selKid)} 오답노트</h2>
       <div class="chips">
-        <button class="chip${filter==='open'?' on':''}" data-act="ai_filt" data-f="open">다시 풀 문제 (${openCnt})</button>
+        <button class="chip${filter==='open'?' on':''}" data-act="ai_filt" data-f="open">다시 풀 문제 (${kidOpenCnt})</button>
         <button class="chip${filter==='done'?' on':''}" data-act="ai_filt" data-f="done">복습 완료</button>
         <button class="chip${filter==='all'?' on':''}" data-act="ai_filt" data-f="all">전체</button>
       </div>
       ${ncats.length>2?`<div class="chips" style="margin-top:6px">${ncats.map(c=>`<button class="chip${ncat===c?' on':''}" data-act="ai_ncat" data-c="${esc(c)}">📂 ${esc(c)}</button>`).join('')}</div>`:''}
-      ${cards.some(x=>x.it.similar)?`<button class="ghost" style="margin-top:10px" data-act="ai_pdfnotes">🖨️ 지금 목록 유사문제 인쇄 / PDF (${cards.filter(x=>x.it.similar).length}문제)</button>`:''}
+      ${cards.some(x=>x.it.similar)?`<button class="ghost" style="margin-top:10px" data-act="ai_pdfnotes">🖨️ ${esc(selKid)} 유사문제 인쇄 / PDF (${cards.filter(x=>x.it.similar).length}문제)</button>`:''}
       ${!cards.length?'<p class="muted" style="margin-top:12px">해당하는 오답 문제가 없어요!</p>':cards.map(({rec,it,idx})=>`
         <div class="ai-item ${it.reviewed?'ai-ok':'ai-bad'}">
-          <div class="muted">${esc(rec.date)} · ${esc(rec.kidName||'아이')} · ${esc(rec.unit||rec.subject)} ${esc(it.num||'')}번</div>
+          <div class="muted">${esc(rec.date)} · ${esc(rec.unit||rec.subject)} ${esc(it.num||'')}번</div>
           <p style="margin:6px 0 4px"><b>${esc(it.question||'')}</b></p>
           <p class="muted" style="margin:0">아이 답: ${esc(it.studentAnswer||'')} → 정답: <b>${esc(it.correctAnswer||'')}</b></p>
           ${it.reason?`<p style="margin:6px 0 0">💬 ${esc(it.reason)}</p>`:''}
@@ -3156,37 +3188,40 @@ function vParentAi(){
         </div>`).join('')}
     </div>`;
   } else {
-    const rep=aiStore.reports[0];
+    const selKid=aiActiveKid();
+    const kidRecs=aiStore.records.filter(r=>(r.kidName||'아이')===selKid);
+    const kidWrs=aiStore.writings.filter(w=>(w.kidName||'아이')===selKid);
+    const rep=aiStore.reports.find(rp=>(rp.kidName||'아이')===selKid);
     const busy=!!ui.aibusy;
-    const copyRep=rep?`📊 ${rep.kidName||'아이'} 주간 학습 리포트 (${rep.date})\n\n🌟 잘한 점: ${rep.praise}\n\n📌 보완할 점:\n${(rep.weakPoints||[]).map(w=>'- '+w).join('\n')}\n\n✏️ 맞춤 복습 문제:\n${(rep.practice||[]).map((q,i)=>`${i+1}. [${q.unit}] ${q.question}\n   (정답: ${q.answer})`).join('\n\n')}`:'';
+    const copyRep=rep?`📊 ${rep.kidName||selKid} 주간 학습 리포트 (${rep.date})\n\n🌟 잘한 점: ${rep.praise}\n\n📌 보완할 점:\n${(rep.weakPoints||[]).map(w=>'- '+w).join('\n')}\n\n✏️ 맞춤 복습 문제:\n${(rep.practice||[]).map((q,i)=>`${i+1}. [${q.unit}] ${q.question}\n   (정답: ${q.answer})`).join('\n\n')}`:'';
     body=`<div class="card">
-      <h2>주간 학습 리포트</h2>
-      <p class="muted">지금까지 쌓인 채점 기록 ${aiStore.records.length}쪽을 분석해요. (1회 5원 미만)</p>
-      ${busy?aiBusyCard('나비 선생님이 주간 리포트를 만들고 있어요!','곧 완성돼요'):`<button data-act="ai_makerep" ${aiStore.records.length?'':'disabled class="dim"'}>새 리포트 만들기</button>`}
+      <h2>${esc(selKid)} 주간 학습 리포트</h2>
+      <p class="muted">${esc(selKid)}의 채점 기록 ${kidRecs.length}쪽을 분석해요. (1회 5원 미만)</p>
+      ${busy?aiBusyCard('나비 선생님이 주간 리포트를 만들고 있어요!','곧 완성돼요'):`<button data-act="ai_makerep" ${kidRecs.length?'':'disabled class="dim"'}>${esc(selKid)} 새 리포트 만들기</button>`}
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}
     </div>
     ${rep?`<div class="card">
-      <p class="muted">${esc(rep.date)} · ${esc(rep.kidName||'아이')}</p>
+      <p class="muted">${esc(rep.date)} · ${esc(rep.kidName||selKid)}</p>
       <div class="msg ok">🌟 ${esc(rep.praise||'')}</div>
       ${(()=>{const ulist=(rep.units||[]).filter(u=>!/일기|글쓰기|독후감|체험문|글짓기/.test(String(u.unit||'')));return ulist.length?`<h3>단원별 정답률 (문제집)</h3><div class="bars">${ulist.map(u=>{const rt=Math.max(0,Math.min(100,Math.round(Number(u.rate)||0)));return `<div class="r"><span>${esc(u.unit)}</span><div class="bar" style="width:${Math.max(6,rt)}%"></div><span class="num">${rt}%</span></div>`}).join('')}</div>`:''})()}
-      ${aiStore.writings.length?`<p class="muted" style="margin:8px 0 0">✍️ 글쓰기·일기 기록 ${aiStore.writings.length}편 (일기·글쓰기는 정답률 대신 표현력과 맞춤법 성장으로 응원해요)</p>`:''}
+      ${kidWrs.length?`<p class="muted" style="margin:8px 0 0">✍️ ${esc(selKid)} 글쓰기·일기 기록 ${kidWrs.length}편 (일기·글쓰기는 정답률 대신 표현력과 맞춤법 성장으로 응원해요)</p>`:''}
       ${(rep.weakPoints||[]).length?`<h3>자주 틀리는 유형</h3><ul class="list">${rep.weakPoints.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
       ${rep.coachTip?`<p style="margin-top:10px">💡 <b>부모님 팁:</b> ${esc(rep.coachTip)}</p>`:''}
       ${(rep.practice||[]).length?`<h3>맞춤 복습 문제 3개</h3>${rep.practice.map((q,i)=>`<div class="ai-sim"><b>${i+1}. [${esc(q.unit||'')}]</b><p style="margin:4px 0">${esc(q.question)}</p><details><summary>힌트 · 정답 보기</summary><p class="muted">💡 ${esc(q.hint)}</p><p>✅ ${esc(q.answer)}</p></details></div>`).join('')}<button class="ghost" style="margin-top:10px" data-act="ai_pdfrep">🖨️ 맞춤 복습지 인쇄 / PDF</button>`:''}
       <button class="sub" style="margin-top:10px" data-act="copy" data-text="${esc(copyRep)}">리포트·복습 문제 복사</button>
     </div>`:''}
     <div class="card" style="margin-top:12px">
-      <h3>📚 아이 학습·일기 모음집 내보내기</h3>
-      <p class="muted" style="margin-top:0">원본 문제집 사진 없이 글쓰기·오답노트·유사문제·리포트만 모아 PDF나 파일로 저장해요.</p>
-      <button class="ghost" data-act="ai_openport">📥 모음집 보기 · PDF / 파일 저장</button>
+      <h3>📚 ${esc(selKid)} 학습·일기 PDF 모음집</h3>
+      <p class="muted" style="margin-top:0">수학은 수학만, 일기는 일기만 따로 골라 PDF나 파일로 저장해요.</p>
+      <button class="ghost" data-act="ai_openport">📥 ${esc(selKid)} 모음집 보기 · PDF 저장</button>
     </div>`;
   }
 
   return topbar(ui.aireqid?'공부 인증 AI 채점 · 승인':'AI 채점 · 오답노트')+
-    (ui.aireqid?`<button class="sub" style="margin-bottom:8px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 사진만 보고 승인하기</button>`:tabs)+
+    (ui.aireqid?`<button class="sub" style="margin-bottom:8px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 사진만 보고 승인하기</button>`:aiKidBar()+tabs)+
     body+aiQuickApproveCard()+
-    (ui.aireqid?'':`<details style="margin:12px 0"><summary class="muted">AI 암호 · 학년 설정</summary><div class="card">
-      <label for="aigrade2">학년</label><input id="aigrade2" value="${esc(aiStore.grade||'초등 2학년')}">
+    (ui.aireqid?'':`<details style="margin:12px 0"><summary class="muted">AI 암호 · 아이별 학년 설정</summary><div class="card">
+      ${aiAllKids().map((kn,i)=>`<label for="aigr_${i}">${esc(kn)} 학년</label><input id="aigr_${i}" data-kid="${esc(kn)}" value="${esc(aiGradeOf(kn))}">`).join('')}
       <label for="aipin2">부모 AI 암호 변경</label><input id="aipin2" type="password" inputmode="numeric" value="${esc(aiStore.pin)}">
       <button class="small sub" data-act="ai_updcfg">저장</button>
     </div></details>
@@ -3225,7 +3260,7 @@ async function aiRunGrade(blobOrUrl,meta){
       imageBase64:b64,
       mimeType:'image/jpeg',
       subject:meta.subject||'수학',
-      gradeLevel:aiStore.grade||'초등 2학년',
+      gradeLevel:aiGradeOf(meta.kidName),
       expectedCode:meta.expectedCode||'',
       modelMode:meta.modelMode||'flash'
     });
@@ -3261,7 +3296,7 @@ async function aiRunWriting(blobOrUrl,meta){
       imageBase64:b64,
       mimeType:'image/jpeg',
       writingType:meta.writingType||'일기',
-      gradeLevel:aiStore.grade||'초등 2학년'
+      gradeLevel:aiGradeOf(meta.kidName)
     });
     const w={
       id:rid(8),
@@ -3297,9 +3332,17 @@ document.addEventListener('click',async e=>{
     }
     if(a==='ai_updcfg'){
       const pin=($('#aipin2')?.value||'').trim();if(!pin)return toast('암호를 입력해 주세요.');
-      aiStore.pin=pin;aiStore.grade=($('#aigrade2')?.value||'초등 2학년').trim();aiSave();
-      toast('설정을 저장했어요');return render();
+      aiStore.pin=pin;
+      document.querySelectorAll('input[id^="aigr_"]').forEach(el=>{
+        const kn=el.dataset.kid, v=(el.value||'').trim();
+        if(kn&&v)aiStore.grades[kn]=v;
+      });
+      const firstG=aiStore.grades[aiActiveKid()];
+      if(firstG)aiStore.grade=firstG;
+      aiSave();
+      toast('아이별 학년·설정을 저장했어요');return render();
     }
+    if(a==='ai_selkid'){ui.aifkid=b.dataset.k;ui.aikid=b.dataset.k;ui.airecid='';ui.aiwid='';return render()}
     if(a==='ai_tab'){ui.aitab=b.dataset.t;ui.aierr='';return render()}
     if(a==='ai_mode'){ui.aimode=b.dataset.m;return render()}
     if(a==='ai_filt'){ui.aifilt=b.dataset.f;return render()}
@@ -3322,7 +3365,7 @@ document.addEventListener('click',async e=>{
     }
     if(a==='ai_doprint'){window.print();return}
     if(a==='ai_closeprint'){ui.aiws=null;return render()}
-    if(a==='ai_openport'){const cats=aiPortfolioCats();ui.aiport=true;ui.aiportcat=b.dataset.c||ui.aiportcat||(cats[0]&&cats[0].id)||'all';return go('ai',{aiport:true,aiportcat:ui.aiportcat})}
+    if(a==='ai_openport'){const kid=aiActiveKid();const cats=aiPortfolioCats(kid);ui.aiport=true;ui.aiportcat=b.dataset.c||ui.aiportcat||(cats[0]&&cats[0].id)||'all';return go('ai',{aiport:true,aiportcat:ui.aiportcat,aifkid:kid})}
     if(a==='ai_portcat'){ui.aiportcat=b.dataset.c||'all';return render()}
     if(a==='ai_closeport'){ui.aiport=false;return render()}
     if(a==='ai_openscan'){
@@ -3383,14 +3426,15 @@ document.addEventListener('click',async e=>{
       return aiRunWriting(flat,{reqId:ui.aireqid||'',kidName:ui.aikid||(P()?.kids[0]?.kn)||'아이',writingType:ui.aiwtype||'일기'});
     }
     if(a==='ai_dlport'){
-      const {title,catName,body,a4Ready,a4Msg}=aiBuildPortfolioHtml(ui.aiportcat||'all');
+      const kid=aiActiveKid();
+      const {title,catName,body,a4Ready,a4Msg}=aiBuildPortfolioHtml(ui.aiportcat||'all',kid);
       if(!a4Ready)return toast(a4Msg||'A4 1쪽 분량이 모인 뒤 저장할 수 있어요.');
       const doc=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{margin:0;background:#fff;color:#111;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.ws-sheet{max-width:740px;margin:0 auto;padding:24px}.ws-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #222;padding-bottom:10px;margin-bottom:18px}.ws-head h2{margin:0;font-size:22px}.ws-meta{font-size:13px;color:#555}.ws-q{border:1px solid #d1d5db;border-radius:10px;padding:12px 14px;margin-bottom:12px;page-break-inside:avoid}.ws-qt{font-size:16px;margin:4px 0 6px}.ws-foot{margin-top:20px;text-align:center;font-size:12px;color:#888}</`+`style></head><body>${body}</body></html>`;
       const blob=new Blob([doc],{type:'text/html;charset=utf-8'});
       const u=URL.createObjectURL(blob);const el=document.createElement('a');
-      el.href=u;el.download=`냥공부-${catName.replace(/\s+/g,'')}-${aiToday()}.html`;document.body.appendChild(el);el.click();el.remove();
+      el.href=u;el.download=`냥공부-${kid}-${catName.replace(/\s+/g,'')}-${aiToday()}.html`;document.body.appendChild(el);el.click();el.remove();
       setTimeout(()=>URL.revokeObjectURL(u),1000);
-      toast(`💾 '${catName}' 모음집 파일을 저장했어요!`);return;
+      toast(`💾 '${kid} ${catName}' 모음집 파일을 저장했어요!`);return;
     }
     if(a==='ai_pdfrec'){
       const rec=aiStore.records.find(r=>r.id===b.dataset.rid);if(!rec)return;
@@ -3400,24 +3444,26 @@ document.addEventListener('click',async e=>{
       return render();
     }
     if(a==='ai_pdfnotes'){
-      const filter=ui.aifilt||'open',ncat=ui.aincat||'전체';const items=[];let kidName='';
+      const selKid=aiActiveKid(),filter=ui.aifilt||'open',ncat=ui.aincat||'전체';const items=[];
       for(const rec of aiStore.records){
+        if((rec.kidName||'아이')!==selKid)continue;
         if(ncat!=='전체'&&(rec.subject||'기타')!==ncat)continue;
         for(const it of (rec.items||[])){
           if(it.status==='correct'||!it.similar)continue;
           if(filter==='open'&&it.reviewed)continue;
           if(filter==='done'&&!it.reviewed)continue;
-          if(!kidName)kidName=rec.kidName||'아이';
           items.push({unit:`${rec.unit||rec.subject} ${it.num||''}번 유사`,question:it.similar.question,hint:it.similar.hint,answer:it.similar.answer});
         }
       }
       if(items.length<4)return toast(`현재 ${items.length}/4문제예요. A4 1쪽 분량(4문제 이상)이 모이면 PDF로 만들 수 있어요!`);
-      ui.aiws={title:(ncat==='전체'?'오답노트':ncat+' 오답노트')+' 맞춤 복습지',kidName:kidName||'아이',date:aiToday(),items:items.slice(0,12)};
+      ui.aiws={title:`${selKid} `+(ncat==='전체'?'오답노트':ncat+' 오답노트')+' 맞춤 복습지',kidName:selKid,date:aiToday(),items:items.slice(0,12)};
       return render();
     }
     if(a==='ai_pdfrep'){
-      const rep=aiStore.reports[0];if(!rep||!(rep.practice||[]).length)return toast('인쇄할 복습 문제가 없어요.');
-      ui.aiws={title:'주간 맞춤 복습지',kidName:rep.kidName||'아이',date:rep.date,items:rep.practice};
+      const selKid=aiActiveKid();
+      const rep=aiStore.reports.find(rp=>(rp.kidName||'아이')===selKid);
+      if(!rep||!(rep.practice||[]).length)return toast('인쇄할 복습 문제가 없어요.');
+      ui.aiws={title:`${selKid} 주간 맞춤 복습지`,kidName:selKid,date:rep.date,items:rep.practice};
       return render();
     }
     if(a==='ai_setst'){
@@ -3462,15 +3508,15 @@ document.addEventListener('click',async e=>{
       return aiRunWriting(u,{reqId:l.id,kidName:l.kn,writingType:l.s||'일기'});
     }
     if(a==='ai_makerep'){
-      const studyRecs=aiStore.records.filter(r=>!/일기|글쓰기|독후감|체험문|글짓기/.test(String(r.subject||'')+String(r.unit||'')));
-      if(!studyRecs.length)return toast('정답률을 분석할 문제집 채점 기록이 아직 없어요. (일기·글쓰기는 정답률에서 제외돼요)');
+      const kidName=aiActiveKid();
+      const studyRecs=aiStore.records.filter(r=>(r.kidName||'아이')===kidName&&!/일기|글쓰기|독후감|체험문|글짓기/.test(String(r.subject||'')+String(r.unit||'')));
+      if(!studyRecs.length)return toast(`${kidName}의 문제집 채점 기록이 아직 없어요. (일기·글쓰기는 정답률에서 제외돼요)`);
       ui.aibusy=true;ui.aierr='';render();
       try{
-        const kidName=(P().kids[0]&&P().kids[0].kn)||'아이';
-        const res=await aiCall({action:'report',kidName,gradeLevel:aiStore.grade||'초등 2학년',records:studyRecs});
+        const res=await aiCall({action:'report',kidName,gradeLevel:aiGradeOf(kidName),records:studyRecs});
         const rep={id:rid(8),date:aiToday(),kidName,...res.report};
         aiStore.reports.unshift(rep);aiStore.reports=aiStore.reports.slice(0,20);aiSave();
-        ui.aibusy=false;toast('주간 리포트를 만들었어요!');return render();
+        ui.aibusy=false;toast(`${kidName} 주간 리포트를 만들었어요!`);return render();
       }catch(x){ui.aibusy=false;ui.aierr=x.message||String(x);toast(ui.aierr);return render()}
     }
   }catch(x){err(x)}
