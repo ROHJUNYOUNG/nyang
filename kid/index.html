@@ -1382,10 +1382,8 @@ function fmtLeftSec(ms) {
 
 // ---------- 3단계 계층 체계: 가족 → 아이(프로필) → 기기(폰·태블릿) & 구독 요금제 ----------
 const PLAN_CATALOG = {
-  basic: { id: 'basic', name: '기본 요금제', mPrice: 2900, yPrice: 24900, desc: '앱 잠금 · 공부 인증 · 냥 상점 · 가족 쿠폰 · 태블릿 무료 추가' },
-  ai_plus: { id: 'ai_plus', name: 'AI 플러스', mPrice: 6900, yPrice: 65000, desc: '기본 전체 + AI 문제집 채점·오답노트·유사문제 PDF·일기 첨삭 (월 100쪽)' },
-  siblingM: 3500,
-  siblingY: 35000
+  basic: { id: 'basic', name: '기본 요금제', mPrice: 2900, yPrice: 24900, sibM: 2000, sibY: 15000, desc: '앱 잠금 · 공부 인증 · 냥 상점 · 가족 쿠폰 · 태블릿 무료 추가' },
+  ai_plus: { id: 'ai_plus', name: 'AI 플러스', mPrice: 6900, yPrice: 66000, sibM: 3000, sibY: 33000, desc: '기본 전체 + AI 문제집 채점·오답노트·유사문제 PDF·일기 첨삭 (1명 월 100쪽 · 2명 월 180쪽)' }
 };
 
 function ensureParentSub(p) {
@@ -1405,11 +1403,13 @@ function calcSubPrice(sub) {
   const base = s.plan === 'ai_plus' ? PLAN_CATALOG.ai_plus : PLAN_CATALOG.basic;
   const extraKids = Math.max(0, (s.kidSlots || 1) - 1);
   if (s.cycle === 'yearly') {
-    const total = base.yPrice + extraKids * PLAN_CATALOG.siblingY;
-    return { basePrice: base.yPrice, sibPrice: extraKids * PLAN_CATALOG.siblingY, total, unit: '년', perMonth: Math.round(total / 12) };
+    const sibUnit = base.sibY;
+    const total = base.yPrice + extraKids * sibUnit;
+    return { basePrice: base.yPrice, sibUnit, sibPrice: extraKids * sibUnit, total, unit: '년', perMonth: Math.round(total / 12) };
   }
-  const total = base.mPrice + extraKids * PLAN_CATALOG.siblingM;
-  return { basePrice: base.mPrice, sibPrice: extraKids * PLAN_CATALOG.siblingM, total, unit: '월', perMonth: total };
+  const sibUnit = base.sibM;
+  const total = base.mPrice + extraKids * sibUnit;
+  return { basePrice: base.mPrice, sibUnit, sibPrice: extraKids * sibUnit, total, unit: '월', perMonth: total };
 }
 
 function parentPlanBadge() {
@@ -2004,6 +2004,8 @@ function parentSubSummaryCard() {
 function vParentAddKidChooser() {
   const p = P(), profs = getChildProfiles(), sub = ensureParentSub(p);
   const needSlot = profs.length >= sub.kidSlots;
+  const pr = calcSubPrice(sub);
+  const sibLabel = `+${pr.sibUnit.toLocaleString('ko-KR')}원/${pr.unit}`;
   return topbar('➕ 기기 · 아이 추가') +
     (profs.length ? `<div class="card">
       <h2>1️⃣ 기존 아이의 태블릿 · 보조기기 추가 <span style="color:#16a34a;font-size:15px">(무료)</span></h2>
@@ -2011,11 +2013,11 @@ function vParentAddKidChooser() {
       ${profs.map(pr => `<button class="sub" style="margin-top:6px" data-act="ny_adddevfor" data-cid="${esc(pr.cid)}" data-nm="${esc(pr.name)}">📲 '${esc(pr.name)}'의 태블릿 · 기기 추가 (무료)</button>`).join('')}
     </div>` : '') +
     `<div class="card ny-inv">
-      <h2>${profs.length ? '2️⃣' : '1️⃣'} 새 아이 (형제 · 자매) 추가 ${profs.length ? '<span style="color:var(--acc);font-size:15px">(+3,500원/월)</span>' : '<span style="color:#16a34a;font-size:15px">(기본 포함)</span>'}</h2>
+      <h2>${profs.length ? '2️⃣' : '1️⃣'} 새 아이 (형제 · 자매) 추가 ${profs.length ? `<span style="color:var(--acc);font-size:15px">(${sibLabel})</span>` : '<span style="color:#16a34a;font-size:15px">(기본 포함)</span>'}</h2>
       <p class="muted">둘째·셋째 아이를 추가하면 <b>독립된 냥 지갑·보상표·AI 채점·오답노트</b>가 따로 만들어져요.</p>
       ${needSlot
-        ? `<div class="msg warn" style="margin:8px 0">현재 요금제 슬롯(아이 ${sub.kidSlots}명)을 모두 사용 중이에요.<br>형제·자매 추가(+3,500원/월)를 신청하면 바로 새 아이를 연결할 수 있어요!</div>
-           <button data-act="ny_buysibling">✨ 형제·자매 +1명 추가 신청 (+3,500원/월)</button>`
+        ? `<div class="msg warn" style="margin:8px 0">현재 요금제 슬롯(아이 ${sub.kidSlots}명)을 모두 사용 중이에요.<br>형제·자매 추가(${sibLabel})를 신청하면 바로 새 아이를 연결할 수 있어요!</div>
+           <button data-act="ny_buysibling">✨ 형제·자매 +1명 추가 신청 (${sibLabel})</button>`
         : `<button data-act="ny_addnewkid">👧 새 아이 6자리 연결 코드 만들기</button>`}
     </div>
     <button class="sub" data-act="go" data-s="settings">설정으로 돌아가기</button>`;
@@ -2027,7 +2029,8 @@ function vParentPlanMgr() {
   const isYr = sub.cycle === 'yearly';
   const curBasic = isYr ? PLAN_CATALOG.basic.yPrice : PLAN_CATALOG.basic.mPrice;
   const curAi = isYr ? PLAN_CATALOG.ai_plus.yPrice : PLAN_CATALOG.ai_plus.mPrice;
-  const curSib = isYr ? PLAN_CATALOG.siblingY : PLAN_CATALOG.siblingM;
+  const curSib = pr.sibUnit;
+  const aiLimitTxt = sub.kidSlots >= 2 ? `가족 합산 월 ${100 + (sub.kidSlots - 1) * 80}쪽` : '월 100쪽 (재시도 포함 120회)';
   return topbar('💳 구독 및 요금제 관리') +
     `<div class="card ny-inv">
       <div style="display:flex;justify-content:space-between;align-items:center">
@@ -2035,13 +2038,13 @@ function vParentPlanMgr() {
         <span class="muted" style="font-size:13px">${sub.beta ? '베타 무료 체험 중' : '구독 중'}</span>
       </div>
       <div style="font-size:24px;font-weight:800;color:var(--acc);margin:8px 0 4px">${pr.total.toLocaleString('ko-KR')}원 / ${pr.unit}</div>
-      <p class="muted" style="margin:0">기본 아이 1명 (${pr.basePrice.toLocaleString('ko-KR')}원)${sub.kidSlots > 1 ? ` + 형제·자매 ${sub.kidSlots - 1}명 (${pr.sibPrice.toLocaleString('ko-KR')}원)` : ''}${isYr ? ` · 월 환산 약 ${pr.perMonth.toLocaleString('ko-KR')}원` : ''}</p>
+      <p class="muted" style="margin:0">아이 1명 (${pr.basePrice.toLocaleString('ko-KR')}원)${sub.kidSlots > 1 ? ` + 형제·자매 ${sub.kidSlots - 1}명 (${pr.sibPrice.toLocaleString('ko-KR')}원)` : ''}${isYr ? ` · 월 환산 ${pr.perMonth.toLocaleString('ko-KR')}원` : ''}${isAi ? ` · ${aiLimitTxt}` : ''}</p>
     </div>
     <div class="card">
       <h3 style="margin-top:0">1. 결제 주기</h3>
       <div class="chips">
         <button class="chip${!isYr ? ' on' : ''}" data-act="ny_setcycle" data-v="monthly">월간 결제</button>
-        <button class="chip${isYr ? ' on' : ''}" data-act="ny_setcycle" data-v="yearly">연간 결제 (약 21% 할인)</button>
+        <button class="chip${isYr ? ' on' : ''}" data-act="ny_setcycle" data-v="yearly">연간 결제 (최대 32% 할인)</button>
       </div>
       <h3 style="margin-top:14px">2. 요금제 선택</h3>
       <div style="border:2px solid ${!isAi ? 'var(--acc)' : 'var(--soft)'};border-radius:12px;padding:12px;margin-bottom:8px">
@@ -2049,7 +2052,7 @@ function vParentPlanMgr() {
           <b>🪙 기본 요금제</b>
           <b>${curBasic.toLocaleString('ko-KR')}원 / ${isYr ? '년' : '월'}</b>
         </div>
-        <p class="muted" style="margin:4px 0 8px;font-size:13px">${PLAN_CATALOG.basic.desc}</p>
+        <p class="muted" style="margin:4px 0 8px;font-size:13px">${PLAN_CATALOG.basic.desc} · 2명 ${isYr ? '연 39,900원' : '월 4,900원'}</p>
         ${!isAi ? '<span style="color:var(--acc);font-weight:700;font-size:13px">✅ 현재 선택된 요금제</span>' : `<button class="small sub" data-act="ny_setplan" data-v="basic">기본 요금제로 전환</button>`}
       </div>
       <div style="border:2px solid ${isAi ? 'var(--acc)' : 'var(--soft)'};border-radius:12px;padding:12px">
@@ -2057,7 +2060,7 @@ function vParentPlanMgr() {
           <b>✨ AI 플러스 <span style="color:var(--acc);font-size:12px">추천</span></b>
           <b>${curAi.toLocaleString('ko-KR')}원 / ${isYr ? '년' : '월'}</b>
         </div>
-        <p class="muted" style="margin:4px 0 8px;font-size:13px">${PLAN_CATALOG.ai_plus.desc} · 재시도 포함 월 120회 상한</p>
+        <p class="muted" style="margin:4px 0 8px;font-size:13px">${PLAN_CATALOG.ai_plus.desc} · 2명 ${isYr ? '연 99,000원' : '월 9,900원'}</p>
         ${isAi ? '<span style="color:var(--acc);font-weight:700;font-size:13px">✅ 현재 선택된 요금제</span>' : `<button data-act="ny_setplan" data-v="ai_plus">✨ AI 플러스로 업그레이드</button>`}
       </div>
     </div>
@@ -2811,7 +2814,7 @@ document.addEventListener('click', async e => {
       const p = P(), sub = ensureParentSub(p);
       const nextSlots = sub.kidSlots + 1;
       const nextPr = calcSubPrice({ ...sub, kidSlots: nextSlots });
-      if (!confirm(`형제·자매 1명을 추가할까요?\n\n• 이용 가능 아이: ${sub.kidSlots}명 → ${nextSlots}명\n• 예상 요금: ${nextPr.total.toLocaleString('ko-KR')}원/${nextPr.unit} (+${(sub.cycle === 'yearly' ? PLAN_CATALOG.siblingY : PLAN_CATALOG.siblingM).toLocaleString('ko-KR')}원)\n• 현재 베타 테스트 중으로 추가 결제 없이 바로 체험됩니다.`)) return;
+      if (!confirm(`형제·자매 1명을 추가할까요?\n\n• 이용 가능 아이: ${sub.kidSlots}명 → ${nextSlots}명\n• 예상 요금: ${nextPr.total.toLocaleString('ko-KR')}원/${nextPr.unit} (+${nextPr.sibUnit.toLocaleString('ko-KR')}원)\n• 현재 베타 테스트 중으로 추가 결제 없이 바로 체험됩니다.`)) return;
       sub.kidSlots = nextSlots; save();
       toast(`👧 형제·자매 슬롯이 ${nextSlots}명으로 늘어났어요! 이제 6자리 코드로 새 아이를 연결해 주세요.`);
       ui.pairForCid = ''; ui.pairChildName = ''; ui.pairDevType = ''; ui.inv = '';
