@@ -2182,6 +2182,7 @@ async function joinWithInviteCode(raw) {
   if (num.length !== 6) throw new Error('숫자 6자리를 입력해 주세요.');
   if (!FB) throw new Error('인터넷 연결이 필요해요.');
   const k = K(); if (!k) throw new Error('먼저 아이 이름을 넣어 주세요.');
+  if ((k.parents || []).length >= 2) throw new Error('엄마·아빠 2명이 이미 모두 연결돼 있어요. (최대 2명)');
   if (typeof NATIVE !== 'undefined' && NATIVE && !(await nativePin('부모 휴대폰과 연결해요. 부모 PIN을 넣어 주세요.'))) {
     throw new Error('부모 확인이 필요해요.');
   }
@@ -2475,6 +2476,9 @@ function renameProfileCard() {
 
 function kidInviteCard() {
   if (!FB) return '';
+  if (K() && (K().parents || []).length >= 2) {
+    return `<div class="card"><h2>✅ 엄마·아빠 2명이 모두 연결돼 있어요!</h2><p class="muted">안전을 위해 부모 기기는 최대 2명(엄마·아빠)까지만 연결할 수 있어요.</p></div>`;
+  }
   return `<div class="card ny-inv">
     <h2>⚡ 6자리 숫자로 5초 연결</h2>
     <p class="muted">엄마·아빠 화면에 뜬 숫자 6자리를 입력해요! (스마트폰·태블릿 모두 가능)</p>
