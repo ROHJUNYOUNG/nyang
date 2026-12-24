@@ -109,6 +109,9 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .ny-busy .ny-dots span{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin:0 3px;animation:nyPulse 1s infinite}
 .ny-busy .ny-dots span:nth-child(2){animation-delay:.2s}
 .ny-busy .ny-dots span:nth-child(3){animation-delay:.4s}
+body.parent{--pbg:light-dark(#FAF8F5,#17161B);--pcard:light-dark(#FFFFFF,#23222A);--pink:light-dark(#1F2430,#F3F2F7);--pacc:#4338CA;--psoft:light-dark(#EEF2FF,#2A2D4A);--muted:light-dark(#64605C,#A8A39E)}
+body.parent .card{border-radius:16px;box-shadow:0 2px 10px rgba(31,36,48,.05)}
+body.parent .hero{border-radius:18px;background:linear-gradient(135deg,#4338CA 0%,#3B82F6 100%);box-shadow:0 6px 18px rgba(67,56,202,.22)}
 body.parent main{padding-bottom:84px!important}
 </style>
 </head>
@@ -1069,7 +1072,7 @@ async function vKid(){
   if(ui.screen==='kakao')return `<div class="card"><h2>사파리에서 여는 중이에요</h2><a class="btn" href="${esc(ui.ext)}">사파리에서 열기</a><p class="muted">안 열리면 오른쪽 아래 공유 버튼 → 'Safari로 열기'를 눌러요.</p></div>`;
   if(ui.screen==='carry')return `<div class="card"><h2>홈 화면의 '냥공부 아이'에 넣어요</h2><p>받은 글은 아이 앱에 넣어야 해요.</p><ol class="steps"><li>아래 버튼으로 글을 복사해요.</li><li>홈 화면에서 '냥공부 아이'를 열고 '복사한 글 붙여 넣기'를 눌러요.</li></ol><button data-act="copy" data-text="${esc(ui.code)}">글 복사</button><button class="sub" data-act="go" data-s="home">여기서 처음 시작하기</button></div>`;
   if(!k&&IOS&&!installed()&&ui.screen!=='here')return `<div class="hero">${CAT_V2}<div><h2 style="color:#fff">홈 화면에 먼저 추가해요</h2><p>그러면 앱처럼 열려요</p></div></div><div class="card"><ol class="steps"><li>사파리 공유 버튼(네모에 위 화살표)을 눌러요.</li><li>'홈 화면에 추가' → '추가'를 눌러요.</li><li>홈 화면의 '냥공부 아이'를 열어 시작해요.</li></ol><p class="muted">여기서 시작한 기록은 홈 화면 앱으로 자동으로 넘어가지 않아요.</p></div><button class="sub" data-act="go" data-s="here">추가하지 않고 여기서 해 보기</button>`;
-  if(!k)return `<div class="top"><div class="who">아이 휴대폰</div></div><div class="hero">${CAT_V2}<div><h2 style="color:#fff">안녕! 나는 나비야</h2><p>이름을 알려 줄래?</p></div></div><div class="card"><input id="kname" placeholder="사랑" value="" aria-label="아이 이름"><button data-act="kinit">시작!</button></div>`;
+  if(!k)return `<div class="top"><div class="who">아이 휴대폰</div></div><div class="hero">${CAT_V2}<div><h2 style="color:#fff">안녕! 나는 나비야</h2><p>이름을 알려 줄래?</p></div></div><div class="card"><label for="kname">이름</label><input id="kname" placeholder="예: 사랑" value="" aria-label="아이 이름"><label for="kgrade" style="margin-top:8px">현재 학년 (매년 3월 1일 자동 진급!)</label><select id="kgrade" aria-label="아이 학년">${GRADE_LIST.map(g=>`<option value="${g}"${g==="초등 2학년"?" selected":""}>${g}</option>`).join("")}</select><button data-act="ny_kinit" style="margin-top:10px">시작!</button></div>`;
   if(!k.parents.length||ui.screen==='kpair')return vKidPair();
   const s=ui.screen;
   if(s==='study')return vKidStudy();
@@ -1154,7 +1157,7 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.kn&&o.sync.kn!==kid.kn){const _old=kid.kn;kid.kn=String(o.sync.kn).slice(0,12);if(typeof syncRenamedKidEverywhere==='function')syncRenamedKidEverywhere(r.key,_old,kid.kn)}if(o.sync.rules&&(p.rules.v||1)<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.kn&&o.sync.kn!==kid.kn){const _old=kid.kn;kid.kn=String(o.sync.kn).slice(0,12);if(typeof syncRenamedKidEverywhere==='function')syncRenamedKidEverywhere(r.key,_old,kid.kn)}if(o.sync.gr){kid.gr=String(o.sync.gr).slice(0,16);kid.gy=Number(o.sync.gy)||currentSchoolYear();if(typeof aiStore!=='undefined'){if(!aiStore.grades)aiStore.grades={};aiStore.grades[kid.kn]=kid.gr;if(typeof aiSave==='function')aiSave()}}if(o.sync.rules&&(p.rules.v||1)<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
         const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
@@ -1191,7 +1194,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
+      k.rulesV=o.v;if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}if(o.gr){k.grade=String(o.gr).slice(0,16);k.gradeYear=Number(o.gy)||currentSchoolYear();}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -1321,6 +1324,8 @@ function nyangNotify(title, body, kind) {
 }
 function alarmCard() {
   const isP = store.role === 'parent';
+  const kids = isP && P() ? (P().kids || []) : [];
+  const almTarget = ui.almTarget || 'all';
   return `<div class="card">
     <h3>⏰ 알람 · 알림 설정</h3>
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--ink)">
@@ -1331,9 +1336,13 @@ function alarmCard() {
       <input id="almon" type="checkbox" ${almCfg.on ? 'checked' : ''} style="width:20px;height:20px;flex:none">
       <span>⏰ 매일 공부 시간 알람 켜기</span>
     </label>
+    ${isP && kids.length > 1 ? `<div class="chips" style="margin:6px 0">
+      <button class="chip${almTarget === 'all' ? ' on' : ''}" data-act="ny_almtgt" data-k="all">전체 아이</button>
+      ${kids.map(k => `<button class="chip${almTarget === k.kk ? ' on' : ''}" data-act="ny_almtgt" data-k="${esc(k.kk)}">👧 ${esc(k.kn)}</button>`).join('')}
+    </div>` : ''}
     <div class="row" style="align-items:center;margin-top:6px">
       <input id="almtime" type="time" value="${esc(almCfg.time || '17:00')}" aria-label="공부 알람 시간" style="flex:1">
-      <button class="small" data-act="ny_savealm">${isP && typeof linked === 'function' && linked().length ? '저장 · 아이 기기 반영' : '저장'}</button>
+      <button class="small" data-act="ny_savealm">${isP && typeof linked === 'function' && linked().length ? '저장 · 기기 반영' : '저장'}</button>
     </div>
     <p class="muted" style="margin:6px 0 0">갤럭시 냥공부 키즈 앱에서는 앱이 꺼져 있어도 매일 지정된 시간에 공부 알람이 울리고, 게임 종료 5분·1분 전에 미리 알려 줘요.</p>
   </div>`;
@@ -1719,13 +1728,31 @@ function parentCloudCard() {
   </div>`;
 }
 
+function getRulesForTarget(tgt) {
+  const p = P();
+  if (!tgt || tgt === 'all') return p.rules;
+  if (!p.kidRules) p.kidRules = {};
+  if (!p.kidRules[tgt]) p.kidRules[tgt] = JSON.parse(JSON.stringify(p.rules));
+  return p.kidRules[tgt];
+}
+
 function vParentRulesV2() {
-  const r = P().rules;
-  return topbar('🪙 과목별 냥 보상표') + `<div class="card"><h2>🪙 과목별 냥 보상표</h2><p class="muted">공부 한 단위에 몇 냥을 줄지 정해요. (20냥 = 게임 1분)</p>
+  const p = P(), kids = p.kids || [];
+  const tgt = (kids.length > 1 && ui.ruleTarget && (ui.ruleTarget === 'all' || kids.some(k => k.kk === ui.ruleTarget))) ? ui.ruleTarget : (kids.length === 1 ? 'all' : 'all');
+  const r = getRulesForTarget(tgt);
+  const tgtKid = kids.find(k => k.kk === tgt);
+  const tgtLabel = tgtKid ? tgtKid.kn : '전체 아이';
+  return topbar('🪙 과목별 냥 보상표') + `<div class="card"><h2>🪙 과목별 냥 보상표</h2>
+  ${kids.length > 1 ? `<p class="muted" style="margin-top:0">아이가 둘 이상이면 아이마다 보상표를 따로 정해서 보낼 수 있어요!</p>
+  <div class="chips" style="margin:6px 0 12px">
+    <button class="chip${tgt === 'all' ? ' on' : ''}" data-act="ny_ruletgt" data-k="all">전체 공통</button>
+    ${kids.map(k => `<button class="chip${tgt === k.kk ? ' on' : ''}" data-act="ny_ruletgt" data-k="${esc(k.kk)}">👧 ${esc(k.kn)}</button>`).join('')}
+  </div>` : ''}
+  <p class="muted">공부 한 단위에 몇 냥을 줄지 정해요. (20냥 = 게임 1분)</p>
   ${r.rates.map((x, i) => `<div class="row" style="align-items:center"><input id="rs${i}" value="${esc(x.s)}" aria-label="과목"><input id="ru${i}" value="${esc(x.u)}" aria-label="단위"><input id="rp${i}" type="number" inputmode="numeric" min="0" step="20" value="${toNyang(x.p)}" aria-label="냥" style="max-width:5.5em"><span>냥</span></div>`).join('')}
-  <button class="small sub" data-act="addrate">과목 더하기</button>
+  <button class="small sub" data-act="ny_addrate">과목 더하기</button>
   <label for="rmax">하루 최대 (냥)</label><input id="rmax" type="number" inputmode="numeric" min="0" step="100" value="${toNyang(r.max)}">
-  <button data-act="ny_saverules">${linked().length ? '저장하고 아이에게 보내기' : '저장하기'}</button></div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
+  <button data-act="ny_saverules">${linked().length ? `저장하고 ${esc(tgtLabel)}에게 보내기` : '저장하기'}</button></div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 
 function vParentGrantV2() {
@@ -1748,6 +1775,9 @@ function vParentGrantV2() {
 }
 
 function vParentShopMgr() {
+  const p = P(), kids = p.kids || [];
+  const tgt = (kids.length > 1 && ui.shopTarget && (ui.shopTarget === 'all' || kids.some(k => k.kk === ui.shopTarget))) ? ui.shopTarget : 'all';
+  const tgtKid = kids.find(k => k.kk === tgt);
   const rewards = getParentRewards();
   return topbar('우리 집 가족 쿠폰 관리') +
     `<div class="card">
@@ -1762,7 +1792,11 @@ function vParentShopMgr() {
       <label for="rwn">필요한 냥 (예: 600)</label><input id="rwn" type="number" inputmode="numeric" value="600" step="100">
       <button data-act="ny_addrw">쿠폰 추가하기</button>
     </div>
-    <button class="ghost" data-act="ny_sendshop">아이 기기에 상점 반영하기</button>
+    ${kids.length > 1 ? `<div class="card"><p class="muted" style="margin:0 0 6px">어느 아이 기기에 보낼까요?</p><div class="chips">
+      <button class="chip${tgt === 'all' ? ' on' : ''}" data-act="ny_shoptgt" data-k="all">전체 아이</button>
+      ${kids.map(k => `<button class="chip${tgt === k.kk ? ' on' : ''}" data-act="ny_shoptgt" data-k="${esc(k.kk)}">👧 ${esc(k.kn)}</button>`).join('')}
+    </div></div>` : ''}
+    <button class="ghost" data-act="ny_sendshop">${tgtKid ? `${esc(tgtKid.kn)} 기기에 상점 반영하기` : '아이 기기에 상점 반영하기'}</button>
     <button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 
@@ -2111,9 +2145,14 @@ document.addEventListener('click', async e => {
   const a = b.dataset.act;
   if (a === 'wipe' && store.role === 'parent') {
     e.stopImmediatePropagation();
-    return requireParentPin('부모 화면의 모든 기록 초기화', () => {
-      store.parent = null; if (typeof idt !== 'undefined') { idt = ''; idtTill = 0; }
-      save(); toast('부모 기록을 초기화했어요.'); go('home');
+    return requireParentPin('부모 화면의 모든 기록 초기화 (AI 채점·오답·글쓰기 포함)', () => {
+      store.parent = null;
+      if (typeof idt !== 'undefined') { idt = ''; idtTill = 0; }
+      if (typeof aiStore !== 'undefined') {
+        aiStore.records = []; aiStore.writings = []; aiStore.reports = []; aiStore.grades = {};
+        if (typeof aiSave === 'function') aiSave();
+      }
+      save(); toast('부모 기록과 AI 채점·오답·글쓰기 기록을 모두 초기화했어요.'); go('home');
     });
   }
   if (!a.startsWith('ny_')) return;
@@ -2146,6 +2185,20 @@ document.addEventListener('click', async e => {
       syncRenamedKidEverywhere(kid.kk, oldNm, clean);
       toast(`아이 이름을 '${clean}'(으)로 바꾸고 과거 기록에도 모두 반영했어요!`); return render();
     }
+    if (a === 'ny_gradekid') {
+      const p = P(), kid = p && p.kids.find(x => x.kk === b.dataset.kk);
+      if (!kid || typeof aiStore === 'undefined') return;
+      const curG = (aiStore.grades && aiStore.grades[kid.kn]) || aiStore.grade || '초등 2학년';
+      const ng = prompt(`'${kid.kn}'의 학년을 입력해 주세요. (예: 초등 2학년, 초등 4학년)`, curG);
+      if (ng == null) return;
+      const cleanG = ng.trim().slice(0, 16);
+      if (!cleanG) return toast('학년을 입력해 주세요.');
+      if (!aiStore.grades) aiStore.grades = {};
+      aiStore.grades[kid.kn] = cleanG;
+      if (p.kids[0] && p.kids[0].kk === kid.kk) aiStore.grade = cleanG;
+      if (typeof aiSave === 'function') aiSave();
+      toast(`🎓 '${kid.kn}' 학년을 '${cleanG}'(으)로 저장했어요!`); return render();
+    }
     if (a === 'ny_cancelreq') {
       const k = K(), id = b.dataset.id, r = k && k.pending && k.pending[id];
       if (!r) return;
@@ -2176,6 +2229,13 @@ document.addEventListener('click', async e => {
       if (P()) { P().consent = { at: now(), ver: '2026-12-24' }; save(); }
       return go('home');
     }
+    if (a === 'ny_ruletgt') { ui.ruleTarget = b.dataset.k; return render(); }
+    if (a === 'ny_shoptgt') { ui.shopTarget = b.dataset.k; return render(); }
+    if (a === 'ny_almtgt') { ui.almTarget = b.dataset.k; return render(); }
+    if (a === 'ny_addrate') {
+      const r = getRulesForTarget(ui.ruleTarget || 'all');
+      r.rates.push({ s: '새 과목', u: '쪽', p: 1 }); save(); return render();
+    }
     if (a === 'ny_savealm') {
       almCfg.sound = !!$('#almsnd')?.checked;
       almCfg.on = !!$('#almon')?.checked;
@@ -2184,15 +2244,18 @@ document.addEventListener('click', async e => {
       almSave();
       nyangBeep('chime');
       if (store.role === 'parent' && P()) {
-        const p = P();
-        p.rules.alarm = { on: almCfg.on, time: almCfg.time };
-        p.rules.v = (p.rules.v || 1) + 1;
+        const p = P(), tgt = ui.almTarget || 'all';
+        const targetIds = tgt === 'all' ? p.kids.map(x => x.kk) : [tgt];
+        const baseR = getRulesForTarget(tgt);
+        baseR.alarm = { on: almCfg.on, time: almCfg.time };
+        baseR.v = (baseR.v || p.rules.v || 1) + 1;
+        if (tgt === 'all') p.rules.v = baseR.v;
         save();
-        if (typeof deliver === 'function' && p.kids.length) {
+        if (typeof deliver === 'function' && targetIds.length) {
           const note = almCfg.on ? `⏰ 매일 ${almCfg.time} 공부 알람이 켜졌어요!` : '⏰ 매일 공부 알람이 꺼졌어요.';
-          const code = await pack('U', { f: p.fam, ...p.rules, note }, p.sk);
+          const code = await pack('U', { f: p.fam, ...baseR, note }, p.sk);
           const out = { title: '공부 알람 반영', text: note, code };
-          return deliver(p.kids.map(x => x.kk), out);
+          return deliver(targetIds, out);
         }
       }
       toast(almCfg.on ? `⏰ 매일 ${almCfg.time} 공부 알람을 저장했어요!` : '알림 설정을 저장했어요!');
@@ -2276,9 +2339,10 @@ document.addEventListener('click', async e => {
       return go('out', out);
     }
     if (a === 'ny_saverules') {
-      const p = P();
-      const oldRates = p.rules.rates || [];
-      const oldMax = p.rules.max || 0;
+      const p = P(), tgt = ui.ruleTarget || 'all';
+      const curR = getRulesForTarget(tgt);
+      const oldRates = curR.rates || [];
+      const oldMax = curR.max || 0;
       const rates = oldRates.map((x, i) => {
         const ny = Math.max(0, parseInt($('#rp' + i)?.value) || 0);
         return { s: ($('#rs' + i)?.value || '').trim(), u: ($('#ru' + i)?.value || '').trim(), p: ny > 0 ? Math.max(1, Math.round(ny / NYANG_RATE)) : 0 };
@@ -2298,11 +2362,15 @@ document.addEventListener('click', async e => {
       const summary = diffs.length
         ? `공부 보상표가 바뀌었어요!\n${diffs.join('\n')}`
         : `공부 보상표를 확인해 주세요!\n${rates.map(x => `• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n')}\n• 하루 최대 ${fmtNyang(maxM)}`;
-      p.rules = { v: p.rules.v + 1, max: maxM, rates, ...(p.rules.shop ? { shop: p.rules.shop } : {}), ...(p.rules.locks ? { locks: p.rules.locks } : {}), ...(p.rules.alarm ? { alarm: p.rules.alarm } : {}) };
+      const nextV = Math.max(p.rules.v || 1, curR.v || 1) + 1;
+      const updated = { v: nextV, max: maxM, rates, ...(curR.shop || p.rules.shop ? { shop: curR.shop || p.rules.shop } : {}), ...(curR.locks || p.rules.locks ? { locks: curR.locks || p.rules.locks } : {}), ...(curR.alarm || p.rules.alarm ? { alarm: curR.alarm || p.rules.alarm } : {}) };
+      if (tgt === 'all') { p.rules = updated; }
+      else { if (!p.kidRules) p.kidRules = {}; p.kidRules[tgt] = updated; }
       save();
-      const code = await pack('U', { f: p.fam, ...p.rules, note: summary }, p.sk);
+      const targetIds = tgt === 'all' ? p.kids.map(x => x.kk) : [tgt];
+      const code = await pack('U', { f: p.fam, ...updated, note: summary }, p.sk);
       const out = { title: '보상표 보내기', text: `🪙 ${summary}`, code };
-      if (typeof deliver === 'function' && p.kids.length) return deliver(p.kids.map(x => x.kk), out);
+      if (typeof deliver === 'function' && targetIds.length) return deliver(targetIds, out);
       return go('out', out);
     }
     if (a === 'ny_tut') { return go('tut', { tutStep: 0 }); }
@@ -2322,12 +2390,18 @@ document.addEventListener('click', async e => {
       });
     }
     if (a === 'ny_sendshop') {
-      const p = P(); p.rules.v = (p.rules.v || 1) + 1; save();
+      const p = P(), tgt = ui.shopTarget || 'all';
+      const baseR = getRulesForTarget(tgt);
+      baseR.shop = getParentRewards();
+      baseR.v = Math.max(p.rules.v || 1, baseR.v || 1) + 1;
+      if (tgt === 'all') p.rules.v = baseR.v;
+      save();
       const rws = getParentRewards();
       const note = `우리 집 냥 상점 가족 쿠폰이 바뀌었어요!\n${rws.map(r => `• ${r.icon} ${r.name} (${fmtNyang(r.m)})`).join('\n')}`;
-      const code = await pack('U', { f: p.fam, ...p.rules, note }, p.sk);
+      const targetIds = tgt === 'all' ? p.kids.map(x => x.kk) : [tgt];
+      const code = await pack('U', { f: p.fam, ...baseR, note }, p.sk);
       const out = { title: '가족 쿠폰 보내기', text: `🏪 ${note}`, code };
-      if (typeof deliver === 'function' && p.kids.length) return deliver(p.kids.map(x => x.kk), out);
+      if (typeof deliver === 'function' && targetIds.length) return deliver(targetIds, out);
       return go('out', out);
     }
     if (a === 'ny_togapp') {

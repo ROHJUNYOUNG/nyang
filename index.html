@@ -1106,7 +1106,7 @@ const K=()=>store.kid;
 async function vKid(){
   document.body.className='kid';
   const k=K();
-  if(!k)return `<div class="top"><div class="who">아이 휴대폰</div></div><div class="hero">${CAT_V2}<div><h2 style="color:#fff">안녕! 나는 나비야</h2><p>이름을 알려 줄래?</p></div></div><div class="card"><input id="kname" placeholder="사랑" value="" aria-label="아이 이름"><button data-act="kinit">시작!</button></div>`;
+  if(!k)return `<div class="top"><div class="who">아이 휴대폰</div></div><div class="hero">${CAT_V2}<div><h2 style="color:#fff">안녕! 나는 나비야</h2><p>이름을 알려 줄래?</p></div></div><div class="card"><label for="kname">이름</label><input id="kname" placeholder="예: 사랑" value="" aria-label="아이 이름"><label for="kgrade" style="margin-top:8px">현재 학년 (매년 3월 1일 자동 진급!)</label><select id="kgrade" aria-label="아이 학년">${GRADE_LIST.map(g=>`<option value="${g}"${g==="초등 2학년"?" selected":""}>${g}</option>`).join("")}</select><button data-act="ny_kinit" style="margin-top:10px">시작!</button></div>`;
   if(!k.parents.length||ui.screen==='kpair')return vKidPair();
   const s=ui.screen;
   if(s==='study')return vKidStudy();
@@ -1190,7 +1190,7 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.kn&&o.sync.kn!==kid.kn){const _old=kid.kn;kid.kn=String(o.sync.kn).slice(0,12);if(typeof syncRenamedKidEverywhere==='function')syncRenamedKidEverywhere(r.key,_old,kid.kn)}if(o.sync.rules&&(p.rules.v||1)<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.kn&&o.sync.kn!==kid.kn){const _old=kid.kn;kid.kn=String(o.sync.kn).slice(0,12);if(typeof syncRenamedKidEverywhere==='function')syncRenamedKidEverywhere(r.key,_old,kid.kn)}if(o.sync.gr){kid.gr=String(o.sync.gr).slice(0,16);kid.gy=Number(o.sync.gy)||currentSchoolYear();if(typeof aiStore!=='undefined'){if(!aiStore.grades)aiStore.grades={};aiStore.grades[kid.kn]=kid.gr;if(typeof aiSave==='function')aiSave()}}if(o.sync.rules&&(p.rules.v||1)<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
         const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
@@ -1227,7 +1227,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
+      k.rulesV=o.v;if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}if(o.gr){k.grade=String(o.gr).slice(0,16);k.gradeYear=Number(o.gy)||currentSchoolYear();}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -2581,7 +2581,11 @@ function aiActiveKid(){
   return kids[0];
 }
 function aiGradeOf(kid){
-  return (kid&&aiStore.grades&&aiStore.grades[kid])||aiStore.grade||'초등 2학년';
+  const p=P();
+  const kObj=p&&p.kids&&p.kids.find(x=>x.kn===kid);
+  const raw=(kObj&&kObj.gr)||(kid&&aiStore.grades&&aiStore.grades[kid])||aiStore.grade||'초등 2학년';
+  const sy=kObj&&kObj.gy;
+  return typeof resolveAutoGrade==='function'?resolveAutoGrade(raw,sy):raw;
 }
 function aiKidBar(){
   const kids=aiAllKids();
