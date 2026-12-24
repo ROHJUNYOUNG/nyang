@@ -1090,7 +1090,7 @@ async function vKid(){
   ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}
   <p class="muted" style="margin:8px 0 0;font-size:12px;text-align:center">👨‍👩‍👧 부모님이 잠금 앱 목록과 공부 인증을 함께 관리해요</p></div>
   ${kidStreakBadge()}${kidLockPreviewCard()}
-  ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
+  ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><div style="display:flex;gap:4px"><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button><button class="small sub" style="color:#dc2626" data-act="ny_cancelreq" data-id="${esc(r.id)}">취소</button></div></li>`).join('')}</ul></div>`:''}
   ${boxCard()}
   ${kakaoIn(`<button data-act="clip">복사한 글 붙여 넣기</button>`+inbox('엄마·아빠가 카톡으로 보낸 승인 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
   ${k.hist.length?`<div class="card"><h3>이번 주</h3>${weekBars(k.hist.filter(h=>h.d>0&&h.s&&h.t>weekAgo()).map(h=>({s:h.s,m:h.d})))}<ul class="list">${k.hist.slice(-8).reverse().map(h=>`<li><span class="t">${esc(h.w)}<br><span class="muted">${fmtTime(h.t)}</span></span><span class="num ${h.d>=0?'plus':'minus'}">${h.d>=0?'+':''}${fmtNyang(Math.abs(h.d))}</span></li>`).join('')}</ul></div>`:''}`;
@@ -2087,6 +2087,22 @@ document.addEventListener('click', async e => {
   if (!a.startsWith('ny_')) return;
   e.stopImmediatePropagation();
   try {
+    if (a === 'ny_cancelreq') {
+      const k = K(), id = b.dataset.id, r = k && k.pending && k.pending[id];
+      if (!r) return;
+      if (!confirm(`'${r.s} ${r.a}${r.u}' 공부 인증 요청을 취소할까요?\n취소하면 엄마·아빠 대기 목록에서도 사라져요.`)) return;
+      if (Array.isArray(r.bx) && typeof commit === 'function' && typeof del === 'function') {
+        for (const x of r.bx) {
+          try { await commit([del(`boxes/${x.box}/req/${x.slot}`, x.ut)]); } catch (e) {}
+        }
+      }
+      delete k.pending[id];
+      k.hist.push({ t: now(), d: 0, w: `${r.s} ${r.a}${r.u} 요청 취소` });
+      save();
+      if (typeof tellNative === 'function') tellNative();
+      toast('공부 인증 요청을 취소했어요!');
+      return render();
+    }
     if (a === 'ny_delphoto') {
       const i = +b.dataset.i;
       if (Array.isArray(ui.photos)) {
