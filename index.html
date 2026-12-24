@@ -1187,7 +1187,7 @@ async function handleCode(raw){
     }
     if(type==='R'||type==='S'){
       const r=await unpack(code,()=>p.kids.map(x=>x.kk));const kid=kidByKey(r.key);const o=r.obj;
-      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.rules&&(p.rules.v||1)<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
+      if(type==='S'){if(Array.isArray(o.ap)||o.sync){if(Array.isArray(o.ap)){kid.apps=o.ap;kid.appsAt=o.t;kid.lockPkgs=o.ap.filter(x=>x.l).map(x=>x.p)}if(o.sync){kid.wallet=o.sync.w;if(o.sync.kn&&o.sync.kn!==kid.kn){kid.kn=String(o.sync.kn).slice(0,12);p.log.forEach(x=>{if(x.kk===r.key&&x.st==='wait')x.kn=kid.kn})}if(o.sync.rules&&(p.rules.v||1)<=1&&o.sync.rules.v>=1){p.rules={...p.rules,...o.sync.rules}}}save();return}if(o.doneId){const t=p.log.find(x=>x.id===o.doneId&&x.kk===r.key);if(t&&t.st==='wait'){t.st=o.g>0?'ok':'no';t.g=o.g||0;t.by=o.by||'다른 부모';const u=pics.get(t.id);if(u){URL.revokeObjectURL(u);pics.delete(t.id)}save()}return}if(p.seen.includes('S'+o.id)){toast('이미 본 알림이에요')}else{p.seen.push('S'+o.id);p.spends=[...(p.spends||[]),{kn:kid.kn,m:o.m,t:o.t,rw:o.rw||''}].slice(-30);if(o.rw)p.coupons=[...(p.coupons||[]),{id:o.id,kn:kid.kn,rw:o.rw,m:o.m,t:o.t,done:false}].slice(-30);save()}go('spend',{sp:{kn:kid.kn,m:o.m,t:o.t}});return}
       let l=p.log.find(x=>x.id===o.id&&x.kk===r.key);
       if(!l){
         const prev=p.log.filter(x=>x.kk===r.key&&x.h&&x.st!=='no'&&x.st!=='exp').find(x=>hamming(x.h,o.h)<=10);
@@ -1448,8 +1448,8 @@ async function syncInstalledAppsToParent() {
     if (typeof NATIVE !== 'undefined' && NATIVE && NyangNative.installedApps) {
       try { const parsed = JSON.parse(NyangNative.installedApps()); if (Array.isArray(parsed) && parsed.length) ap = parsed; } catch (e) {}
     }
-    const payload = { rules: k.rules, w: k.wallet };
-    const sigObj = { ps: ps.map(p => p.id).sort(), rules: k.rules, w: k.wallet, ap };
+    const payload = { rules: k.rules, w: k.wallet, kn: k.name };
+    const sigObj = { ps: ps.map(p => p.id).sort(), rules: k.rules, w: k.wallet, kn: k.name, ap };
     const sig = JSON.stringify(sigObj);
     if (sig === k.lastSyncSig) return;
     let body = { f: k.fam, id: rid(8), m: 0, sync: payload, ...(ap ? { ap } : {}), t: now() };
@@ -2163,7 +2163,7 @@ document.addEventListener('click', async e => {
       const nm = ($('#ny_myname')?.value || '').trim().slice(0, 12);
       if (!nm) return toast('이름을 입력해 주세요.');
       if (store.role === 'parent' && P()) { P().name = nm; save(); toast(`부모 이름을 '${nm}'(으)로 바꿨어요!`); return render(); }
-      if (store.role === 'kid' && K()) { K().name = nm; K().lastSyncSig = ''; save(); toast(`이름을 '${nm}'(으)로 바꿨어요!`); return render(); }
+      if (store.role === 'kid' && K()) { K().name = nm; K().lastSyncSig = ''; save(); syncInstalledAppsToParent(); toast(`이름을 '${nm}'(으)로 바꿨어요! 엄마·아빠 화면에도 곧 반영돼요.`); return render(); }
       return;
     }
     if (a === 'ny_renamekid') {
