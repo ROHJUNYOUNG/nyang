@@ -1899,8 +1899,8 @@ function parentNavBar() {
   return `<nav class="ny-nav no-print" aria-label="부모 메뉴">
     <button class="${s === 'home' || s === 'req' ? 'on' : ''}" data-act="go" data-s="home">🏠<span>홈${pendCnt ? `(${pendCnt})` : ''}</span></button>
     ${hasAi ? `<button class="${aiOn && (curTab === 'grade' || curTab === 'writing') ? 'on' : ''}" data-act="ny_aitab" data-t="grade">🤖<span>AI 채점</span></button>` : ''}
-    ${hasAi ? `<button class="${aiOn && (curTab === 'notes' || curTab === 'report') ? 'on' : ''}" data-act="ny_aitab" data-t="notes">📝<span>오답${openW ? `(${openW})` : ''}</span></button>` : ''}
-    <button class="${s === 'settings' || s === 'rules' || s === 'pair' ? 'on' : ''}" data-act="go" data-s="settings">⚙️<span>설정</span></button>
+    ${hasAi ? `<button class="${aiOn && (curTab === 'hist' || curTab === 'report') ? 'on' : ''}" data-act="ny_aitab" data-t="hist">📂<span>기록</span></button>` : ''}
+    ${hasAi ? `<button class="${aiOn && curTab === 'notes' ? 'on' : ''}" data-act="ny_aitab" data-t="notes">📝<span>오답${openW ? `(${openW})` : ''}</span></button>` : ''}
   </nav>`;
 }
 
@@ -3058,12 +3058,16 @@ function vParentAi(){
   const tab=ui.aitab||'grade';
   const openCnt=aiOpenWrongCount();
   const usageStr=aiStore.usage?`오늘 ${aiStore.usage.dayCount}/${aiStore.usage.dayLimit}회 · 이번 달 ${aiStore.usage.monthCount}/${aiStore.usage.monthLimit}회`:'';
-  const tabs=`<div class="chips" style="margin-bottom:12px">
+  const isNewMode=(tab==='grade'||tab==='writing');
+  const isHistMode=(tab==='hist'||tab==='report');
+  const subTabs=isNewMode?`<div class="chips" style="margin-bottom:12px">
     <button class="chip${tab==='grade'?' on':''}" data-act="ai_tab" data-t="grade">📷 문제집 채점</button>
     <button class="chip${tab==='writing'?' on':''}" data-act="ai_tab" data-t="writing">✍️ 글쓰기 첨삭</button>
-    <button class="chip${tab==='notes'?' on':''}" data-act="ai_tab" data-t="notes">📝 오답노트${openCnt?` (${openCnt})`:''}</button>
-    <button class="chip${tab==='report'?' on':''}" data-act="ai_tab" data-t="report">📊 주간 리포트</button>
-  </div>`;
+  </div>`:isHistMode?`<div class="chips" style="margin-bottom:12px">
+    <button class="chip${tab==='hist'&&(ui.aihsub||'grade')==='grade'?' on':''}" data-act="ai_hsub" data-h="grade">📷 채점 기록</button>
+    <button class="chip${tab==='hist'&&ui.aihsub==='writing'?' on':''}" data-act="ai_hsub" data-h="writing">✍️ 글쓰기 보관함</button>
+    <button class="chip${tab==='report'?' on':''}" data-act="ai_tab" data-t="report">📊 주간 리포트·PDF</button>
+  </div>`:'';
 
   if(!aiStore.pin){
     return topbar('AI 채점 · 오답노트')+`<div class="card">
@@ -3085,27 +3089,19 @@ function vParentAi(){
     const busy=!!ui.aibusy;
     const inReq=!!ui.aireqid;
     const kidRecs=aiStore.records.filter(r=>(r.kidName||'아이')===selKid);
-    const latest=inReq?(ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):null):(ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):kidRecs[0]);
+    const latest=ui.airecid?aiStore.records.find(r=>r.id===ui.airecid):null;
     body=`<div class="card">
-      <h2>문제집 사진 AI 채점 · ${esc(selKid)} (${esc(aiGradeOf(selKid))})</h2>
-      <p class="muted">채점 전 사진을 찍으면 가장 정확해요. ${esc(usageStr)}</p>
+      <h2>새 문제집 AI 채점 · ${esc(selKid)} (${esc(aiGradeOf(selKid))})</h2>
+      <p class="muted">채점 전 사진을 찍으면 가장 정확해요. 결과는 자동으로 '📂 기록'과 '📝 오답'에 저장돼요. ${esc(usageStr)}</p>
       ${inReq?'':`<div class="row" style="gap:8px">
         <div style="flex:1"><label for="aikid">아이</label><select id="aikid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
         <div style="flex:1"><label for="aisubj">과목</label><select id="aisubj">${['수학','국어','영어'].map(s=>`<option value="${s}"${s===selSubj?' selected':''}>${s}</option>`).join('')}</select></div>
       </div>`}
       ${ui.aiprev?`<img class="photo" src="${ui.aiprev}" alt="채점할 사진">`:''}
-      ${busy?aiBusyCard('나비 선생님이 문제를 꼼꼼히 채점하고 있어요!','조금만 기다려 주세요 (약 5~15초)'):inReq?'':`<label class="file">${ui.aiprev?'다른 사진으로 채점하기':'문제집 사진 찍기 / 앨범 선택'}<input type="file" accept="image/*" data-act="aiphoto"></label>`}
+      ${busy?aiBusyCard('나비 선생님이 문제를 꼼꼼히 채점하고 있어요!','조금만 기다려 주세요 (약 5~15초)'):inReq?'':`<label class="file">${ui.aiprev?'다른 사진으로 채점하기':'📸 새 문제집 사진 찍기 / 선택'}<input type="file" accept="image/*" data-act="aiphoto"></label>`}
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${ui.aiprev&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrygrade">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
-    ${!busy&&latest?aiRenderRecord(latest):''}
-    ${!inReq&&kidRecs.length?(()=>{
-      const rcat=ui.aircat||'전체';
-      const cats=['전체',...new Set(['수학','국어','영어',...kidRecs.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||kidRecs.some(r=>(r.subject||'기타')===c));
-      const flist=rcat==='전체'?kidRecs:kidRecs.filter(r=>(r.subject||'기타')===rcat);
-      return `<div class="card"><h3>📂 ${esc(selKid)} 과목별 채점 기록 (${flist.length}건)</h3>
-        <div class="chips" style="margin:6px 0 10px">${cats.map(c=>{const cnt=c==='전체'?kidRecs.length:kidRecs.filter(r=>(r.subject||'기타')===c).length;return `<button class="chip${rcat===c?' on':''}" data-act="ai_rcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
-        <ul class="list">${flist.slice(0,20).map(r=>`<li><span class="t"><b>[${esc(r.subject||'기타')}] ${esc(r.unit||r.subject)}</b> (${r.correct}/${r.total})<br><span class="muted">${esc(r.date)}</span></span><button class="small sub" data-act="ai_openrec" data-rid="${esc(r.id)}">보기</button></li>`).join('')||'<li>이 카테고리에 기록이 없어요.</li>'}</ul></div>`;
-    })():''}`;
+    ${!busy&&latest?aiRenderRecord(latest):''}`;
   } else if(tab==='writing'){
     const kids=aiAllKids();
     const selKid=aiActiveKid();
@@ -3113,10 +3109,9 @@ function vParentAi(){
     const busy=!!ui.aibusy;
     const inReq=!!ui.aireqid;
     const wlist=Array.isArray(ui.aiwlist)?ui.aiwlist:(ui.aiwprev?[ui.aiwprev]:[]);
-    const kidWrs=aiStore.writings.filter(w=>(w.kidName||'아이')===selKid);
-    const latestW=inReq?(ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):null):(ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):kidWrs[0]);
+    const latestW=ui.aiwid?aiStore.writings.find(w=>w.id===ui.aiwid):null;
     body=`<div class="card">
-      <h2>글쓰기 AI 첨삭 · ${esc(selKid)} (${esc(aiGradeOf(selKid))})</h2>
+      <h2>새 글쓰기 AI 첨삭 · ${esc(selKid)} (${esc(aiGradeOf(selKid))})</h2>
       <p class="muted">일기가 여러 장이어도 최대 4장까지 올려 한 번에 첨삭하고, 그림자 없이 반듯하게 펴서 이미지로 저장할 수 있어요. ${esc(usageStr)}</p>
       ${inReq?'':`<div class="row" style="gap:8px">
         <div style="flex:1"><label for="aiwkid">아이</label><select id="aiwkid">${kids.map(n=>`<option value="${esc(n)}"${n===selKid?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
@@ -3138,15 +3133,43 @@ function vParentAi(){
       `}
       ${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>${wlist.length&&!busy?`<button class="ghost" style="margin-top:6px" data-act="ai_retrywrite">🔄 이 사진으로 다시 시도하기</button>`:''}`:''}
     </div>
-    ${!busy&&latestW?aiRenderWriting(latestW):''}
-    ${!inReq&&kidWrs.length?(()=>{
+    ${!busy&&latestW?aiRenderWriting(latestW):''}`;
+  } else if(tab==='hist'){
+    const selKid=aiActiveKid();
+    const hsub=ui.aihsub||'grade';
+    if(hsub==='grade'){
+      const kidRecs=aiStore.records.filter(r=>(r.kidName||'아이')===selKid);
+      const rcat=ui.aircat||'전체';
+      const cats=['전체',...new Set(['수학','국어','영어',...kidRecs.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||kidRecs.some(r=>(r.subject||'기타')===c));
+      const flist=rcat==='전체'?kidRecs:kidRecs.filter(r=>(r.subject||'기타')===rcat);
+      const openRec=ui.aihrecid?kidRecs.find(r=>r.id===ui.aihrecid):null;
+      const byDate={};flist.forEach(r=>{const d=r.date||'기타';(byDate[d]=byDate[d]||[]).push(r)});
+      const dates=Object.keys(byDate).sort().reverse();
+      body=`<div class="card">
+        <h2>📂 ${esc(selKid)} 채점 기록 (${flist.length}건)</h2>
+        <div class="chips" style="margin:6px 0 10px">${cats.map(c=>{const cnt=c==='전체'?kidRecs.length:kidRecs.filter(r=>(r.subject||'기타')===c).length;return `<button class="chip${rcat===c?' on':''}" data-act="ai_rcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
+        ${!dates.length?'<p class="muted">아직 저장된 채점 기록이 없어요. 아래 [🤖 AI 채점]에서 첫 채점을 해 보세요!</p>':dates.map(dt=>`
+          <div class="muted" style="font-size:13px;font-weight:700;margin:12px 0 4px">📅 ${esc(dt)}</div>
+          <ul class="list">${byDate[dt].map(r=>`<li><span class="t"><b>[${esc(r.subject||'기타')}] ${esc(r.unit||r.subject)}</b> (${r.correct}/${r.total})</span><button class="small sub" data-act="ai_hopenrec" data-rid="${esc(r.id)}">보기</button></li>`).join('')}</ul>
+        `).join('')}
+      </div>${openRec?aiRenderRecord(openRec):''}`;
+    } else {
+      const kidWrs=aiStore.writings.filter(w=>(w.kidName||'아이')===selKid);
       const wcat=ui.aiwcat||'전체';
       const wcats=['전체',...new Set(['일기','독후감','체험문','글짓기',...kidWrs.map(w=>w.writingType||'글쓰기')])].filter(c=>c==='전체'||kidWrs.some(w=>(w.writingType||'글쓰기')===c));
       const wflist=wcat==='전체'?kidWrs:kidWrs.filter(w=>(w.writingType||'글쓰기')===wcat);
-      return `<div class="card"><h3>📂 ${esc(selKid)} 종류별 글쓰기 보관함 (${wflist.length}편)</h3>
+      const openW=ui.aihwId?kidWrs.find(w=>w.id===ui.aihwId):null;
+      const byDate={};wflist.forEach(w=>{const d=w.date||'기타';(byDate[d]=byDate[d]||[]).push(w)});
+      const dates=Object.keys(byDate).sort().reverse();
+      body=`<div class="card">
+        <h2>✍️ ${esc(selKid)} 글쓰기 보관함 (${wflist.length}편)</h2>
         <div class="chips" style="margin:6px 0 10px">${wcats.map(c=>{const cnt=c==='전체'?kidWrs.length:kidWrs.filter(w=>(w.writingType||'글쓰기')===c).length;return `<button class="chip${wcat===c?' on':''}" data-act="ai_wcat" data-c="${esc(c)}">${esc(c)} (${cnt})</button>`}).join('')}</div>
-        <ul class="list">${wflist.slice(0,20).map(w=>`<li><span class="t"><b>[${esc(w.writingType||'글쓰기')}] ${esc(w.title||w.writingType)}</b><br><span class="muted">${esc(w.date)}</span></span><button class="small sub" data-act="ai_openw" data-wid="${esc(w.id)}">보기</button></li>`).join('')||'<li>이 카테고리에 글이 없어요.</li>'}</ul></div>`;
-    })():''}`;
+        ${!dates.length?'<p class="muted">아직 저장된 글쓰기 기록이 없어요.</p>':dates.map(dt=>`
+          <div class="muted" style="font-size:13px;font-weight:700;margin:12px 0 4px">📅 ${esc(dt)}</div>
+          <ul class="list">${byDate[dt].map(w=>`<li><span class="t"><b>[${esc(w.writingType||'글쓰기')}] ${esc(w.title||w.writingType)}</b></span><button class="small sub" data-act="ai_hopenw" data-wid="${esc(w.id)}">보기</button></li>`).join('')}</ul>
+        `).join('')}
+      </div>${openW?aiRenderWriting(openW):''}`;
+    }
   } else if(tab==='notes'){
     const selKid=aiActiveKid();
     const kidRecs=aiStore.records.filter(r=>(r.kidName||'아이')===selKid);
@@ -3217,15 +3240,15 @@ function vParentAi(){
     </div>`;
   }
 
-  return topbar(ui.aireqid?'공부 인증 AI 채점 · 승인':'AI 채점 · 오답노트')+
-    (ui.aireqid?`<button class="sub" style="margin-bottom:8px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 사진만 보고 승인하기</button>`:aiKidBar()+tabs)+
+  const pageTitle=ui.aireqid?'공부 인증 AI 채점 · 승인':tab==='notes'?'📝 오답노트':isHistMode?'📂 학습 기록 · 리포트':'🤖 AI 채점';
+  return topbar(pageTitle)+
+    (ui.aireqid?`<button class="sub" style="margin-bottom:8px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 사진만 보고 승인하기</button>`:aiKidBar()+subTabs)+
     body+aiQuickApproveCard()+
-    (ui.aireqid?'':`<details style="margin:12px 0"><summary class="muted">AI 암호 · 아이별 학년 설정</summary><div class="card">
+    (ui.aireqid||!isNewMode?'':`<details style="margin:12px 0"><summary class="muted">AI 암호 · 아이별 학년 설정</summary><div class="card">
       ${aiAllKids().map((kn,i)=>`<label for="aigr_${i}">${esc(kn)} 학년</label><input id="aigr_${i}" data-kid="${esc(kn)}" value="${esc(aiGradeOf(kn))}">`).join('')}
       <label for="aipin2">부모 AI 암호 변경</label><input id="aipin2" type="password" inputmode="numeric" value="${esc(aiStore.pin)}">
       <button class="small sub" data-act="ai_updcfg">저장</button>
-    </div></details>
-    <button class="sub" data-act="go" data-s="home">처음으로</button>`);
+    </div></details>`);
 }
 
 function aiReqBtn(l){
@@ -3344,6 +3367,9 @@ document.addEventListener('click',async e=>{
     }
     if(a==='ai_selkid'){ui.aifkid=b.dataset.k;ui.aikid=b.dataset.k;ui.airecid='';ui.aiwid='';return render()}
     if(a==='ai_tab'){ui.aitab=b.dataset.t;ui.aierr='';return render()}
+    if(a==='ai_hsub'){ui.aitab='hist';ui.aihsub=b.dataset.h;ui.aihrecid='';ui.aihwId='';return render()}
+    if(a==='ai_hopenrec'){ui.aihrecid=b.dataset.rid;return render()}
+    if(a==='ai_hopenw'){ui.aihwId=b.dataset.wid;return render()}
     if(a==='ai_mode'){ui.aimode=b.dataset.m;return render()}
     if(a==='ai_filt'){ui.aifilt=b.dataset.f;return render()}
     if(a==='ai_rcat'){ui.aircat=b.dataset.c;return render()}
