@@ -1124,7 +1124,7 @@ async function vKid(){
   ${k.wallet>0?'<button class="ghost" data-act="go" data-s="spend">🏪 냥 상점 (게임·보상)</button>':''}
   <p class="muted" style="margin:8px 0 0;font-size:12px;text-align:center">👨‍👩‍👧 부모님이 잠금 앱 목록과 공부 인증을 함께 관리해요</p></div>
   ${kidStreakBadge()}${kidLockPreviewCard()}
-  ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button></li>`).join('')}</ul></div>`:''}
+  ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><div style="display:flex;gap:4px"><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button><button class="small sub" style="color:#dc2626" data-act="ny_cancelreq" data-id="${esc(r.id)}">취소</button></div></li>`).join('')}</ul></div>`:''}
   ${boxCard()}
   ${kakaoIn(inbox('엄마·아빠가 카톡으로 보낸 승인 메시지를 꾹 눌러 복사해서 붙여 넣어요.'))}
   ${k.hist.length?`<div class="card"><h3>이번 주</h3>${weekBars(k.hist.filter(h=>h.d>0&&h.s&&h.t>weekAgo()).map(h=>({s:h.s,m:h.d})))}<ul class="list">${k.hist.slice(-8).reverse().map(h=>`<li><span class="t">${esc(h.w)}<br><span class="muted">${fmtTime(h.t)}</span></span><span class="num ${h.d>=0?'plus':'minus'}">${h.d>=0?'+':''}${fmtNyang(Math.abs(h.d))}</span></li>`).join('')}</ul></div>`:''}`;
@@ -1167,7 +1167,7 @@ function vSettings(){
   const other=store.role==='kid'?'부모':'아이';
   const me=store.role==='kid'?K():P();
   return topbar('설정')+`
-  ${store.role==='kid'?`${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${(me.pinHash||me.pin)?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>${alarmCard()}${parentCloudCard()}`}
+  ${store.role==='kid'?`${renameProfileCard()}${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`${renameProfileCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이가 스마트폰과 태블릿을 둘 다 쓰면 각각 연결할 수 있어요. (예: 하나 폰, 하나 탭)</p><ul class="list">${me.kids.map(x=>`<li><span class="t">${esc(x.kn)}</span><div style="display:flex;gap:4px"><button class="small sub" data-act="ny_renamekid" data-kk="${esc(x.kk)}">이름</button><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></div></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${(me.pinHash||me.pin)?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>${alarmCard()}${parentCloudCard()}`}
   <div class="card"><details><summary style="font-weight:700;cursor:pointer">⚙️ 고급 · 수동 백업 · 데이터 초기화</summary><div style="margin-top:10px"><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
   <button class="sub" data-act="backup">백업 코드 복사</button>
   <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button><hr style="border:0;border-top:1px solid var(--soft);margin:14px 0"><button class="bad" data-act="wipe">이 역할 기록 지우기</button></div></details></div>
@@ -2095,6 +2095,18 @@ function requireParentPin(actionLabel, onPass, forceChange) {
   };
 }
 
+function renameProfileCard() {
+  const isP = store.role === 'parent';
+  const cur = isP ? (P()?.name || '') : (K()?.name || '');
+  return `<div class="card">
+    <h3>✏️ ${isP ? '내 이름 (부모)' : '내 이름'} 바꾸기</h3>
+    <div class="row" style="align-items:center">
+      <input id="ny_myname" value="${esc(cur)}" maxlength="12" placeholder="${isP ? '예: 엄마, 아빠' : '예: 하나, 사랑 탭'}" aria-label="이름">
+      <button class="small" data-act="ny_renameme" style="flex:none">변경</button>
+    </div>
+  </div>`;
+}
+
 function kidInviteCard() {
   if (!FB) return '';
   return `<div class="card ny-inv">
@@ -2148,6 +2160,40 @@ document.addEventListener('click', async e => {
   if (!a.startsWith('ny_')) return;
   e.stopImmediatePropagation();
   try {
+    if (a === 'ny_renameme') {
+      const nm = ($('#ny_myname')?.value || '').trim().slice(0, 12);
+      if (!nm) return toast('이름을 입력해 주세요.');
+      if (store.role === 'parent' && P()) { P().name = nm; save(); toast(`부모 이름을 '${nm}'(으)로 바꿨어요!`); return render(); }
+      if (store.role === 'kid' && K()) { K().name = nm; K().lastSyncSig = ''; save(); toast(`이름을 '${nm}'(으)로 바꿨어요!`); return render(); }
+      return;
+    }
+    if (a === 'ny_renamekid') {
+      const p = P(), kid = p && p.kids.find(x => x.kk === b.dataset.kk);
+      if (!kid) return;
+      const nn = prompt(`'${kid.kn}'의 새 이름을 입력해 주세요. (예: 사랑 폰, 사랑 탭)`, kid.kn);
+      if (nn == null) return;
+      const clean = nn.trim().slice(0, 12);
+      if (!clean) return toast('이름을 입력해 주세요.');
+      kid.kn = clean;
+      p.log.forEach(l => { if (l.kk === kid.kk && l.st === 'wait') l.kn = clean; });
+      save(); toast(`아이 기기 이름을 '${clean}'(으)로 바꿨어요!`); return render();
+    }
+    if (a === 'ny_cancelreq') {
+      const k = K(), id = b.dataset.id, r = k && k.pending && k.pending[id];
+      if (!r) return;
+      if (!confirm(`'${r.s} ${r.a}${r.u}' 공부 인증 요청을 취소할까요?\n취소하면 엄마·아빠 대기 목록에서도 사라져요.`)) return;
+      if (Array.isArray(r.bx) && typeof commit === 'function' && typeof del === 'function') {
+        for (const x of r.bx) {
+          try { await commit([del(`boxes/${x.box}/req/${x.slot}`, x.ut)]); } catch (e) {}
+        }
+      }
+      delete k.pending[id];
+      k.hist.push({ t: now(), d: 0, w: `${r.s} ${r.a}${r.u} 요청 취소` });
+      save();
+      if (typeof tellNative === 'function') tellNative();
+      toast('공부 인증 요청을 취소했어요!');
+      return render();
+    }
     if (a === 'ny_delphoto') {
       const i = +b.dataset.i;
       if (Array.isArray(ui.photos)) {
