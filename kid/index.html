@@ -2076,7 +2076,8 @@ function vParentPlanMgr() {
       <p class="muted" style="margin:0;font-size:13px;line-height:1.6">
         • 현재 <b>베타 테스트 기간</b>으로 결제 없이 모든 요금제 전환·형제 추가 동선을 바로 체험하실 수 있어요.<br>
         • 정식 출시 후 웹(카드·간편결제) 및 앱스토어·구글플레이 정기결제가 연동됩니다.<br>
-        • 결제 후 7일 이내 미사용 시 전액 환불 · 언제든 다음 결제 전 해지 가능 (<a href="terms.html" target="_blank">이용약관</a>)
+        • 결제 후 7일 이내 미사용 시 전액 환불 · 언제든 다음 결제 전 해지 가능 (<a href="terms.html" target="_blank">이용약관</a>)<br>
+        • <b>AI 플러스 → 기본</b>으로 변경해도 기존 AI 기록·오답·일기는 <b>삭제되지 않고 안전하게 보관</b>되며, 다시 AI 플러스로 올리면 즉시 복원돼요.
       </p>
     </div>
     <button class="sub" data-act="go" data-s="settings">설정으로 돌아가기</button>`;
@@ -2845,9 +2846,12 @@ document.addEventListener('click', async e => {
       const p = P(), sub = ensureParentSub(p), next = b.dataset.v === 'basic' ? 'basic' : 'ai_plus';
       const nextPr = calcSubPrice({ ...sub, plan: next });
       const nm = next === 'ai_plus' ? 'AI 플러스' : '기본 요금제';
-      if (!confirm(`'${nm}'(으)로 변경할까요?\n예상 요금: ${nextPr.total.toLocaleString('ko-KR')}원/${nextPr.unit}\n(현재 베타 테스트 중으로 결제 없이 바로 전환됩니다.)`)) return;
+      const msg = next === 'basic'
+        ? `'기본 요금제'로 변경할까요?\n예상 요금: ${nextPr.total.toLocaleString('ko-KR')}원/${nextPr.unit}\n\n• AI 채점 · 기록 · 오답 탭은 잠기지만, 기존 AI 기록은 삭제되지 않고 안전하게 보관돼요.\n• 나중에 AI 플러스로 다시 올리면 기존 기록이 그대로 열려요!\n• 필요하시면 전환 전 '기록 → PDF 모음집'으로 미리 저장해 두세요.`
+        : `'AI 플러스'로 업그레이드할까요?\n예상 요금: ${nextPr.total.toLocaleString('ko-KR')}원/${nextPr.unit}\n• AI 채점 · 학습 기록 · 오답노트 · 일기 첨삭이 모두 열려요!\n(현재 베타 테스트 중으로 결제 없이 바로 전환됩니다.)`;
+      if (!confirm(msg)) return;
       sub.plan = next; save();
-      toast(next === 'ai_plus' ? '✨ AI 플러스로 업그레이드했어요!' : '🪙 기본 요금제로 전환했어요.');
+      toast(next === 'ai_plus' ? '✨ AI 플러스로 업그레이드했어요! 기존 기록도 모두 열렸어요.' : '🪙 기본 요금제로 전환했어요. 기존 AI 기록은 안전하게 보관됩니다.');
       return render();
     }
     if (a === 'ny_sibadj') {
