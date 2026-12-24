@@ -1194,7 +1194,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}if(o.gr){k.grade=String(o.gr).slice(0,16);k.gradeYear=Number(o.gy)||currentSchoolYear();}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
+      k.rulesV=o.v;if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}if(o.gr){k.grade=String(o.gr).slice(0,16);k.gradeYear=Number(o.gy)||currentSchoolYear();}if(o.ph){k.parentPinHash=String(o.ph);if(o.pf)k.parentFam=String(o.pf);}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -2105,7 +2105,14 @@ function requireParentPin(actionLabel, onPass, forceChange) {
       const v2 = (wrap.querySelector('#nypin2')?.value || '').trim();
       if (v1 !== v2) return toast('PIN 확인이 일치하지 않아요.');
       p.pinHash = await hashParentPin(p, v1); delete p.pin; p.pinFail = 0; p.pinWaitUntil = 0;
+      p.rules.v = (p.rules.v || 1) + 1;
       save(); close();
+      if (FB && typeof linked === 'function' && linked().length && typeof enqueue === 'function') {
+        pack('U', { f: p.fam, ...p.rules, ph: p.pinHash, pf: p.fam }, p.sk).then(code => {
+          linked().forEach(kid => enqueue(kid.id, 'dn', code));
+          flush().catch(() => {});
+        }).catch(() => {});
+      }
       toast('🔐 부모 보안 PIN을 안전하게 저장했어요!');
       onPass ? onPass() : render();
     }
@@ -2117,11 +2124,11 @@ function syncRenamedKidEverywhere(kk, oldName, newName) {
   (p.log || []).forEach(l => { if (l.kk === kk || (oldName && l.kn === oldName)) l.kn = newName; });
   (p.spends || []).forEach(x => { if (oldName && x.kn === oldName) x.kn = newName; });
   (p.coupons || []).forEach(x => { if (oldName && x.kn === oldName) x.kn = newName; });
-  if (typeof aiStore !== 'undefined' && oldName) {
-    (aiStore.records || []).forEach(r => { if (r.kidName === oldName) r.kidName = newName; });
-    (aiStore.writings || []).forEach(w => { if (w.kidName === oldName) w.kidName = newName; });
-    (aiStore.reports || []).forEach(rp => { if (rp.kidName === oldName) rp.kidName = newName; });
-    if (aiStore.grades && aiStore.grades[oldName]) {
+  if (typeof aiStore !== 'undefined') {
+    (aiStore.records || []).forEach(r => { if ((kk && r.kidKey === kk) || (oldName && r.kidName === oldName)) { r.kidName = newName; if (kk) r.kidKey = kk; } });
+    (aiStore.writings || []).forEach(w => { if ((kk && w.kidKey === kk) || (oldName && w.kidName === oldName)) { w.kidName = newName; if (kk) w.kidKey = kk; } });
+    (aiStore.reports || []).forEach(rp => { if ((kk && rp.kidKey === kk) || (oldName && rp.kidName === oldName)) { rp.kidName = newName; if (kk) rp.kidKey = kk; } });
+    if (oldName && aiStore.grades && aiStore.grades[oldName]) {
       aiStore.grades[newName] = aiStore.grades[oldName];
       delete aiStore.grades[oldName];
     }
@@ -2166,6 +2173,36 @@ function vFaqV2(){return topbar("안내")+"<div class=\"card\"><p>도움이 필�
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'INPUT') return;
   const a = b.dataset.act;
+  if ((a === 'wipe' || a === 'restore') && store.role === 'kid') {
+    e.stopImmediatePropagation();
+    const label = a === 'wipe' ? '아이 기기 기록 초기화' : '백업 코드 되살리기';
+    if (typeof NATIVE !== 'undefined' && NATIVE && typeof nativePin === 'function') {
+      if (!(await nativePin(`${label}를 진행하려면 부모 PIN을 입력해 주세요.`))) return toast('부모 PIN 확인이 필요해요.');
+    } else {
+      const k = K();
+      if (k && k.parentPinHash) {
+        const entered = prompt(`🔒 ${label}\n부모 앱에서 설정한 부모 보안 PIN을 입력해 주세요.`);
+        if (entered == null) return;
+        const h = hex(await sha('nyang-pin-v1|' + (k.parentFam || k.fam || 'fam') + '|' + entered.trim()));
+        if (h !== k.parentPinHash) return toast('부모 보안 PIN이 맞지 않아요.');
+      } else {
+        const okTxt = prompt(`🔒 ${label} (부모 전용)\n아이 임의 초기화를 막기 위해 아래 칸에 '부모확인' 네 글자를 입력해 주세요.`);
+        if ((okTxt || '').trim() !== '부모확인') return toast('취소되었어요.');
+      }
+    }
+    if (a === 'wipe') {
+      store.kid = null; if (typeof idt !== 'undefined') { idt = ''; idtTill = 0; }
+      save(); toast('아이 기기 기록을 초기화했어요.'); return go('home');
+    } else {
+      const v = ($('#restore')?.value || '').trim();
+      const m = v.match(/NSBAK\.([A-Za-z0-9_-]+)/);
+      if (!m) return toast('백업 코드가 아니에요.');
+      const parsed = JSON.parse(dec.decode(ub64(m[1])));
+      if (!parsed.kid) return toast('아이 화면 백업 코드가 아니에요.');
+      store = { role: 'kid', parent: null, kid: parsed.kid };
+      save(); toast('백업을 되살렸어요!'); return go('home');
+    }
+  }
   if (a === 'wipe' && store.role === 'parent') {
     e.stopImmediatePropagation();
     return requireParentPin('부모 화면의 모든 기록 초기화 (AI 채점·오답·글쓰기 포함)', () => {
