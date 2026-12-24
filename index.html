@@ -1024,7 +1024,7 @@ async function vParent(){
   if(!p.kids.length)kidsHtml=`<div class="card"><h2>아이 휴대폰과 짝짓기</h2><p>처음 한 번만 하면 돼요. 두 휴대폰을 나란히 두고 시작하세요.</p><button data-act="go" data-s="pair">짝짓기 시작</button></div>`;
   else kidsHtml=`<div class="card"><h3>이번 주 아이가 모은 냥 🪙</h3>${p.kids.map(k=>{const its=wk.filter(l=>l.kk===k.kk);const tot=its.reduce((a,b)=>a+b.g,0);return `<p><b>${esc(k.kn)}</b> <span class="num">${fmtNyang(tot)}</span> · ${its.length}건</p>${weekBars(its.map(l=>({s:l.s,m:l.g})))}`}).join('')}</div>`;
   return topbar(p.name+' · 부모')+
-  `<div class="hero">${CAT_V2}<div style="flex:1"><div class="muted" style="color:#fff;opacity:.88">${pending.length?"확인할 공부 인증":"이번 주 아이가 모은 냥 🪙"}</div><div class="big">${pending.length?pending.length+"건":fmtNyang(wk.reduce((a,b)=>a+b.g,0))}</div><p style="margin:4px 0 0;opacity:.92">${pending.length?esc(pending[0].kn)+" · "+esc(pending[0].s)+" "+esc(pending[0].a)+esc(pending[0].u):"아이와 함께 건강한 공부 습관을 만들고 있어요"}</p>${pending.length?`<button style="margin-top:10px;background:#fff;color:var(--acc);font-weight:700" data-act="openreq" data-id="${esc(pending[0].id)}">📸 바로 확인하고 승인하기</button>`:""}</div></div>
+  `${parentHomeKidBar()}${(()=>{const _hk=getActiveHomeKid();const _hp=_hk?pending.filter(x=>x.kk===_hk.kk):pending;const _hwk=_hk?wk.filter(x=>x.kk===_hk.kk):wk;const _nm=_hk?_hk.kn:"아이";const _w=_hk&&typeof _hk.wallet==="number"?fmtNyang(_hk.wallet):"";return `<div class="hero">${CAT_V2}<div style="flex:1"><div class="muted" style="color:#fff;opacity:.88">${_hp.length?esc(_nm)+" 확인할 공부 인증":esc(_nm)+" 현재 지갑 · 이번 주"}</div><div class="big">${_hp.length?_hp.length+"건":(_w||fmtNyang(_hwk.reduce((a,b)=>a+b.g,0)))}</div><p style="margin:4px 0 0;opacity:.92">${_hp.length?esc(_hp[0].s)+" "+esc(_hp[0].a)+esc(_hp[0].u):"이번 주 모은 냥 "+fmtNyang(_hwk.reduce((a,b)=>a+b.g,0))}</p>${_hp.length?`<button style="margin-top:10px;background:#fff;color:var(--acc);font-weight:700" data-act="openreq" data-id="${esc(_hp[0].id)}">📸 바로 확인하고 승인하기</button>`:""}</div></div>`})()}
   ${boxCard()}
   ${pending.length?`<div class="card"><h3>기다리는 요청 ${pending.length}건</h3><ul class="list">${pending.map(l=>`<li><span class="t"><b>${esc(l.kn)}</b> ${esc(l.s)} ${esc(l.a)}${esc(l.u)} · <b>${fmtNyang(l.m)}</b><br><span class="muted">${fmtTime(l.t)}</span></span><button class="small" data-act="openreq" data-id="${esc(l.id)}">보기</button></li>`).join('')}</ul></div>`:''}
   ${pushCard()}
@@ -1169,7 +1169,7 @@ function vSettings(){
   const other=store.role==='kid'?'부모':'아이';
   const me=store.role==='kid'?K():P();
   return topbar('설정')+`
-  ${store.role==='kid'?`${renameProfileCard()}${alarmCard()}<div class="card"><h3>연결된 부모</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`${renameProfileCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이 학년은 아이 앱에서 설정하며 매년 3월 1일 자동 진급돼요.</p><ul class="list">${me.kids.map(x=>`<li><span class="t"><b>${esc(x.kn)}</b><br><span class="muted">${typeof aiGradeOf==="function"?esc(aiGradeOf(x.kn)):""}</span></span><div style="display:flex;gap:4px"><button class="small sub" data-act="ny_renamekid" data-kk="${esc(x.kk)}">이름</button><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></div></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${(me.pinHash||me.pin)?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>${alarmCard()}${parentCloudCard()}`}
+  ${store.role==='kid'?`${renameProfileCard()}<div class="card"><h3>연결된 엄마·아빠</h3><ul class="list">${me.parents.map(x=>`<li><span class="t">${esc(x.pn)}</span></li>`).join('')}</ul><button class="sub" data-act="go" data-s="kpair">부모 한 명 더 연결하기</button></div>`:`${renameProfileCard()}<div class="card"><h3>연결된 아이 기기 (폰·태블릿)</h3><p class="muted" style="margin-top:0">아이 학년은 아이 앱에서 설정하며 매년 3월 1일 자동 진급돼요.</p><ul class="list">${me.kids.map(x=>`<li><span class="t"><b>${esc(x.kn)}</b><br><span class="muted">${typeof aiGradeOf==="function"?esc(aiGradeOf(x.kn)):""}</span></span><div style="display:flex;gap:4px"><button class="small sub" data-act="ny_renamekid" data-kk="${esc(x.kk)}">이름</button><button class="small sub" style="color:#dc2626" data-act="ny_unpair" data-kk="${esc(x.kk)}" data-kn="${esc(x.kn)}">해제</button></div></li>`).join('')||'<li>아직 없어요</li>'}</ul><button class="sub" data-act="go" data-s="pair">⚡ 아이 기기 추가 (폰·태블릿 · 6자리 코드)</button><button class="sub" style="margin-top:6px" data-act="ny_setpin">🔐 부모 보안 PIN ${(me.pinHash||me.pin)?"변경":"설정"} (삭제 보호)</button><button class="sub" style="margin-top:6px" data-act="go" data-s="faq">❓ 자주 묻는 질문 · 1:1 문의</button></div>${alarmCard()}${parentCloudCard()}`}
   <div class="card"><details><summary style="font-weight:700;cursor:pointer">⚙️ 고급 · 수동 백업 · 데이터 초기화</summary><div style="margin-top:10px"><p class="muted">브라우저 기록을 지우면 짝짓기와 지갑이 사라져요. 이 코드를 메모에 저장해 두면 되살릴 수 있어요. 비밀 열쇠가 들어 있으니 남에게 보내지 마세요.</p>
   <button class="sub" data-act="backup">백업 코드 복사</button>
   <textarea id="restore" placeholder="백업 코드를 붙여 넣어 되살리기" aria-label="백업 코드"></textarea><button class="sub" data-act="restore">되살리기</button><hr style="border:0;border-top:1px solid var(--soft);margin:14px 0"><button class="bad" data-act="wipe">이 역할 기록 지우기</button></div></details></div>
@@ -1414,20 +1414,54 @@ function fmtLeftSec(ms) {
   return `${m}분 ${String(r).padStart(2, '0')}초`;
 }
 
-function vParentAppLockMgr() {
+function getActiveHomeKid() {
+  const p = P(); if (!p || !p.kids || !p.kids.length) return null;
+  return p.kids.find(k => k.kk === ui.homeKid) || p.kids[0];
+}
+
+function parentHomeKidBar() {
+  const p = P(); if (!p || !p.kids || !p.kids.length) return '';
+  const cur = getActiveHomeKid();
+  if (p.kids.length === 1) {
+    const k = p.kids[0];
+    const w = typeof k.wallet === 'number' ? fmtNyang(k.wallet) : '동기화 대기';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:14px;padding:10px 14px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.05)">
+      <span><b>👧 ${esc(k.kn)}</b> <span class="muted">${typeof aiGradeOf === 'function' ? esc(aiGradeOf(k.kn)) : ''}</span></span>
+      <span class="num" style="color:var(--acc);font-weight:700">🪙 지갑 ${w}</span>
+    </div>`;
+  }
+  return `<div class="chips" style="margin:0 0 10px">${p.kids.map(k => {
+    const pend = (p.log || []).filter(l => l.kk === k.kk && l.st === 'wait').length;
+    const w = typeof k.wallet === 'number' ? fmtNyang(k.wallet) : '';
+    return `<button class="chip${cur && cur.kk === k.kk ? ' on' : ''}" data-act="ny_homekid" data-kk="${esc(k.kk)}">👧 ${esc(k.kn)}${w ? ` · ${w}` : ''}${pend ? ` 🔴${pend}` : ''}</button>`;
+  }).join('')}</div>`;
+}
+
+function getLockedAppsFor(kk) {
   const p = P();
-  const realKids = (p && p.kids || []).filter(k => Array.isArray(k.apps) && k.apps.length);
-  if (realKids.length) {
-    const kid = realKids.find(k => k.kk === ui.lockKid) || realKids[0];
+  if (kk && p) {
+    if (!p.kidLocks) p.kidLocks = {};
+    if (!Array.isArray(p.kidLocks[kk])) p.kidLocks[kk] = [...(p.rules.locks || ['youtube', 'roblox', 'brawl'])];
+    return p.kidLocks[kk];
+  }
+  return getLockedApps();
+}
+
+function vParentAppLockMgr() {
+  const p = P(), kids = (p && p.kids) || [];
+  const curKid = kids.find(k => k.kk === (ui.lockKid || ui.homeKid)) || kids[0] || null;
+  const kidTabs = kids.length > 1 ? `<div class="chips" style="margin:0 0 10px">${kids.map(k => `<button class="chip${curKid && k.kk === curKid.kk ? ' on' : ''}" data-act="ny_lockkid" data-kk="${esc(k.kk)}">👧 ${esc(k.kn)}</button>`).join('')}</div>` : '';
+
+  if (curKid && Array.isArray(curKid.apps) && curKid.apps.length) {
+    const kid = curKid;
     if (!Array.isArray(kid.lockPkgs)) kid.lockPkgs = kid.apps.filter(a => a.l).map(a => a.p);
     const chosen = kid.lockPkgs;
     const q = (ui.appq || '').trim().toLowerCase();
     const list = q ? kid.apps.filter(a => a.n.toLowerCase().includes(q) || a.p.toLowerCase().includes(q)) : kid.apps;
-    return topbar('🔒 아이 기기 앱 원격 잠금') +
+    return topbar(`🔒 ${kid.kn} 앱 잠금`) + kidTabs +
       `<div class="card">
         <h2>🔒 ${esc(kid.kn)} 기기에 깔린 실제 앱 (${kid.apps.length}개)</h2>
         <p class="muted">최근 동기화: ${kid.appsAt ? fmtTime(kid.appsAt) : '방금'} · 새로 깔린 게임은 자동 잠금돼요. 여기서 원격으로 잠그거나 풀 수 있어요!</p>
-        ${realKids.length > 1 ? `<div class="chips">${realKids.map(k => `<button class="chip${k.kk === kid.kk ? ' on' : ''}" data-act="ny_lockkid" data-kk="${esc(k.kk)}">${esc(k.kn)}</button>`).join('')}</div>` : ''}
         <input id="appq" placeholder="앱 이름 검색…" value="${esc(ui.appq || '')}" style="margin:8px 0">
         <div class="chips" style="margin:8px 0">
           ${list.map(a => {
@@ -1441,23 +1475,24 @@ function vParentAppLockMgr() {
       <button data-act="ny_sendpkgs" data-kk="${esc(kid.kk)}">🔒 ${esc(kid.kn)} 기기에 원격 반영하기</button>
       <button class="sub" data-act="go" data-s="home">처음으로</button>`;
   }
-  const chosen = getLockedApps();
+  const kk = curKid ? curKid.kk : '';
+  const chosen = getLockedAppsFor(kk);
   const custom = chosen.filter(id => !DEFAULT_LOCK_APPS.some(a => a.id === id));
-  return topbar('🔒 제한할 앱 고르기') +
+  return topbar(curKid ? `🔒 ${curKid.kn} 앱 잠금` : '🔒 제한할 앱 고르기') + kidTabs +
     `<div class="card">
-      <h2>🔒 평소에 잠가 둘 게임 · 영상 앱</h2>
-      <p class="muted">갤럭시 아이 앱(0.4.0+)이 연결되면 아이 탭에 실제로 깔린 앱 목록이 여기에 자동으로 떠요.<br>지금은 아이폰 웹 UI 미리보기로 체험할 수 있어요.</p>
+      <h2>🔒 ${curKid ? esc(curKid.kn) + ' 기기에서 ' : ''}평소에 잠가 둘 게임 · 영상 앱</h2>
+      <p class="muted">갤럭시 냥공부 키즈 앱이 연결되면 실제 설치된 앱 목록이 자동으로 떠요.<br>아이폰 웹에서는 UI 미리보기로 체험할 수 있어요.</p>
       <div class="chips" style="margin:12px 0">
-        ${DEFAULT_LOCK_APPS.map(a => `<button class="chip${chosen.includes(a.id) ? ' on' : ''}" data-act="ny_togapp" data-id="${esc(a.id)}">${a.icon} ${esc(a.name)}</button>`).join('')}
-        ${custom.map(name => `<button class="chip on" data-act="ny_togapp" data-id="${esc(name)}">📱 ${esc(name)} ✕</button>`).join('')}
+        ${DEFAULT_LOCK_APPS.map(a => `<button class="chip${chosen.includes(a.id) ? ' on' : ''}" data-act="ny_togapp" data-kk="${esc(kk)}" data-id="${esc(a.id)}">${a.icon} ${esc(a.name)}</button>`).join('')}
+        ${custom.map(name => `<button class="chip on" data-act="ny_togapp" data-kk="${esc(kk)}" data-id="${esc(name)}">📱 ${esc(name)} ✕</button>`).join('')}
       </div>
       <div class="row" style="margin-top:8px">
         <input id="newapp" placeholder="직접 앱 이름 추가 (예: 무한의 계단)" aria-label="앱 이름">
-        <button class="small sub" data-act="ny_addapp" style="flex:none">추가</button>
+        <button class="small sub" data-act="ny_addapp" data-kk="${esc(kk)}" style="flex:none">추가</button>
       </div>
       <p class="muted" style="margin-top:10px">현재 선택됨: <b>${chosen.length}개</b> (${chosen.map(id => esc(getAppMeta(id).name)).join(', ') || '없음'})</p>
     </div>
-    <button data-act="ny_sendlocks">아이 기기에 잠금 목록 반영하기</button>
+    <button data-act="ny_sendlocks" data-kk="${esc(kk)}">${curKid ? `🔒 ${esc(curKid.kn)} 기기에 잠금 목록 반영하기` : '아이 기기에 잠금 목록 반영하기'}</button>
     <button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 
@@ -1807,10 +1842,11 @@ function vParentRulesV2() {
 
 function vParentGrantV2() {
   const p = P();
+  const curKid = getActiveHomeKid();
   const sign = ui.gsign || 1;
   const amt = ui.gamt || 200;
   return topbar('🪙 냥 주기 · 빼기') + `<div class="card"><h2>🪙 냥 직접 주기 · 빼기</h2>
-  <label for="gk">아이</label><select id="gk">${p.kids.map((k, i) => `<option value="${i}">${esc(k.kn)}</option>`).join('')}</select>
+  <label for="gk">아이</label><select id="gk">${p.kids.map((k, i) => `<option value="${i}"${curKid && k.kk === curKid.kk ? ' selected' : ''}>${esc(k.kn)}</option>`).join('')}</select>
   <div class="chips" style="margin:10px 0">
     <button class="chip${sign > 0 ? ' on' : ''}" data-act="ny_gsign" data-v="1">➕ 냥 주기</button>
     <button class="chip${sign < 0 ? ' on' : ''}" data-act="ny_gsign" data-v="-1">➖ 냥 빼기</button>
@@ -2540,19 +2576,26 @@ document.addEventListener('click', async e => {
       if (typeof deliver === 'function' && targetIds.length) return deliver(targetIds, out);
       return go('out', out);
     }
+    if (a === 'ny_homekid') {
+      const kk = b.dataset.kk;
+      const kid = P()?.kids?.find(x => x.kk === kk);
+      ui.homeKid = kk; ui.lockKid = kk; ui.ruleTarget = kk; ui.shopTarget = kk; ui.almTarget = kk;
+      if (kid) { ui.aifkid = kid.kn; ui.aikid = kid.kn; }
+      return render();
+    }
     if (a === 'ny_togapp') {
-      const list = getLockedApps(), id = b.dataset.id;
+      const list = getLockedAppsFor(b.dataset.kk), id = b.dataset.id;
       const i = list.indexOf(id);
       if (i >= 0) list.splice(i, 1); else list.push(id);
       save(); return render();
     }
     if (a === 'ny_addapp') {
       const nm = ($('#newapp')?.value || '').trim().slice(0, 16); if (!nm) return toast('앱 이름을 입력해 주세요.');
-      const list = getLockedApps();
+      const list = getLockedAppsFor(b.dataset.kk);
       if (!list.includes(nm)) list.push(nm);
       save(); toast(`'${nm}' 추가했어요`); return render();
     }
-    if (a === 'ny_lockkid') { ui.lockKid = b.dataset.kk; return render(); }
+    if (a === 'ny_lockkid') { ui.lockKid = b.dataset.kk; ui.homeKid = b.dataset.kk; return render(); }
     if (a === 'ny_togpkg') {
       const kid = P().kids.find(x => x.kk === b.dataset.kk); if (!kid) return;
       if (!Array.isArray(kid.lockPkgs)) kid.lockPkgs = (kid.apps || []).filter(x => x.l).map(x => x.p);
@@ -2570,10 +2613,18 @@ document.addEventListener('click', async e => {
       return go('out', out);
     }
     if (a === 'ny_sendlocks') {
-      const p = P(); p.rules.v = (p.rules.v || 1) + 1; save();
-      const code = await pack('U', { f: p.fam, ...p.rules }, p.sk);
-      const out = { title: '잠금 앱 목록 보내기', text: `🔒 잠금 앱 목록이 바뀌었어요 (${getLockedApps().length}개)`, code };
-      if (typeof deliver === 'function' && p.kids.length) return deliver(p.kids.map(x => x.kk), out);
+      const p = P(), kk = b.dataset.kk || '';
+      const list = getLockedAppsFor(kk);
+      const baseR = getRulesForTarget(kk || 'all');
+      baseR.locks = list;
+      baseR.v = Math.max(p.rules.v || 1, baseR.v || 1) + 1;
+      if (!kk) p.rules.v = baseR.v;
+      save();
+      const targetIds = kk ? [kk] : p.kids.map(x => x.kk);
+      const kidObj = p.kids.find(x => x.kk === kk);
+      const code = await pack('U', { f: p.fam, ...baseR }, p.sk);
+      const out = { title: `${kidObj ? kidObj.kn + ' ' : ''}잠금 앱 목록 보내기`, text: `🔒 ${kidObj ? kidObj.kn + ' ' : ''}잠금 앱 목록이 바뀌었어요 (${list.length}개)`, code };
+      if (typeof deliver === 'function' && targetIds.length) return deliver(targetIds, out);
       return go('out', out);
     }
     if (a === 'ny_tryapp') {
