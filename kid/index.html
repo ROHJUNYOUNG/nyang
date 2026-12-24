@@ -1115,8 +1115,7 @@ async function vKidStudy(){const _dcode=await dailyCode(K().fam);
   ${rate.u==='쪽'?`<label for="bk">무슨 책이야?</label><input id="bk" list="bks" maxlength="20" value="${esc(ui.bk||'')}" placeholder="예: 수학 익힘"><datalist id="bks">${[...new Set((k.books||[]).map(x=>x.b))].map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
   <label for="pg">몇 쪽부터 했어?</label><input id="pg" type="number" inputmode="numeric" min="1" value="${esc(ui.pg||'')}" placeholder="예: 45">`:''}</div>
   <div class="card"><h2>사진 찍기</h2><div style="display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0"><span class="muted">종이에 적을 오늘의 인증번호</span><b style="font-size:22px;letter-spacing:3px;color:var(--acc)">${esc(_dcode)}</b></div><p class="muted">공부한 종이 빈 곳에 위 번호를 적고 같이 찍어요!</p>
-  ${ui.photo?`<p><b>${ui.cd&&ui.cd.ok?'암호를 찾았어요!':ui.find?'암호를 찾고 있어요…':'암호 숫자 4개의 가운데를 톡 눌러 줘'}</b></p><div class="tap" data-act="tapcode"><img class="photo" src="${ui.photo.url}" alt="찍은 사진. 암호를 쓴 곳을 누르세요">${codeMark(ui.cd)}</div>`:''}
-  <label class="file ${ui.photo?'sub':''}">${ui.photo?'다시 찍기':'사진 찍기'}<input type="file" accept="image/*" capture="environment" data-act="photo"></label>
+  ${kidStudyPhotosHtml(amt,rate.u)}
   <div id="kchk">${ui.photo?chkList(kidChecks()):''}</div></div>
   <button data-act="sendreq" ${ui.photo&&amt>0?'':'disabled class="dim"'}>${linked().length?'엄마·아빠한테 보내기':'엄마·아빠한테 보낼 준비'}</button>
   <button class="sub" data-act="go" data-s="home">그만하기</button>`;
