@@ -3,58 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>냥공부 (NyangStudy) 브랜드 CI & 디자인 시스템</title>
+<title>냥공부 브랜드 CI 시안 — 고양이+냥(엽전) 조합 4종</title>
 <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/innks/NanumSquareRound/nanumsquareround.min.css" />
 <style>
   :root{
     --bg:#F4F5F7;--card:#FFFFFF;--ink:#191F28;--muted:#6B7684;--line:#E5E8EB;
-    --indigo:#4338CA;--indigo-soft:#EEF2FF;--blue:#3B82F6;
-    --gold:#F59E0B;--gold-dark:#D97706;--gold-soft:#FFF7E6;
-    --mint:#10B981;--mint-dark:#059669;--mint-soft:#ECFDF5;
-    --danger:#EF4444;
+    --indigo:#4338CA;--blue:#3B82F6;
+    /* 불변 브랜드 냥(엽전) 컬러 */
+    --nyang-light:#FFE066;--nyang-main:#F59E0B;--nyang-rim:#B45309;
+    --mint:#10B981;--mint-dark:#059669;--danger:#EF4444;
   }
   *{box-sizing:border-box;word-break:keep-all;overflow-wrap:break-word}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.6}
   .kid-font{font-family:"NanumSquareRound","Pretendard Variable",sans-serif}
-  .wrap{max-width:960px;margin:0 auto;padding:24px 18px 80px}
-  header{background:linear-gradient(135deg,#4338CA 0%,#3B82F6 100%);color:#fff;border-radius:24px;padding:34px 26px;margin-bottom:24px;box-shadow:0 12px 30px rgba(67,56,202,.22)}
-  header h1{margin:0 0 6px;font-size:clamp(26px,4.5vw,38px);letter-spacing:-.02em}
-  header p{margin:0;opacity:.92;font-size:16px}
-  .badge{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:700;margin-bottom:10px}
-  .sec{background:var(--card);border-radius:22px;padding:24px;margin-bottom:18px;box-shadow:0 2px 12px rgba(25,31,40,.05)}
-  .sec h2{margin:0 0 6px;font-size:21px;letter-spacing:-.02em}
-  .sec .sub{margin:0 0 18px;color:var(--muted);font-size:14.5px}
-  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-  .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-  .box{border:1.5px solid var(--line);border-radius:18px;padding:18px;text-align:center;background:#fff}
-  .box.dark{background:#191F28;color:#fff;border-color:#2D3542}
-  .app-icon{width:96px;height:96px;border-radius:22px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.14)}
-  .app-icon svg{width:76px;height:76px}
-  .logo-lockup{display:inline-flex;align-items:center;gap:12px;padding:14px 20px;border-radius:16px}
-  .logo-lockup svg{width:54px;height:54px}
-  .logo-txt{text-align:left}
-  .logo-txt b{display:block;font-size:28px;line-height:1.1;letter-spacing:-.03em}
-  .logo-txt small{font-size:12px;font-weight:700;letter-spacing:.08em;opacity:.7}
-  .char-card{border:1.5px solid var(--line);border-radius:18px;padding:16px 12px;text-align:center;background:#FAFBFD}
-  .char-card svg{width:104px;height:104px;margin-bottom:6px}
-  .char-card b{display:block;font-size:15.5px;margin-bottom:4px}
-  .char-card span{font-size:13px;color:var(--muted)}
-  .swatch{border-radius:16px;overflow:hidden;border:1px solid var(--line);cursor:pointer;transition:transform .1s}
-  .swatch:active{transform:scale(.97)}
-  .swatch-top{height:76px;display:flex;align-items:flex-end;padding:10px 12px;font-weight:800;font-size:13px}
-  .swatch-bot{padding:10px 12px;background:#fff;font-size:13px}
-  .swatch-bot b{display:block;font-size:14px}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 18px 80px}
+  header{background:linear-gradient(135deg,#4338CA 0%,#3B82F6 100%);color:#fff;border-radius:24px;padding:30px 24px;margin-bottom:22px;box-shadow:0 12px 30px rgba(67,56,202,.22)}
+  header h1{margin:0 0 6px;font-size:clamp(24px,4.5vw,34px);letter-spacing:-.02em}
+  header p{margin:0;opacity:.92;font-size:15px}
+  .badge{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:10px}
+  .sec{background:var(--card);border-radius:22px;padding:22px;margin-bottom:18px;box-shadow:0 2px 12px rgba(25,31,40,.05)}
+  .sec h2{margin:0 0 6px;font-size:20px;letter-spacing:-.02em}
+  .sec .sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .prop{border:2px solid var(--line);border-radius:20px;padding:18px 16px;background:#FAFBFD;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .prop-tag{display:inline-block;background:#EEF2FF;color:var(--indigo);font-weight:800;font-size:12px;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+  .prop-big{width:132px;height:132px;margin-bottom:10px}
+  .prop h3{margin:0 0 4px;font-size:17px}
+  .prop p{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+  .mini-row{display:flex;gap:10px;align-items:center;justify-content:center;padding-top:12px;border-top:1px dashed var(--line);width:100%}
+  .mini-ic{width:52px;height:52px;border-radius:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.14)}
+  .mini-ic svg{width:44px;height:44px}
+  .mini-lbl{font-size:11px;color:var(--muted);margin-top:4px;font-weight:700}
+  .rule-box{background:#FFFBEB;border:1.5px solid #FDE68A;border-radius:16px;padding:14px 16px;margin-bottom:16px;font-size:14px;color:#78350F}
+  .swatch{border-radius:16px;overflow:hidden;border:1px solid var(--line);cursor:pointer}
+  .swatch-top{height:68px;display:flex;align-items:flex-end;padding:8px 12px;font-weight:800;font-size:13px}
+  .swatch-bot{padding:9px 12px;background:#fff;font-size:13px}
+  .swatch-bot b{display:block;font-size:13.5px}
   .swatch-bot span{color:var(--muted);font-size:12px}
-  .ic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
-  .ic-item{border:1.5px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center;background:#fff}
-  .ic-item svg{width:26px;height:26px;fill:none;stroke:var(--indigo);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
-  .ic-item span{display:block;font-size:12px;font-weight:700;color:var(--ink)}
-  .type-row{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line);gap:12px;flex-wrap:wrap}
-  .type-row:last-child{border-bottom:0}
-  .btn3d{display:inline-block;padding:14px 24px;border-radius:16px;font-size:17px;font-weight:800;color:#fff;background:var(--gold);box-shadow:0 4px 0 var(--gold-dark);border:0;cursor:pointer}
-  .btn3d:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gold-dark)}
-  .btn3d.mint{background:var(--mint);box-shadow:0 4px 0 var(--mint-dark)}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#191F28;color:#fff;padding:10px 18px;border-radius:999px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
   .toast.show{opacity:1}
 </style>
@@ -62,180 +49,165 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="badge">NYANGSTUDY BRAND IDENTITY v1.0</div>
-    <h1>냥공부 브랜드 CI &amp; 디자인 가이드</h1>
-    <p>공부해서 황금 '냥(🪙)'을 벌고 스스로 조절하는 초등 AI 학습 매니저 — 로고 · 캐릭터 · 색상 · 폰트 · 아이콘 통합 규격</p>
+    <div class="badge">NYANGSTUDY BRAND MANUAL · v1.1 (심볼 시안 비교)</div>
+    <h1>고양이 + 황금 엽전(냥) 조합 시안 4종</h1>
+    <p>작은 '냥' 글자를 과감히 빼고, <b>네모 구멍 황금 엽전</b>과 고양이 '나비'의 실루엣만으로 작은 앱 아이콘에서도 한눈에 알아볼 수 있게 설계했습니다.</p>
   </header>
 
-  <!-- 1. 로고 & 앱 아이콘 -->
-  <section class="sec">
-    <h2>1. 브랜드 로고 &amp; 앱 아이콘 (CI)</h2>
-    <p class="sub">고양이 <b>'냥(🐱)'</b>과 황금 화폐 <b>'냥(🪙)'</b>의 이중 콘셉트를 결합했습니다. 부모 앱(인디고)과 아이 앱(민트/골드)이 색으로 즉시 구분됩니다.</p>
-    <div class="grid2" style="margin-bottom:14px">
-      <div class="box">
-        <div class="logo-lockup">
-          <svg viewBox="0 0 120 120"><defs><linearGradient id="gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE0B5"/><stop offset="100%" stop-color="#FFBE7B"/></linearGradient><linearGradient id="gC" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE66D"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient></defs><path d="M22 48 L24 14 L48 34 Z" fill="url(#gF)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/><path d="M98 48 L96 14 L72 34 Z" fill="url(#gF)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="60" cy="60" rx="38" ry="34" fill="url(#gF)" stroke="#8B5A2B" stroke-width="2.5"/><circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="76" cy="56" r="5.5" fill="#2D1E12"/><path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/><circle cx="60" cy="96" r="18" fill="url(#gC)" stroke="#B45309" stroke-width="2.5"/><text x="60" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="#92400E">냥</text></svg>
-          <div class="logo-txt"><b class="kid-font" style="color:var(--indigo)">냥공부</b><small style="color:var(--muted)">NYANGSTUDY</small></div>
-        </div>
-        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">기본 가로형 로고 (라이트 배경 · 상표출원 도형+문자 결합 권장)</div>
-      </div>
-      <div class="box dark">
-        <div class="logo-lockup">
-          <svg viewBox="0 0 120 120"><path d="M22 48 L24 14 L48 34 Z" fill="#FFE0B5" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/><path d="M98 48 L96 14 L72 34 Z" fill="#FFE0B5" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="60" cy="60" rx="38" ry="34" fill="#FFE0B5" stroke="#8B5A2B" stroke-width="2.5"/><circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="76" cy="56" r="5.5" fill="#2D1E12"/><path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/><circle cx="60" cy="96" r="18" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/><text x="60" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="#FFF">냥</text></svg>
-          <div class="logo-txt"><b class="kid-font" style="color:#fff">냥공부</b><small style="color:#94A3B8">NYANGSTUDY</small></div>
-        </div>
-        <div style="font-size:12.5px;color:#94A3B8;margin-top:4px">다크 배경용 로고</div>
-      </div>
-    </div>
+  <div class="rule-box">
+    <b>🪙 핵심 확정 규칙 2가지:</b>
+    ① 엽전 안의 작은 '냥' 글자 제거 → <b>둥근 황금 엽전 + 중앙 네모 구멍</b> 심볼로 통일 &nbsp;|&nbsp;
+    ② <b>황금 냥(엽전) 색상은 불변</b> (부모·키즈·다크모드 어디서나 항상 <b>#FFE066 → #F59E0B / 테두리 #B45309</b> 고정!)
+  </div>
 
-    <div class="grid4">
-      <div class="box">
-        <div class="app-icon" style="background:linear-gradient(135deg,#4338CA,#3B82F6)">
-          <svg viewBox="0 0 120 120"><path d="M22 48 L24 14 L48 34 Z" fill="#FFE0B5" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/><path d="M98 48 L96 14 L72 34 Z" fill="#FFE0B5" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="60" cy="60" rx="38" ry="34" fill="#FFE0B5" stroke="#8B5A2B" stroke-width="2.5"/><circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="76" cy="56" r="5.5" fill="#2D1E12"/><path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/><circle cx="60" cy="96" r="18" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/><text x="60" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="#FFF">냥</text></svg>
-        </div>
-        <b>냥공부 부모</b><br><span style="font-size:12.5px;color:var(--muted)">인디고 블루 · 신뢰/관리</span>
-      </div>
-      <div class="box">
-        <div class="app-icon" style="background:linear-gradient(135deg,#10B981,#059669)">
-          <svg viewBox="0 0 120 120"><path d="M22 48 L24 14 L48 34 Z" fill="#FFE0B5" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/><path d="M98 48 L96 14 L72 34 Z" fill="#FFE0B5" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="60" cy="60" rx="38" ry="34" fill="#FFE0B5" stroke="#8B5A2B" stroke-width="2.5"/><circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="76" cy="56" r="5.5" fill="#2D1E12"/><path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/><circle cx="60" cy="96" r="18" fill="#FFE66D" stroke="#B45309" stroke-width="2.5"/><text x="60" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="#92400E">냥</text></svg>
-        </div>
-        <b>냥공부 키즈 (갤럭시)</b><br><span style="font-size:12.5px;color:var(--muted)">민트 그린 · 성장/보호</span>
-      </div>
-      <div class="box">
-        <div class="app-icon" style="background:linear-gradient(135deg,#FF9F43,#F59E0B)">
-          <svg viewBox="0 0 120 120"><path d="M22 48 L24 14 L48 34 Z" fill="#FFF6E5" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/><path d="M98 48 L96 14 L72 34 Z" fill="#FFF6E5" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="60" cy="60" rx="38" ry="34" fill="#FFF6E5" stroke="#8B5A2B" stroke-width="2.5"/><circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="76" cy="56" r="5.5" fill="#2D1E12"/><path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/><circle cx="60" cy="96" r="18" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/><text x="60" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="#FFF">냥</text></svg>
-        </div>
-        <b>냥공부 아이 (아이폰)</b><br><span style="font-size:12.5px;color:var(--muted)">골드 옐로우 · 냥 보상</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- 2. 캐릭터 시스템 -->
+  <!-- 4종 조합 비교 -->
   <section class="sec">
-    <h2>2. 마스코트 캐릭터 '나비 (Nabi)' 4종 감정 시스템</h2>
-    <p class="sub">화면 상황에 따라 나비의 표정이 바뀌어 아이에게는 응원·재미를, 부모에게는 직관적 상태를 전달합니다.</p>
-    <div class="grid4">
-      <div class="char-card">
-        <svg viewBox="0 0 120 120">
-          <path d="M22 48 L24 14 L48 34 Z" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M98 48 L96 14 L72 34 Z" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-          <ellipse cx="60" cy="60" rx="38" ry="34" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5"/>
-          <circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="42.5" cy="54" r="1.8" fill="#fff"/>
-          <circle cx="76" cy="56" r="5.5" fill="#2D1E12"/><circle cx="74.5" cy="54" r="1.8" fill="#fff"/>
-          <ellipse cx="34" cy="64" rx="5.5" ry="3" fill="#FF9AA2" opacity=".7"/>
-          <ellipse cx="86" cy="64" rx="5.5" ry="3" fill="#FF9AA2" opacity=".7"/>
+    <h2>1. 고양이 + 엽전 조합 4안 비교 (큰 크기 + 52px 실제 앱 아이콘 크기)</h2>
+    <p class="sub">각 시안 아래에 <b>부모(인디고) · 키즈(민트) · 다크</b> 3가지 앱 아이콘으로 축소했을 때 어떻게 보이는지 함께 배치했습니다.</p>
+    <div class="grid2">
+
+      <!-- A안: 엽전을 꼭 안은 나비 -->
+      <div class="prop">
+        <div class="prop-tag">A안 · 포근한 정면</div>
+        <svg class="prop-big" viewBox="0 0 120 120" aria-label="A안 엽전을 꼭 안은 나비">
+          <defs>
+            <linearGradient id="furA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE4BD"/><stop offset="100%" stop-color="#FFC078"/></linearGradient>
+            <linearGradient id="coinInv" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE066"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+          </defs>
+          <path d="M24 46 L26 14 L49 32 Z" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M96 46 L94 14 L71 32 Z" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M30 40 L31 23 L43 33 Z" fill="#FFA69E"/><path d="M90 40 L89 23 L77 33 Z" fill="#FFA69E"/>
+          <ellipse cx="60" cy="54" rx="36" ry="30" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.6"/>
+          <path d="M52 26 L55 34 M60 24 L60 33 M68 26 L65 34" stroke="#D97736" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="45" cy="51" r="5" fill="#2D1E12"/><circle cx="43.5" cy="49.5" r="1.7" fill="#fff"/>
+          <circle cx="75" cy="51" r="5" fill="#2D1E12"/><circle cx="73.5" cy="49.5" r="1.7" fill="#fff"/>
+          <ellipse cx="36" cy="58" rx="5" ry="2.8" fill="#FF9AA2" opacity=".7"/>
+          <ellipse cx="84" cy="58" rx="5" ry="2.8" fill="#FF9AA2" opacity=".7"/>
+          <path d="M56 58 L64 58 L60 63 Z" fill="#E86A5A"/>
+          <path d="M60 63 Q54 68 49 65 M60 63 Q66 68 71 65" stroke="#2D1E12" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+          <!-- 큼직한 불변 황금 엽전 (글자 없음, 또렷한 네모 구멍) -->
+          <circle cx="60" cy="91" r="22" fill="url(#coinInv)" stroke="#B45309" stroke-width="3"/>
+          <circle cx="60" cy="91" r="16.5" fill="none" stroke="#FFF3B0" stroke-width="1.6" opacity=".85"/>
+          <rect x="52.5" y="83.5" width="15" height="15" rx="2.5" fill="#FFFDF7" stroke="#B45309" stroke-width="2.6"/>
+          <!-- 엽전을 꼭 잡은 고양이 앞발 2개 -->
+          <ellipse cx="38" cy="89" rx="9" ry="6.5" transform="rotate(-18 38 89)" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.4"/>
+          <ellipse cx="82" cy="89" rx="9" ry="6.5" transform="rotate(18 82 89)" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.4"/>
+        </svg>
+        <h3>A안: 황금 엽전을 두 발로 꼭 안은 나비</h3>
+        <p>가장 친근하고 따뜻한 마스코트형. 앞발로 엽전을 감싸 쥔 디테일이 귀엽고, 엽전 비중이 커서 냥 콘셉트가 확실해요.</p>
+        <div class="mini-row" data-clone="0"></div>
+      </div>
+
+      <!-- B안: 엽전 방울 목걸이 + 큰 얼굴 -->
+      <div class="prop">
+        <div class="prop-tag">B안 · 앱 아이콘 최적화</div>
+        <svg class="prop-big" viewBox="0 0 120 120" aria-label="B안 엽전 목걸이 나비">
+          <path d="M20 50 L22 14 L48 34 Z" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M100 50 L98 14 L72 34 Z" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M27 44 L28 24 L42 35 Z" fill="#FFA69E"/><path d="M93 44 L92 24 L78 35 Z" fill="#FFA69E"/>
+          <ellipse cx="60" cy="58" rx="40" ry="34" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.8"/>
+          <path d="M51 28 L54 37 M60 26 L60 36 M69 28 L66 37" stroke="#D97736" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="43" cy="56" r="5.8" fill="#2D1E12"/><circle cx="41.2" cy="54.2" r="2" fill="#fff"/>
+          <circle cx="77" cy="56" r="5.8" fill="#2D1E12"/><circle cx="75.2" cy="54.2" r="2" fill="#fff"/>
+          <ellipse cx="32" cy="64" rx="5.5" ry="3.2" fill="#FF9AA2" opacity=".72"/>
+          <ellipse cx="88" cy="64" rx="5.5" ry="3.2" fill="#FF9AA2" opacity=".72"/>
           <path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/>
           <path d="M60 69 Q54 75 48 72 M60 69 Q66 75 72 72" stroke="#2D1E12" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          <circle cx="60" cy="96" r="17" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/>
-          <text x="60" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="#FFF">냥</text>
+          <!-- 목줄 + 황금 엽전 방울 -->
+          <path d="M35 88 Q60 98 85 88" fill="none" stroke="#EF4444" stroke-width="5.5" stroke-linecap="round"/>
+          <circle cx="60" cy="99" r="15.5" fill="url(#coinInv)" stroke="#B45309" stroke-width="2.8"/>
+          <rect x="54.5" y="93.5" width="11" height="11" rx="2" fill="#FFFDF7" stroke="#B45309" stroke-width="2.4"/>
         </svg>
-        <b>① 기본 나비</b>
-        <span>홈 · 냥 지갑 · 인사</span>
+        <h3>B안: 빨간 목줄 + 황금 엽전 방울 나비</h3>
+        <p>고양이 얼굴을 크게 키워 표정이 제일 잘 보여요! 빨간 목줄에 달린 황금 엽전이 복고양이(마네키네코) 느낌을 줍니다.</p>
+        <div class="mini-row" data-clone="1"></div>
       </div>
-      <div class="char-card">
-        <svg viewBox="0 0 120 120">
-          <path d="M22 48 L24 14 L48 34 Z" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M98 48 L96 14 L72 34 Z" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-          <ellipse cx="60" cy="60" rx="38" ry="34" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5"/>
-          <path d="M37 57 Q44 48 51 57" stroke="#2D1E12" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-          <path d="M69 57 Q76 48 83 57" stroke="#2D1E12" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-          <ellipse cx="34" cy="65" rx="6" ry="3.2" fill="#FF7B89" opacity=".8"/>
-          <ellipse cx="86" cy="65" rx="6" ry="3.2" fill="#FF7B89" opacity=".8"/>
-          <path d="M52 67 Q60 79 68 67 Z" fill="#E86A5A"/>
-          <path d="M16 26 L19 18 L22 26 L30 29 L22 32 L19 40 L16 32 L8 29 Z" fill="#F59E0B"/>
-          <path d="M101 20 L103 14 L105 20 L111 22 L105 24 L103 30 L101 24 L95 22 Z" fill="#F59E0B"/>
-          <circle cx="60" cy="96" r="17" fill="#FFE66D" stroke="#B45309" stroke-width="2.5"/>
-          <text x="60" y="100" text-anchor="middle" font-size="9" font-weight="800" fill="#92400E">냥</text>
+
+      <!-- C안: 황금 엽전 엠블럼 속 나비 -->
+      <div class="prop">
+        <div class="prop-tag">C안 · 상표·CI 강력 추천</div>
+        <svg class="prop-big" viewBox="0 0 120 120" aria-label="C안 황금 엽전 엠블럼 나비">
+          <!-- 바깥쪽 거대한 불변 황금 엽전 링 -->
+          <circle cx="60" cy="60" r="52" fill="url(#coinInv)" stroke="#B45309" stroke-width="3.5"/>
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#FFF3B0" stroke-width="2" opacity=".8"/>
+          <!-- 중앙 둥근 사각 엽전 창 -->
+          <rect x="26" y="26" width="68" height="68" rx="14" fill="#FFFDF7" stroke="#B45309" stroke-width="3"/>
+          <!-- 창 안에서 쏙 얼굴 내민 나비 -->
+          <path d="M34 54 L36 30 L52 44 Z" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M86 54 L84 30 L68 44 Z" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.4" stroke-linejoin="round"/>
+          <ellipse cx="60" cy="63" rx="27" ry="23" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.4"/>
+          <circle cx="49" cy="61" r="4.3" fill="#2D1E12"/><circle cx="47.8" cy="59.8" r="1.4" fill="#fff"/>
+          <circle cx="71" cy="61" r="4.3" fill="#2D1E12"/><circle cx="69.8" cy="59.8" r="1.4" fill="#fff"/>
+          <ellipse cx="41" cy="67" rx="4.2" ry="2.4" fill="#FF9AA2" opacity=".7"/>
+          <ellipse cx="79" cy="67" rx="4.2" ry="2.4" fill="#FF9AA2" opacity=".7"/>
+          <path d="M57 67 L63 67 L60 71 Z" fill="#E86A5A"/>
+          <path d="M60 71 Q55 75 51 73 M60 71 Q65 75 69 73" stroke="#2D1E12" stroke-width="2.2" fill="none" stroke-linecap="round"/>
         </svg>
-        <b>② 축하 나비</b>
-        <span>승인 완료 · 스트릭 달성</span>
+        <h3>C안: 황금 엽전 프레임 속 나비 (엠블럼형)</h3>
+        <p>엽전 자체가 심볼 외곽이 되어 <b>"냥 = 황금 엽전 + 고양이"</b>를 단 1초 만에 각인! 상표 출원 도형 마크와 앱 아이콘에 가장 강력해요.</p>
+        <div class="mini-row" data-clone="2"></div>
       </div>
-      <div class="char-card">
-        <svg viewBox="0 0 120 120">
-          <path d="M22 48 L24 14 L48 34 Z" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M98 48 L96 14 L72 34 Z" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-          <ellipse cx="60" cy="60" rx="38" ry="34" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5"/>
-          <circle cx="44" cy="56" r="10" fill="rgba(255,255,255,.55)" stroke="#4338CA" stroke-width="2.5"/>
-          <circle cx="76" cy="56" r="10" fill="rgba(255,255,255,.55)" stroke="#4338CA" stroke-width="2.5"/>
-          <line x1="54" y1="56" x2="66" y2="56" stroke="#4338CA" stroke-width="2.5"/>
-          <circle cx="44" cy="56" r="4" fill="#2D1E12"/><circle cx="76" cy="56" r="4" fill="#2D1E12"/>
-          <path d="M56 68 Q60 72 64 68" stroke="#2D1E12" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          <rect x="40" y="84" width="40" height="24" rx="5" fill="#4338CA"/>
-          <text x="60" y="100" text-anchor="middle" font-size="11" font-weight="800" fill="#FFF">AI</text>
+
+      <!-- D안: 엽전을 번쩍 든 응원 나비 -->
+      <div class="prop">
+        <div class="prop-tag">D안 · 활기찬 캐릭터형</div>
+        <svg class="prop-big" viewBox="0 0 120 120" aria-label="D안 엽전을 높이 든 나비">
+          <!-- 오른쪽 위 반짝이는 불변 황금 엽전 -->
+          <circle cx="88" cy="30" r="21" fill="url(#coinInv)" stroke="#B45309" stroke-width="3"/>
+          <circle cx="88" cy="30" r="15.5" fill="none" stroke="#FFF3B0" stroke-width="1.5"/>
+          <rect x="81" y="23" width="14" height="14" rx="2.2" fill="#FFFDF7" stroke="#B45309" stroke-width="2.5"/>
+          <!-- 반짝이 별 -->
+          <path d="M108 12 L110 7 L112 12 L117 14 L112 16 L110 21 L108 16 L103 14 Z" fill="#F59E0B"/>
+          <!-- 왼쪽 아래 고양이 나비 -->
+          <path d="M18 58 L20 30 L42 46 Z" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M80 58 L78 30 L56 46 Z" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.6" stroke-linejoin="round"/>
+          <ellipse cx="49" cy="68" rx="33" ry="27" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.6"/>
+          <path d="M34 66 Q40 59 46 66" stroke="#2D1E12" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M54 66 Q60 59 66 66" stroke="#2D1E12" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <ellipse cx="29" cy="73" rx="5" ry="2.8" fill="#FF8FA3" opacity=".75"/>
+          <ellipse cx="70" cy="73" rx="5" ry="2.8" fill="#FF8FA3" opacity=".75"/>
+          <path d="M44 74 Q49 82 54 74 Z" fill="#E86A5A"/>
+          <!-- 엽전을 받쳐 든 오른발 -->
+          <ellipse cx="82" cy="56" rx="11" ry="8" transform="rotate(-32 82 56)" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.5"/>
+          <ellipse cx="49" cy="103" rx="22" ry="12" fill="url(#furA)" stroke="#8B5A2B" stroke-width="2.5"/>
         </svg>
-        <b>③ 선생님 나비</b>
-        <span>AI 채점 · 일기 첨삭</span>
+        <h3>D안: 황금 엽전을 번쩍 든 신난 나비</h3>
+        <p>듀오링고처럼 생동감 있고 "냥 벌었다!" 성취감이 살아있는 비대칭 구도. 아이 앱·마케팅 배너에서 시선을 확 끌어요.</p>
+        <div class="mini-row" data-clone="3"></div>
       </div>
-      <div class="char-card">
-        <svg viewBox="0 0 120 120">
-          <path d="M22 48 L24 14 L48 34 Z" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M98 48 L96 14 L72 34 Z" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-          <ellipse cx="60" cy="60" rx="38" ry="34" fill="#FFD194" stroke="#8B5A2B" stroke-width="2.5"/>
-          <circle cx="44" cy="56" r="5" fill="#2D1E12"/><circle cx="76" cy="56" r="5" fill="#2D1E12"/>
-          <line x1="38" y1="48" x2="50" y2="50" stroke="#8B5A2B" stroke-width="2.5" stroke-linecap="round"/>
-          <line x1="82" y1="48" x2="70" y2="50" stroke="#8B5A2B" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M56 67 L64 67" stroke="#2D1E12" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M60 78 L78 85 V97 C78 106 70 112 60 115 C50 112 42 106 42 97 V85 Z" fill="#10B981" stroke="#065F46" stroke-width="2.2"/>
-          <rect x="54" y="94" width="12" height="10" rx="2" fill="#fff"/>
-          <path d="M57 94 V90 A3 3 0 0 1 63 90 V94" fill="none" stroke="#fff" stroke-width="2"/>
-        </svg>
-        <b>④ 지킴이 나비</b>
-        <span>앱 잠금 · VPN 차단</span>
-      </div>
+
     </div>
   </section>
 
-  <!-- 3. 색상 시스템 -->
+  <!-- 2. 불변 컬러 시스템 -->
   <section class="sec">
-    <h2>3. 공식 색상 팔레트 (클릭하면 HEX 복사)</h2>
-    <p class="sub">부모(인디고) · 냥 보상(골드) · 키즈(민트) 3축 컬러와 눈이 편안한 뉴트럴 바탕을 사용합니다.</p>
+    <h2>2. 확정 컬러 팔레트 (황금 냥은 불변 고정)</h2>
+    <p class="sub">색상 카드를 누르면 HEX 코드가 복사됩니다.</p>
     <div class="grid4">
-      <div class="swatch" onclick="cp('#4338CA')"><div class="swatch-top" style="background:#4338CA;color:#fff">#4338CA</div><div class="swatch-bot"><b>Nyang Indigo</b><span>부모 메인 · 신뢰</span></div></div>
-      <div class="swatch" onclick="cp('#3B82F6')"><div class="swatch-top" style="background:#3B82F6;color:#fff">#3B82F6</div><div class="swatch-bot"><b>Sky Accent</b><span>부모 그라데이션</span></div></div>
-      <div class="swatch" onclick="cp('#F59E0B')"><div class="swatch-top" style="background:#F59E0B;color:#fff">#F59E0B</div><div class="swatch-bot"><b>Coin Gold</b><span>황금 냥 · 보상</span></div></div>
-      <div class="swatch" onclick="cp('#10B981')"><div class="swatch-top" style="background:#10B981;color:#fff">#10B981</div><div class="swatch-bot"><b>Kids Mint</b><span>갤럭시 키즈 · 완료</span></div></div>
-      <div class="swatch" onclick="cp('#F4F5F7')"><div class="swatch-top" style="background:#F4F5F7;color:#191F28">#F4F5F7</div><div class="swatch-bot"><b>Canvas Gray</b><span>부모 앱 배경</span></div></div>
-      <div class="swatch" onclick="cp('#FFF7E6')"><div class="swatch-top" style="background:#FFF7E6;color:#92400E">#FFF7E6</div><div class="swatch-bot"><b>Warm Cream</b><span>아이 앱 배경</span></div></div>
-      <div class="swatch" onclick="cp('#191F28')"><div class="swatch-top" style="background:#191F28;color:#fff">#191F28</div><div class="swatch-bot"><b>Deep Ink</b><span>기본 본문 텍스트</span></div></div>
-      <div class="swatch" onclick="cp('#EF4444')"><div class="swatch-top" style="background:#EF4444;color:#fff">#EF4444</div><div class="swatch-bot"><b>Alert Red</b><span>승인 배지 · 경고</span></div></div>
-    </div>
-  </section>
-
-  <!-- 4. 폰트 & 버튼 시스템 -->
-  <section class="sec">
-    <h2>4. 타이포그래피 &amp; 버튼 규격</h2>
-    <p class="sub">부모·본문은 <b>Pretendard</b>(가독성 최강), 아이·로고·큰 숫자는 <b>나눔스퀘어라운드</b>(둥글고 친근함)를 조합하며, 100% 상업용 무료 오픈 라이선스입니다.</p>
-    <div class="type-row"><span style="font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--indigo)">1,240냥</span><span style="color:var(--muted);font-size:13px">Hero Number · 34px Bold · tabular-nums</span></div>
-    <div class="type-row"><span style="font-size:20px;font-weight:700">오늘 아이가 모은 냥을 확인해 보세요</span><span style="color:var(--muted);font-size:13px">Section Title · 20px Bold · keep-all</span></div>
-    <div class="type-row"><span class="kid-font" style="font-size:22px;font-weight:800;color:var(--gold-dark)">공부해서 황금 냥 모으자!</span><span style="color:var(--muted);font-size:13px">Kids Display · NanumSquareRound ExtraBold</span></div>
-    <div class="type-row"><span style="font-size:15px;color:var(--ink)">사진은 채점 직후 서버에 저장하지 않고 즉시 폐기해요.</span><span style="color:var(--muted);font-size:13px">Body · 15px Regular · line-height 1.6</span></div>
-    <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap">
-      <button class="btn3d kid-font">📸 공부 인증하고 냥 벌기</button>
-      <button class="btn3d mint kid-font">🏪 냥 상점 열기</button>
-    </div>
-  </section>
-
-  <!-- 5. 아이콘 시스템 -->
-  <section class="sec">
-    <h2>5. 통일된 커스텀 SVG 아이콘 세트 (24×24 · 2px 둥근 선)</h2>
-    <p class="sub">OS마다 다르게 보이는 시스템 이모지 대신, 부모 앱 핵심 내비게이션에 적용된 공식 아이콘 규격입니다.</p>
-    <div class="ic-grid">
-      <div class="ic-item"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg><span>홈</span></div>
-      <div class="ic-item"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><span>AI 채점</span></div>
-      <div class="ic-item"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>기록</span></div>
-      <div class="ic-item"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h10l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M14 3v4h4M8 12h8M8 16h5"/></svg><span>오답</span></div>
-      <div class="ic-item"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>알림</span></div>
-      <div class="ic-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>설정</span></div>
-      <div class="ic-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h5M9.5 14.5h5"/></svg><span>냥 주기</span></div>
-      <div class="ic-item"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9.5 12l1.8 1.8 3.7-3.8"/></svg><span>잠금 앱</span></div>
-      <div class="ic-item"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>가족 쿠폰</span></div>
-      <div class="ic-item"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg><span>보상표</span></div>
-      <div class="ic-item"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>잠금</span></div>
+      <div class="swatch" onclick="cp('#F59E0B')"><div class="swatch-top" style="background:linear-gradient(135deg,#FFE066,#F59E0B);color:#78350F">★ 불변 #F59E0B</div><div class="swatch-bot"><b>Nyang Coin Gold</b><span>엽전 고정색 (테두리 #B45309)</span></div></div>
+      <div class="swatch" onclick="cp('#4338CA')"><div class="swatch-top" style="background:#4338CA;color:#fff">#4338CA</div><div class="swatch-bot"><b>Parent Indigo</b><span>부모 앱 메인 · 신뢰</span></div></div>
+      <div class="swatch" onclick="cp('#10B981')"><div class="swatch-top" style="background:#10B981;color:#fff">#10B981</div><div class="swatch-bot"><b>Kids Mint</b><span>갤럭시 키즈 · 보호/성장</span></div></div>
+      <div class="swatch" onclick="cp('#F4F5F7')"><div class="swatch-top" style="background:#F4F5F7;color:#191F28">#F4F5F7</div><div class="swatch-bot"><b>Canvas Gray</b><span>부모 바탕 · 토스 스타일</span></div></div>
     </div>
   </section>
 </div>
 <div class="toast" id="tt"></div>
 <script>
+// 각 시안의 SVG를 52px 부모(인디고)·키즈(민트)·다크 앱 아이콘으로 자동 미리보기 생성
+const bgs = [
+  ['부모', 'linear-gradient(135deg,#4338CA,#3B82F6)'],
+  ['키즈', 'linear-gradient(135deg,#10B981,#059669)'],
+  ['다크', '#191F28']
+];
+document.querySelectorAll('.prop').forEach((card) => {
+  const srcSvg = card.querySelector('.prop-big').outerHTML;
+  const row = card.querySelector('.mini-row');
+  row.innerHTML = bgs.map(([lbl, bg]) => `
+    <div>
+      <div class="mini-ic" style="background:${bg}">${srcSvg.replace('class="prop-big"', '')}</div>
+      <div class="mini-lbl">${lbl}</div>
+    </div>`).join('');
+});
 function cp(hex){
   navigator.clipboard && navigator.clipboard.writeText(hex).catch(()=>{});
   const t=document.getElementById('tt'); t.textContent=hex+' 복사 완료!'; t.classList.add('show');
