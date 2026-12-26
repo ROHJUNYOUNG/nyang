@@ -1264,7 +1264,7 @@ async function handleCode(raw){
     }
     if(type==='U'){
       if(o.v<=k.rulesV)throw new Error('이미 받은 규칙이거나 더 예전 규칙이에요.');
-      k.rulesV=o.v;if(o.unpair){k.parents=k.parents.filter(x=>x.pk!==r.key);save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 기기 연결을 해제했어요.`});return}if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}if(o.gr){k.grade=String(o.gr).slice(0,16);k.gradeYear=Number(o.gy)||currentSchoolYear();}if(o.ph){k.parentPinHash=String(o.ph);if(o.pf)k.parentFam=String(o.pf);}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg.replace(/\n/g,' · ')});save();go('got',{plus:0,msg:_umsg});return;
+      k.rulesV=o.v;if(o.unpair){k.parents=k.parents.filter(x=>x.pk!==r.key);save();go('got',{plus:0,msg:`${josa(pn,'이','가')} 기기 연결을 해제했어요.`});return}if(o.pn){const _par=k.parents.find(x=>x.pk===r.key);if(_par)_par.pn=String(o.pn).slice(0,12)}if(o.gr){k.grade=String(o.gr).slice(0,16);k.gradeYear=Number(o.gy)||currentSchoolYear();}if(o.ph){k.parentPinHash=String(o.ph);if(o.pf)k.parentFam=String(o.pf);}k.rules={v:o.v,max:o.max,rates:o.rates,...(Array.isArray(o.shop)?{shop:o.shop}:{}),...(Array.isArray(o.locks)?{locks:o.locks}:{}),...(o.alarm?{alarm:o.alarm}:{})};k.lastSyncSig='';if(o.alarm&&typeof almCfg!=='undefined'){almCfg.on=!!o.alarm.on;almCfg.time=o.alarm.time||'17:00';almSave();}if(Array.isArray(o.lockPkgs)&&typeof NATIVE!=='undefined'&&NATIVE&&NyangNative.setLockedApps){NyangNative.setLockedApps(JSON.stringify(o.lockPkgs));}save();const _umsg=o.note?`${josa(pn,'이','가')} 알려 줘요:\n${o.note}`:`${josa(pn,'이','가')} 공부 보상표를 새로 정했어요!\n`+(o.rates||[]).map(x=>`• ${x.s} ${x.u}당 ${fmtNyang(x.p)}`).join('\n');k.hist.push({t:now(),d:0,w:_umsg});save();go('got',{plus:0,msg:_umsg});return;
     }
     throw new Error('이 코드는 부모 휴대폰에 넣는 거예요.');
   }
@@ -1299,6 +1299,22 @@ function resolveAutoGrade(grade, savedYear) {
 }
 const toNyang = m => Math.round((Number(m) || 0) * NYANG_RATE);
 const fmtNyang = m => toNyang(m).toLocaleString('ko-KR') + '냥';
+
+function renderKidHistItem(h) {
+  let w = String(h.w || '').trim();
+  w = w.replace(/\s*:\s*·\s*/g, '\n')
+       .replace(/\s*·\s*[•·]\s*/g, '\n• ')
+       .replace(/알려 줘요\s*\n?\s*공부 보상표를 확인해 주세요!?/g, '공부 보상표를 보냈어요')
+       .replace(/알려 줘요:\s*/g, '알려 줘요\n')
+       .replace(/\n{2,}/g, '\n').trim();
+  const lines = w.split('\n').map(x => x.trim()).filter(Boolean);
+  const title = lines[0] || '';
+  const body = lines.slice(1);
+  const badge = !h.d
+    ? '<span class="muted" style="font-size:12px;font-weight:700;background:var(--soft);padding:3px 9px;border-radius:999px;flex:none">안내</span>'
+    : `<span class="num ${h.d > 0 ? 'plus' : 'minus'}" style="flex:none">${h.d > 0 ? '+' : '-'}${fmtNyang(Math.abs(h.d))}</span>`;
+  return `<li style="align-items:flex-start;gap:10px"><span class="t" style="line-height:1.45"><b>${esc(title)}</b>${body.length ? `<div class="muted" style="margin-top:4px;font-size:13px;line-height:1.5">${body.map(l => esc(l)).join('<br>')}</div>` : ''}<div class="muted" style="margin-top:3px;font-size:12px">${fmtTime(h.t)}</div></span>${badge}</li>`;
+}
 
 // 브랜드 마스코트: 확정 마스터 CI (C-1 Classic 투명 창문 황금 엽전 + 나비 4종 감정)
 // 전략 A 3색 한정 듀오톤 커스텀 아이콘 (파랑 #4338CA/#C7D2FE 70% + 노랑 #F7B728 + 초록 #10B981 · 기본 이모지 0개)
