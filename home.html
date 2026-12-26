@@ -5,75 +5,86 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>냥공부 — 공부해서 '냥'을 벌고 스스로 조절하는 초등 AI 학습 매니저</title>
 <meta name="description" content="집에 있는 문제집 그대로! 공부해서 황금 '냥'을 벌고, 모은 냥으로 게임 시간과 가족 쿠폰을 사는 초등 학습·앱 잠금·AI 채점 매니저.">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/innks/NanumSquareRound/nanumsquareround.min.css" />
 <style>
   :root{
-    --bg:#FAF8F5;--card:#FFFFFF;--ink:#1F2430;--muted:#64605C;
-    --acc:#4338CA;--acc2:#3B82F6;--gold:#F59E0B;--mint:#10B981;--soft:#EEF2FF;--line:#E7E5E4;
+    --bg:#F4F5F7;--card:#FFFFFF;--ink:#191F28;--muted:#6B7684;
+    --acc:#4338CA;--acc2:#3B82F6;--gold:#F7B728;--gold-dark:#D97706;--mint:#10B981;--soft:#EEF2FF;--line:#E5E8EB;
   }
   *{box-sizing:border-box;word-break:keep-all;overflow-wrap:break-word}
-  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+  svg{display:block}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  .kid-font{font-family:"NanumSquareRound","Pretendard Variable",sans-serif}
   a{color:inherit;text-decoration:none}
   .wrap{max-width:980px;margin:0 auto;padding:0 20px}
-  header{position:sticky;top:0;z-index:20;background:rgba(250,248,245,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-  .nav{display:flex;align-items:center;justify-content:space-between;height:62px}
-  .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:var(--ink)}
-  .brand svg{width:34px;height:34px}
+  header{position:sticky;top:0;z-index:20;background:rgba(244,245,247,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:800;font-size:21px;color:var(--ink)}
+  .brand .sym{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center}
   .nav-links{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600}
   .nav-links a.link{color:var(--muted)}
   .nav-links a.link:hover{color:var(--acc)}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 20px;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer;border:0;transition:transform .12s,box-shadow .12s}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;border:0;transition:transform .1s,box-shadow .1s}
   .btn:active{transform:scale(.98)}
-  .btn-pri{background:linear-gradient(135deg,var(--acc) 0%,var(--acc2) 100%);color:#fff;box-shadow:0 6px 18px rgba(67,56,202,.25)}
-  .btn-gold{background:linear-gradient(135deg,#FF9F43 0%,var(--gold) 100%);color:#fff;box-shadow:0 6px 18px rgba(245,158,11,.25)}
+  .btn-pri{background:linear-gradient(135deg,var(--acc) 0%,var(--acc2) 100%);color:#fff;box-shadow:0 6px 18px rgba(67,56,202,.24)}
+  .btn-gold{background:var(--gold);color:#fff;box-shadow:0 4px 0 #B45309}
+  .btn-gold:active{transform:translateY(3px);box-shadow:0 1px 0 #B45309}
   .btn-sub{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
   .btn-sm{padding:8px 14px;font-size:13px;border-radius:10px}
+  .ic{width:22px;height:22px;flex:none}
+  .ic-lg{width:36px;height:36px;margin-bottom:12px}
+  .ic-sm{width:18px;height:18px;flex:none}
 
-  .hero{padding:52px 0 42px;text-align:center}
+  .hero{padding:54px 0 44px;text-align:center}
   .hero-badge{display:inline-block;background:var(--soft);color:var(--acc);font-weight:700;font-size:13px;padding:6px 14px;border-radius:999px;margin-bottom:14px}
   .hero h1{font-size:clamp(28px,5vw,44px);line-height:1.25;margin:0 0 14px;letter-spacing:-.02em}
   .hero h1 em{font-style:normal;color:var(--acc)}
-  .hero p{max-width:620px;margin:0 auto 24px;color:var(--muted);font-size:17px}
-  .hero-cat{width:116px;height:116px;margin:0 auto 14px}
-  .hero-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .hero p{max-width:620px;margin:0 auto 26px;color:var(--muted);font-size:17px}
+  .hero-cat{width:132px;height:132px;margin:0 auto 16px}
+  .hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 
   section{padding:44px 0}
   .sec-title{text-align:center;margin:0 0 8px;font-size:clamp(22px,3.6vw,30px);letter-spacing:-.02em}
   .sec-sub{text-align:center;color:var(--muted);margin:0 auto 28px;max-width:560px;font-size:15px}
 
   .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 2px 10px rgba(31,36,48,.04)}
-  .card .ico{font-size:32px;margin-bottom:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 2px 10px rgba(25,31,40,.04)}
   .card h3{margin:0 0 8px;font-size:18px}
   .card p{margin:0;color:var(--muted);font-size:14.5px}
 
   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-  .step{background:var(--card);border-radius:16px;padding:20px;border:1px solid var(--line);text-align:center}
-  .step-num{display:inline-flex;width:30px;height:30px;border-radius:999px;background:var(--soft);color:var(--acc);font-weight:800;align-items:center;justify-content:center;margin-bottom:8px;font-size:14px}
+  .step{background:var(--card);border-radius:18px;padding:20px;border:1px solid var(--line);text-align:center}
+  .step-num{display:inline-flex;width:32px;height:32px;border-radius:999px;background:var(--soft);color:var(--acc);font-weight:800;align-items:center;justify-content:center;margin-bottom:8px;font-size:14px}
 
-  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line)}
   th,td{padding:14px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14.5px}
-  th{background:#F5F3EF;font-weight:700}
+  th{background:#F8FAFC;font-weight:700}
   tr:last-child td{border-bottom:0}
+  .st-ok{color:#059669;font-weight:700}
+  .st-wait{color:#B45309;font-weight:700}
 
   .toggle-wrap{display:flex;justify-content:center;gap:8px;margin-bottom:22px}
   .tog{padding:9px 18px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:14px;cursor:pointer;color:var(--muted)}
   .tog.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 
   .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
-  .plan{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:26px;position:relative;display:flex;flex-direction:column}
+  .plan{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:26px;position:relative;display:flex;flex-direction:column}
   .plan.hot{border-color:var(--acc);box-shadow:0 10px 28px rgba(67,56,202,.12)}
   .plan-tag{position:absolute;top:-12px;right:20px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px}
-  .price{font-size:32px;font-weight:800;margin:10px 0 4px;letter-spacing:-.02em}
+  .plan-head{display:flex;align-items:center;gap:8px}
+  .price{font-size:32px;font-weight:800;margin:10px 0 4px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
   .price small{font-size:14px;font-weight:600;color:var(--muted)}
   .plan ul{list-style:none;padding:0;margin:16px 0 22px;flex:1}
-  .plan li{padding:5px 0;font-size:14.5px}
+  .plan li{padding:5px 0;font-size:14.5px;display:flex;align-items:center;gap:8px}
   .plan-2kid{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:8px;color:var(--ink)}
 
-  details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
-  summary{font-weight:700;cursor:pointer;font-size:15px}
-  details p{margin:10px 0 2px;color:var(--muted);font-size:14.5px}
+  details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 18px;margin-bottom:10px}
+  summary{font-weight:700;cursor:pointer;font-size:15px;display:flex;align-items:center;gap:8px;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  details p{margin:10px 0 2px;color:var(--muted);font-size:14.5px;padding-left:26px}
 
-  footer{background:#1F2430;color:#CBD5E1;padding:38px 0 48px;font-size:13.5px;margin-top:36px}
+  footer{background:#191F28;color:#CBD5E1;padding:38px 0 48px;font-size:13.5px;margin-top:36px}
   footer a{color:#E2E8F0;text-decoration:underline}
   .foot-links{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;font-weight:600}
   @media(max-width:640px){.nav-links a.link{display:none}}
@@ -83,20 +94,8 @@
 <header>
   <div class="wrap nav">
     <a class="brand" href="#">
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <defs>
-          <linearGradient id="nf" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE0B5"/><stop offset="100%" stop-color="#FFBE7B"/></linearGradient>
-          <linearGradient id="nc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE66D"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
-        </defs>
-        <path d="M22 48 L24 14 L48 34 Z" fill="url(#nf)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-        <path d="M98 48 L96 14 L72 34 Z" fill="url(#nf)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-        <ellipse cx="60" cy="60" rx="38" ry="34" fill="url(#nf)" stroke="#8B5A2B" stroke-width="2.5"/>
-        <circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="76" cy="56" r="5.5" fill="#2D1E12"/>
-        <path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/>
-        <circle cx="60" cy="96" r="18" fill="url(#nc)" stroke="#B45309" stroke-width="2.5"/>
-        <text x="60" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#92400E">냥</text>
-      </svg>
-      <span>냥공부</span>
+      <span class="sym" id="navSym"></span>
+      <span class="kid-font">냥공부</span>
     </a>
     <div class="nav-links">
       <a class="link" href="#features">기능</a>
@@ -110,33 +109,13 @@
 
 <main>
   <section class="hero wrap">
-    <div class="hero-cat">
-      <svg viewBox="0 0 120 120" aria-label="냥공부 고양이 나비">
-        <defs>
-          <linearGradient id="nyFur" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE0B5"/><stop offset="100%" stop-color="#FFBE7B"/></linearGradient>
-          <linearGradient id="nyCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE66D"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
-        </defs>
-        <path d="M22 48 L24 14 L48 34 Z" fill="url(#nyFur)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-        <path d="M98 48 L96 14 L72 34 Z" fill="url(#nyFur)" stroke="#8B5A2B" stroke-width="2.5" stroke-linejoin="round"/>
-        <path d="M28 42 L29 24 L42 35 Z" fill="#FFA69E"/><path d="M92 42 L91 24 L78 35 Z" fill="#FFA69E"/>
-        <ellipse cx="60" cy="60" rx="38" ry="34" fill="url(#nyFur)" stroke="#8B5A2B" stroke-width="2.5"/>
-        <path d="M52 28 L55 37 M60 26 L60 36 M68 28 L65 37" stroke="#D97736" stroke-width="3.5" stroke-linecap="round"/>
-        <circle cx="44" cy="56" r="5.5" fill="#2D1E12"/><circle cx="42.5" cy="54.2" r="1.8" fill="#fff"/>
-        <circle cx="76" cy="56" r="5.5" fill="#2D1E12"/><circle cx="74.5" cy="54.2" r="1.8" fill="#fff"/>
-        <ellipse cx="35" cy="64" rx="5.5" ry="3" fill="#FF9AA2" opacity=".65"/><ellipse cx="85" cy="64" rx="5.5" ry="3" fill="#FF9AA2" opacity=".65"/>
-        <path d="M56 64 L64 64 L60 69 Z" fill="#E86A5A"/>
-        <path d="M60 69 Q54 75 48 72 M60 69 Q66 75 72 72" stroke="#2D1E12" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        <circle cx="60" cy="96" r="18" fill="url(#nyCoin)" stroke="#B45309" stroke-width="2.5"/>
-        <rect x="55" y="91" width="10" height="10" rx="1.5" fill="#FFF6E5" stroke="#B45309" stroke-width="1.8"/>
-        <text x="60" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="#92400E">냥</text>
-      </svg>
-    </div>
-    <div class="hero-badge">초등 학부모를 위한 말싸움 없는 공부·게임 관리</div>
-    <h1>공부해서 <em>황금 냥(🪙)</em>을 벌고<br>스스로 조절하는 AI 학습 매니저</h1>
+    <div class="hero-cat" id="heroSym"></div>
+    <div class="hero-badge">초등 학부모를 위한 말싸움 없는 공부 · 게임 관리</div>
+    <h1>공부해서 <em>황금 냥</em>을 벌고<br>스스로 조절하는 AI 학습 매니저</h1>
     <p>전용 태블릿도, 2년 약정도 필요 없어요. 집에 있는 문제집·학습지 그대로 공부하고 인증하면, AI 채점·오답노트부터 게임 자동 잠금까지 한 번에 해결돼요.</p>
     <div class="hero-cta">
-      <a class="btn btn-pri" href="./">🚀 부모 앱 바로 시작하기 (7일 무료)</a>
-      <a class="btn btn-gold" href="./kid/">🐱 아이 화면 열기 (아이폰·웹)</a>
+      <a class="btn btn-pri" href="./"><span class="ic-slot" data-ic="ai"></span><span>부모 앱 바로 시작하기 (7일 무료)</span></a>
+      <a class="btn btn-gold kid-font" href="./kid/"><span class="ic-slot" data-ic="coin"></span><span>아이 화면 열기 (아이폰·웹)</span></a>
     </div>
   </section>
 
@@ -145,17 +124,17 @@
     <p class="sec-sub">무조건 못 하게 막고 싸우는 대신, 공부해 당당하게 벌고 스스로 선택하는 경제 습관까지 길러요.</p>
     <div class="grid3">
       <div class="card">
-        <div class="ico">🪙</div>
+        <div class="ic-lg ic-slot" data-ic="coin"></div>
         <h3>말싸움 없는 '냥' 경제 교육</h3>
         <p>아이가 공부한 종이에 오늘의 인증번호를 적어 보내면 엄마·아빠가 1탭으로 승인! 모은 냥으로 게임 시간이나 <b>아이스크림·가족 영화 쿠폰</b>을 직접 골라 사요.</p>
       </div>
       <div class="card">
-        <div class="ico">🔒</div>
+        <div class="ic-lg ic-slot" data-ic="shield"></div>
         <h3>기기별 스마트 앱 잠금</h3>
-        <p>같은 아이가 <b>스마트폰과 태블릿</b>을 둘 다 써도 지갑은 공유하고, 잠금 앱은 기기마다 따로 설정해요. 새로 깔린 게임도 자동 잠금, 종료 5분·1분 전 미리 알림!</p>
+        <p>같은 아이가 <b>스마트폰과 태블릿</b>을 둘 다 써도 지갑은 공유하고, 잠금 앱은 기기마다 따로 설정해요. 새로 깔린 게임과 VPN·브라우저 우회까지 자동 방어!</p>
       </div>
       <div class="card">
-        <div class="ico">🤖</div>
+        <div class="ic-lg ic-slot" data-ic="ai"></div>
         <h3>AI 채점 · 오답노트 · 일기 첨삭</h3>
         <p>문제집 사진 한 장으로 1차 채점과 틀린 문제 <b>A4 유사문제 시험지 PDF</b> 생성! 일기는 그림자를 싹 지워 반듯하게 저장하고, O/X 없이 따뜻한 첨삭을 해 줘요.</p>
       </div>
@@ -163,13 +142,13 @@
   </section>
 
   <section class="wrap">
-    <h2 class="sec-title">5초 연결, 3단계면 끝!</h2>
+    <h2 class="sec-title">5초 연결, 4단계면 끝!</h2>
     <p class="sec-sub">QR 찍을 필요 없이 숫자 6자리로 엄마·아빠 두 분 모두 연결할 수 있어요.</p>
     <div class="steps">
-      <div class="step"><div class="step-num">1</div><b>6자리 코드 연결</b><p class="muted" style="font-size:13.5px;margin:6px 0 0">부모 화면의 숫자 6자리를 아이 기기에 입력해 5초 만에 연결</p></div>
-      <div class="step"><div class="step-num">2</div><b>공부 인증 &amp; AI 채점</b><p class="muted" style="font-size:13.5px;margin:6px 0 0">아이가 사진을 찍어 보내면 부모가 AI 채점 후 1탭 승인</p></div>
-      <div class="step"><div class="step-num">3</div><b>냥 상점 &amp; 자동 잠금</b><p class="muted" style="font-size:13.5px;margin:6px 0 0">모은 냥으로 게임 시간을 사면 열리고, 끝나면 자동으로 잠금</p></div>
-      <div class="step"><div class="step-num">4</div><b>오답 복습 &amp; PDF</b><p class="muted" style="font-size:13.5px;margin:6px 0 0">틀린 문제와 일기가 과목별로 정리되어 A4 복습지로 바로 인쇄</p></div>
+      <div class="step"><div class="step-num">1</div><b>6자리 코드 연결</b><p style="color:var(--muted);font-size:13.5px;margin:6px 0 0">부모 화면의 숫자 6자리를 아이 기기에 입력해 5초 만에 연결</p></div>
+      <div class="step"><div class="step-num">2</div><b>공부 인증 &amp; AI 채점</b><p style="color:var(--muted);font-size:13.5px;margin:6px 0 0">아이가 사진을 찍어 보내면 부모가 AI 채점 후 1탭 승인</p></div>
+      <div class="step"><div class="step-num">3</div><b>냥 상점 &amp; 자동 잠금</b><p style="color:var(--muted);font-size:13.5px;margin:6px 0 0">모은 냥으로 게임 시간을 사면 열리고, 끝나면 자동으로 잠금</p></div>
+      <div class="step"><div class="step-num">4</div><b>오답 복습 &amp; PDF</b><p style="color:var(--muted);font-size:13.5px;margin:6px 0 0">틀린 문제와 일기가 과목별로 정리되어 A4 복습지로 바로 인쇄</p></div>
     </div>
   </section>
 
@@ -181,9 +160,9 @@
         <tr><th>구분</th><th>공부 인증 · 냥 지갑</th><th>게임·유튜브 자동 잠금</th><th>비고</th></tr>
       </thead>
       <tbody>
-        <tr><td><b>부모 기기 (아이폰 · 갤럭시 · PC)</b></td><td>✅ 완벽 지원</td><td>✅ 원격 잠금 설정</td><td>엄마·아빠 최대 2명 공동 관리</td></tr>
-        <tr><td><b>아이 기기 · 갤럭시 (폰 / 탭)</b></td><td>✅ 완벽 지원</td><td>✅ 자동 잠금 · 해제</td><td>전용 냥공부 키즈 앱 설치</td></tr>
-        <tr><td><b>아이 기기 · 아이폰 / 아이패드</b></td><td>✅ 완벽 지원</td><td>⏳ 정식 앱 준비 중</td><td>현재 아이폰 스크린 타임과 병행</td></tr>
+        <tr><td><b>부모 기기 (아이폰 · 갤럭시 · PC)</b></td><td class="st-ok">완벽 지원</td><td class="st-ok">원격 잠금 설정</td><td>엄마·아빠 최대 2명 공동 관리</td></tr>
+        <tr><td><b>아이 기기 · 갤럭시 (폰 / 탭)</b></td><td class="st-ok">완벽 지원</td><td class="st-ok">자동 잠금 · VPN/웹 방어</td><td>전용 냥공부 키즈 앱 설치</td></tr>
+        <tr><td><b>아이 기기 · 아이폰 / 아이패드</b></td><td class="st-ok">완벽 지원</td><td class="st-wait">정식 앱 준비 중</td><td>현재 아이폰 스크린 타임과 병행</td></tr>
       </tbody>
     </table>
   </section>
@@ -197,33 +176,33 @@
     </div>
     <div class="plans">
       <div class="plan">
-        <h3 style="margin:0">🪙 기본 요금제</h3>
+        <div class="plan-head"><span class="ic-slot" data-ic="coin"></span><h3 style="margin:0">기본 요금제</h3></div>
         <div class="price" id="pBasic">2,900원 <small>/ 월 (아이 1명)</small></div>
-        <div class="plan-2kid" id="pBasic2">👧👦 아이 2명: <b>월 4,900원</b> (형제 +2,000원/월)</div>
+        <div class="plan-2kid" id="pBasic2">아이 2명: <b>월 4,900원</b> (형제 +2,000원/월)</div>
         <ul>
-          <li>✅ 공부 사진 인증 · 1탭 승인</li>
-          <li>✅ 냥 지갑 · 냥 상점 · 가족 쿠폰</li>
-          <li>✅ 기기별 게임·유튜브 자동 잠금 (갤럭시)</li>
-          <li>✅ 매일 공부 알람 · 5분/1분 종료 예고</li>
-          <li>✅ 같은 아이 스마트폰+태블릿 추가 <b>무료</b></li>
-          <li style="color:var(--muted)">— AI 채점 · 오답노트 · 일기 첨삭 미포함</li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span>공부 사진 인증 · 1탭 승인</li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span>냥 지갑 · 냥 상점 · 가족 쿠폰</li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span>기기별 게임·유튜브 자동 잠금 (갤럭시)</li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span>매일 공부 알람 · 5분/1분 종료 예고</li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span>같은 아이 스마트폰+태블릿 추가 <b>무료</b></li>
+          <li style="color:var(--muted);padding-left:26px">— AI 채점 · 오답노트 · 일기 첨삭 미포함</li>
         </ul>
         <a class="btn btn-sub" href="./">7일 무료 체험 시작</a>
       </div>
       <div class="plan hot">
         <div class="plan-tag">가장 인기</div>
-        <h3 style="margin:0">✨ AI 플러스</h3>
+        <div class="plan-head"><span class="ic-slot" data-ic="ai"></span><h3 style="margin:0">AI 플러스</h3></div>
         <div class="price" id="pAi">6,900원 <small>/ 월 (아이 1명)</small></div>
-        <div class="plan-2kid" id="pAi2">👧👦 아이 2명: <b>월 9,900원</b> (형제 +3,000원/월 · 합산 월 180회)</div>
+        <div class="plan-2kid" id="pAi2">아이 2명: <b>월 9,900원</b> (형제 +3,000원/월 · 합산 월 180회)</div>
         <ul>
-          <li>✅ <b>기본 요금제 전체 기능 포함</b></li>
-          <li>✅ <b>AI 문제집 자동 채점</b> (1인 월 100회 / 2인 월 180회)</li>
-          <li>✅ 틀린 문제 <b>오답노트 &amp; A4 유사문제 PDF</b></li>
-          <li>✅ <b>일기·독후감 첨삭</b> &amp; 그림자 제거 문서 스캔</li>
-          <li>✅ 과목별 학습 기록 보관 &amp; <b>주간 학습 리포트</b></li>
-          <li>✅ 클라우드 백업 · 기본 전환 시 기존 기록 안전 보관</li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span><b>기본 요금제 전체 기능 포함</b></li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span><b>AI 문제집 자동 채점</b> (1인 월 100회 / 2인 월 180회)</li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span>틀린 문제 <b>오답노트 &amp; A4 유사문제 PDF</b></li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span><b>일기·독후감 첨삭</b> &amp; 그림자 제거 문서 스캔</li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span>과목별 학습 기록 보관 &amp; <b>주간 학습 리포트</b></li>
+          <li><span class="ic-sm ic-slot" data-ic="check"></span>클라우드 백업 · 기본 전환 시 기존 기록 안전 보관</li>
         </ul>
-        <a class="btn btn-pri" href="./">✨ AI 플러스 7일 무료 체험</a>
+        <a class="btn btn-pri" href="./">AI 플러스 7일 무료 체험</a>
       </div>
     </div>
     <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:16px">
@@ -234,20 +213,20 @@
   <section id="faq" class="wrap">
     <h2 class="sec-title">자주 묻는 질문</h2>
     <details>
-      <summary>📱 아이가 스마트폰과 태블릿을 둘 다 쓰는데 요금이 2배인가요?</summary>
+      <summary><span class="ic-sm ic-slot" data-ic="sliders"></span>아이가 스마트폰과 태블릿을 둘 다 쓰는데 요금이 2배인가요?</summary>
       <p>아니요! 냥공부는 기기 수가 아니라 <b>아이(프로필) 수</b> 기준입니다. 같은 아이의 태블릿 추가는 무료이며, 지갑과 AI 기록은 공유하고 잠금 앱만 기기별로 따로 설정할 수 있어요.</p>
     </details>
     <details>
-      <summary>🔒 AI 채점 사진은 서버에 저장되나요?</summary>
+      <summary><span class="ic-sm ic-slot" data-ic="shield"></span>AI 채점 사진은 서버에 저장되나요?</summary>
       <p>아니요. 문제집과 일기 사진은 상용 Vertex AI(모델 학습 미사용)로 분석한 직후 <b>서버에 저장하지 않고 즉시 폐기</b>합니다.</p>
     </details>
     <details>
-      <summary>💳 AI 플러스를 쓰다가 기본 요금제로 바꾸면 기존 오답노트가 지워지나요?</summary>
+      <summary><span class="ic-sm ic-slot" data-ic="coin"></span>AI 플러스를 쓰다가 기본 요금제로 바꾸면 기존 오답노트가 지워지나요?</summary>
       <p>지워지지 않고 안전하게 보관됩니다. 기본 요금제에서는 AI 탭이 잠기지만, 나중에 AI 플러스로 다시 올리면 기존 오답노트와 일기 기록이 그대로 복원됩니다.</p>
     </details>
     <details>
-      <summary>🛡️ 아이가 앱을 몰래 지우거나 잠금을 풀 수 없나요?</summary>
-      <p>갤럭시 냥공부 키즈 앱은 부모 보안 PIN으로 보호되며, 설정 화면 삭제 시도 차단 및 5회 이상 오입력 시 대기 잠금이 적용됩니다. 부모 설정 화면에서 홈으로 나가면 즉시 자동 잠금됩니다.</p>
+      <summary><span class="ic-sm ic-slot" data-ic="shield"></span>아이가 VPN이나 웹브라우저로 유튜브를 우회해서 열면 막을 수 있나요?</summary>
+      <p>네! 갤럭시 냥공부 키즈 앱은 VPN 앱·보안 폴더·분할 화면 우회를 차단하며, 크롬·삼성 인터넷에서 유튜브나 게임 사이트에 접속할 때도 놀이 시간이 없으면 즉시 잠금 화면을 띄워 줍니다.</p>
     </details>
   </section>
 </main>
@@ -257,6 +236,7 @@
     <div class="foot-links">
       <a href="./">부모 앱</a>
       <a href="./kid/">아이 웹</a>
+      <a href="./brand.html">브랜드 매뉴얼</a>
       <a href="./terms.html">이용약관</a>
       <a href="./privacy.html">개인정보 처리방침</a>
       <a href="mailto:roharchitect@gmail.com">1:1 이메일 문의</a>
@@ -271,14 +251,55 @@
 </footer>
 
 <script>
+function masterSvg(uid){
+  return `<svg viewBox="0 0 200 200" style="width:100%;height:100%" aria-label="냥공부 마스터 심볼">
+    <defs>
+      <linearGradient id="f_${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE0AC"/><stop offset="55%" stop-color="#F8C27A"/><stop offset="100%" stop-color="#EA9F53"/></linearGradient>
+      <linearGradient id="c_${uid}" x1="15%" y1="10%" x2="85%" y2="90%"><stop offset="0%" stop-color="#FFF099"/><stop offset="42%" stop-color="#F7B728"/><stop offset="100%" stop-color="#D97706"/></linearGradient>
+      <linearGradient id="e_${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFC2B8"/><stop offset="100%" stop-color="#F59B90"/></linearGradient>
+    </defs>
+    <path fill-rule="evenodd" fill="url(#c_${uid})" stroke="#9A4E08" stroke-width="4.2" stroke-linejoin="round" d="M100 12 A88 88 0 1 0 100 188 A88 88 0 1 0 100 12 Z M68 50 L132 50 Q150 50 150 68 L150 132 Q150 150 132 150 L68 150 Q50 150 50 132 L50 68 Q50 50 68 50 Z"/>
+    <circle cx="100" cy="100" r="77" fill="none" stroke="#FFF4B8" stroke-width="2.4" opacity=".9"/>
+    <rect x="46.5" y="46.5" width="107" height="107" rx="20" fill="none" stroke="#FFF4B8" stroke-width="1.6" opacity=".7"/>
+    <path d="M55 83 C49 58 53 42 63 44 C73 45 81 55 86 62 C95 60 105 60 114 62 C119 55 127 45 137 44 C147 42 151 58 145 83 C153 95 154 113 144 124 C134 134 118 139 100 139 C82 139 66 134 56 124 C46 113 47 95 55 83 Z" fill="url(#f_${uid})" stroke="#75431C" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M59 74 C56 60 58 51 64 51 C70 51 75 58 79 66 C72 68 65 71 59 74 Z" fill="url(#e_${uid})"/>
+    <path d="M141 74 C144 60 142 51 136 51 C130 51 125 58 121 66 C128 68 135 71 141 74 Z" fill="url(#e_${uid})"/>
+    <path d="M89 63 C90 69 91 74 92 78 M100 61 C100 68 100 74 100 79 M111 63 C110 69 109 74 108 78" stroke="#D48136" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M53 90 Q60 90 63 92 M51 97 Q58 97 61 98 M147 90 Q140 90 137 92 M149 97 Q142 97 139 98" stroke="#D48136" stroke-width="2.8" stroke-linecap="round" fill="none" opacity=".7"/>
+    <path d="M100 87 C106 96 114 100 123 103 C132 106 137 114 133 123 C126 132 114 135 100 135 C86 135 74 132 67 123 C63 114 68 106 77 103 C86 100 94 96 100 87 Z" fill="#FFF8EE"/>
+    <circle cx="78" cy="99" r="9.2" fill="#2A190E"/><circle cx="75" cy="95.5" r="3.1" fill="#FFFFFF"/>
+    <circle cx="122" cy="99" r="9.2" fill="#2A190E"/><circle cx="119" cy="95.5" r="3.1" fill="#FFFFFF"/>
+    <ellipse cx="66" cy="110" rx="7.8" ry="4" fill="#FF8C94" opacity=".46"/><ellipse cx="134" cy="110" rx="7.8" ry="4" fill="#FF8C94" opacity=".46"/>
+    <path d="M95.5 107 C95.5 104.8 104.5 104.8 104.5 107 C104.5 109.8 101.5 112 100 112 C98.5 112 95.5 109.8 95.5 107 Z" fill="#EF767A" stroke="#75431C" stroke-width="1.5"/>
+    <path d="M100 112 C100 117.5 92.5 120 88 116.5 M100 112 C100 117.5 107.5 120 112 116.5" stroke="#5A3318" stroke-width="2.7" stroke-linecap="round" fill="none"/>
+    <path d="M53 111 Q39 110 31 112 M54 117 Q40 118 33 122 M57 122 Q45 125 39 129" stroke="#75431C" stroke-width="2" stroke-linecap="round" fill="none" opacity=".85"/>
+    <path d="M147 111 Q161 110 169 112 M146 117 Q160 118 167 122 M143 122 Q155 125 161 129" stroke="#75431C" stroke-width="2" stroke-linecap="round" fill="none" opacity=".85"/>
+    <path d="M62 146 C60 133 74 130 83 135 C89 138 90 149 83 153 C75 157 64 154 62 146 Z" fill="#FFF5E6" stroke="#75431C" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M138 146 C140 133 126 130 117 135 C111 138 110 149 117 153 C125 157 136 154 138 146 Z" fill="#FFF5E6" stroke="#75431C" stroke-width="3.2" stroke-linejoin="round"/>
+  </svg>`;
+}
+const IC_A = {
+  coin: '<svg viewBox="0 0 24 24" style="width:100%;height:100%"><path fill-rule="evenodd" fill="#F7B728" stroke="#9A4E08" stroke-width="1.6" d="M12 2.2 A9.8 9.8 0 1 0 12 21.8 A9.8 9.8 0 1 0 12 2.2 Z M8.8 8.8 H15.2 V15.2 H8.8 Z"/><circle cx="12" cy="12" r="7.4" fill="none" stroke="#FFF4B8" stroke-width="1.2"/></svg>',
+  ai: '<svg viewBox="0 0 24 24" style="width:100%;height:100%"><path d="M12 2.5l2.2 6L20 10.5l-5.8 2-2.2 6-2.2-6L4 10.5l5.8-2z" fill="#4338CA"/><path d="M19 2.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#F7B728"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" style="width:100%;height:100%"><path d="M12 2.5l7.5 3.2V12c0 4.8-3.2 8-7.5 9.5C7.7 20 4.5 16.8 4.5 12V5.7z" fill="#C7D2FE"/><path d="M9.2 12l2 2 4-4" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  check: '<svg viewBox="0 0 24 24" style="width:100%;height:100%"><circle cx="12" cy="12" r="9.5" fill="#C7D2FE"/><path d="M8.5 12.2l2.4 2.4 4.8-4.8" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  sliders: '<svg viewBox="0 0 24 24" style="width:100%;height:100%"><rect x="3" y="5" width="18" height="2.6" rx="1.3" fill="#C7D2FE"/><rect x="3" y="11" width="18" height="2.6" rx="1.3" fill="#C7D2FE"/><rect x="3" y="17" width="18" height="2.6" rx="1.3" fill="#C7D2FE"/><circle cx="9" cy="6.3" r="2.7" fill="#4338CA"/><circle cx="15" cy="12.3" r="2.7" fill="#4338CA"/><circle cx="10" cy="18.3" r="2.7" fill="#F7B728"/></svg>'
+};
+document.getElementById('navSym').innerHTML = masterSvg('nv');
+document.getElementById('heroSym').innerHTML = masterSvg('hr');
+document.querySelectorAll('.ic-slot').forEach(el => {
+  const k = el.dataset.ic;
+  if (!el.classList.contains('ic-lg') && !el.classList.contains('ic-sm')) { el.style.width = '20px'; el.style.height = '20px'; el.style.display = 'inline-block'; }
+  el.innerHTML = IC_A[k] || '';
+});
 function setCycle(c){
   const y = c === 'y';
   document.getElementById('togM').classList.toggle('on', !y);
   document.getElementById('togY').classList.toggle('on', y);
   document.getElementById('pBasic').innerHTML = y ? '29,000원 <small>/ 년 (월 2,417원 · 2개월 무료)</small>' : '2,900원 <small>/ 월 (아이 1명)</small>';
-  document.getElementById('pBasic2').innerHTML = y ? '👧👦 아이 2명: <b>연 49,000원</b> (형제 +20,000원/년 · 2개월 무료)' : '👧👦 아이 2명: <b>월 4,900원</b> (형제 +2,000원/월)';
+  document.getElementById('pBasic2').innerHTML = y ? '아이 2명: <b>연 49,000원</b> (형제 +20,000원/년 · 2개월 무료)' : '아이 2명: <b>월 4,900원</b> (형제 +2,000원/월)';
   document.getElementById('pAi').innerHTML = y ? '69,000원 <small>/ 년 (월 5,750원 · 2개월 무료)</small>' : '6,900원 <small>/ 월 (아이 1명)</small>';
-  document.getElementById('pAi2').innerHTML = y ? '👧👦 아이 2명: <b>연 99,000원</b> (형제 +30,000원/년 · 합산 월 180회)' : '👧👦 아이 2명: <b>월 9,900원</b> (형제 +3,000원/월 · 합산 월 180회)';
+  document.getElementById('pAi2').innerHTML = y ? '아이 2명: <b>연 99,000원</b> (형제 +30,000원/년 · 합산 월 180회)' : '아이 2명: <b>월 9,900원</b> (형제 +3,000원/월 · 합산 월 180회)';
 }
 </script>
 </body>
