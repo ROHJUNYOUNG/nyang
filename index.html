@@ -3250,13 +3250,13 @@ async function aiResizeToB64(blobOrFile){
 async function aiCall(payload){
   if(!AI_URL)throw new Error('AI 채점 서버 주소가 아직 연결되지 않았어요.');
   const hdrs={'Content-Type':'application/json'};
-  let authed=false;
-  if(typeof cld!=='undefined'&&cld.rt&&typeof cldToken==='function'){
-    try{const tk=await cldToken();hdrs['Authorization']='Bearer '+tk;authed=true;}catch(e){}
-  }
-  if(!authed){
-    if(!aiStore.pin)throw new Error('먼저 설정에서 클라우드 계정에 로그인하거나 부모 AI 암호를 입력해 주세요.');
+  if(aiStore.pin){
     hdrs['X-Nyang-Pin']=aiStore.pin;
+  }else if(typeof cld!=='undefined'&&cld.rt&&typeof cldToken==='function'){
+    try{const tk=await cldToken();hdrs['Authorization']='Bearer '+tk;}catch(e){}
+  }
+  if(!hdrs['X-Nyang-Pin']&&!hdrs['Authorization']){
+    throw new Error('먼저 부모 AI 암호를 입력해 주세요.');
   }
   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),115000);
   let r;
