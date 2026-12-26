@@ -162,53 +162,11 @@
     </div>
   </section>
 
-  <!-- 5. 아이콘 스타일 비교: 선(Line) vs 채움(Solid) vs 토스식 듀오톤(Duotone) -->
+  <!-- 5. 3색 한정(파랑·초록·노랑) 아이콘 전략 실험 비교 -->
   <section class="sec">
-    <h2>5. 커스텀 아이콘 스타일 비교 — 선(Line) vs 채움(Solid) vs 토스식 듀오톤</h2>
-    <p class="sub">기본 이모지 0개 원칙 아래, <b>① 선으로만(Line)</b> · <b>② 단색 채움(Solid)</b> · <b>③ 토스식 2색 듀오톤(Duotone)</b> 3가지를 나란히 비교합니다.</p>
-
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-      <button type="button" class="itog on" onclick="setIcStyle('compare',this)" style="padding:8px 14px;border-radius:999px;border:2px solid #4338CA;background:#4338CA;color:#fff;font-weight:700;font-size:13px;cursor:pointer">3가지 한눈에 비교</button>
-      <button type="button" class="itog" onclick="setIcStyle('line',this)" style="padding:8px 14px;border-radius:999px;border:2px solid #E5E8EB;background:#fff;color:#191F28;font-weight:700;font-size:13px;cursor:pointer">① 선(Line) 전체 보기</button>
-      <button type="button" class="itog" onclick="setIcStyle('solid',this)" style="padding:8px 14px;border-radius:999px;border:2px solid #E5E8EB;background:#fff;color:#191F28;font-weight:700;font-size:13px;cursor:pointer">② 단색 채움(Solid) 전체 보기</button>
-      <button type="button" class="itog" onclick="setIcStyle('duo',this)" style="padding:8px 14px;border-radius:999px;border:2px solid #E5E8EB;background:#fff;color:#191F28;font-weight:700;font-size:13px;cursor:pointer">③ 토스식 듀오톤(Duotone) 전체 보기</button>
-    </div>
-
+    <h2>5. 3색 한정 커스텀 아이콘 실험 — 한 색 집중형(A) vs 3색 믹스형(B)</h2>
+    <p class="sub">브랜드 개성을 극대화하기 위해 <b>파란(#4338CA) · 초록(#10B981) · 노란(#F7B728)</b> 3계열만 사용해 12종 아이콘과 <b>실제 스마트폰 미니 화면</b>을 나란히 비교합니다. (빨강·회색 등 잡색 제거!)</p>
     <div id="icCompareWrap"></div>
-    <div class="ic-grid" id="icGrid" style="display:none"></div>
-
-    <div style="margin-top:18px;border:1.5px solid var(--line);border-radius:16px;overflow:hidden">
-      <table style="width:100%;border-collapse:collapse;font-size:13.5px">
-        <thead>
-          <tr style="background:#F8FAFC;text-align:left">
-            <th style="padding:11px 12px;border-bottom:1px solid var(--line)">구분</th>
-            <th style="padding:11px 12px;border-bottom:1px solid var(--line)">① 선(Line)</th>
-            <th style="padding:11px 12px;border-bottom:1px solid var(--line)">② 단색 채움(Solid)</th>
-            <th style="padding:11px 12px;border-bottom:1px solid var(--line)">③ 2색 듀오톤 (토스 방식)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td style="padding:10px 12px;border-bottom:1px solid var(--line)"><b>토스(Toss) 실제 적용</b></td>
-            <td style="padding:10px 12px;border-bottom:1px solid var(--line)">거의 안 씀 (보조 화살표 등만)</td>
-            <td style="padding:10px 12px;border-bottom:1px solid var(--line)"><b>하단 탭 바</b> (비활성 회색 / 활성 진한색)</td>
-            <td style="padding:10px 12px;border-bottom:1px solid var(--line)"><b>홈 카드 · 메뉴 · 혜택 리스트 전체</b></td>
-          </tr>
-          <tr>
-            <td style="padding:10px 12px;border-bottom:1px solid var(--line)"><b>스마트폰 시인성</b></td>
-            <td style="padding:10px 12px;border-bottom:1px solid var(--line)">20px 이하에서 얇고 차가워 보임</td>
-            <td style="padding:10px 12px;border-bottom:1px solid var(--line)">매우 또렷하고 묵직함</td>
-            <td style="padding:10px 12px;border-bottom:1px solid var(--line)"><b>가장 친근하고 직관적 (가족·교육 앱 최적)</b></td>
-          </tr>
-          <tr>
-            <td style="padding:10px 12px"><b>냥공부 추천 배치</b></td>
-            <td style="padding:10px 12px">상단 보조 버튼 (설정 등)</td>
-            <td style="padding:10px 12px"><b>하단 4개 탭 바</b> (토스 동일 공식)</td>
-            <td style="padding:10px 12px"><b>홈 2×2 관리 타일 · 아이 앱 · 설정 메뉴</b></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
   </section>
 </div>
 <div class="toast" id="tt"></div>
@@ -299,120 +257,103 @@ document.getElementById('moodGrid').innerHTML = moods.map(([m, t, d], i) =>
   `<div class="mood">${renderMasterSvg(m, 'md' + i)}<b>${t}</b><span>${d}</span></div>`
 ).join('');
 
-// 핵심 아이콘 12종: ① 선(Line) vs ② 단색 채움(Solid) vs ③ 토스식 듀오톤(Duotone) 비교 데이터
-const IC_SET = [
+// 3색 한정(파랑 #4338CA/#C7D2FE · 초록 #10B981/#A7F3D0 · 노랑 #F7B728/#FDE68A) 2가지 전략 비교
+// 전략 A: 파란 집중형 (파란 70% 메인 + 노랑·초록은 핵심 포인트에만)
+// 전략 B: 3색 균등 믹스형 (파랑=학습·AI / 초록=보호·잠금·알람 / 노랑=냥·쿠폰·알림)
+const IC_3C = [
   {
-    name: '황금 냥(엽전)',
-    line: '<circle cx="12" cy="12" r="9.5" fill="none" stroke="#9A4E08" stroke-width="2"/><rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1" fill="none" stroke="#9A4E08" stroke-width="2"/>',
-    solid: '<path fill-rule="evenodd" fill="#F7B728" d="M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 Z M8.8 8.8 H15.2 V15.2 H8.8 Z"/>',
-    duo: '<path fill-rule="evenodd" fill="#F7B728" stroke="#9A4E08" stroke-width="1.6" d="M12 2.2 A9.8 9.8 0 1 0 12 21.8 A9.8 9.8 0 1 0 12 2.2 Z M8.8 8.8 H15.2 V15.2 H8.8 Z"/><circle cx="12" cy="12" r="7.4" fill="none" stroke="#FFF4B8" stroke-width="1.2"/>'
+    id: 'coin', name: '황금 냥',
+    focus: '<path fill-rule="evenodd" fill="#F7B728" stroke="#9A4E08" stroke-width="1.6" d="M12 2.2 A9.8 9.8 0 1 0 12 21.8 A9.8 9.8 0 1 0 12 2.2 Z M8.8 8.8 H15.2 V15.2 H8.8 Z"/><circle cx="12" cy="12" r="7.4" fill="none" stroke="#FFF4B8" stroke-width="1.2"/>',
+    mix:   '<path fill-rule="evenodd" fill="#F7B728" stroke="#9A4E08" stroke-width="1.6" d="M12 2.2 A9.8 9.8 0 1 0 12 21.8 A9.8 9.8 0 1 0 12 2.2 Z M8.8 8.8 H15.2 V15.2 H8.8 Z"/><circle cx="12" cy="12" r="7.4" fill="none" stroke="#FFF4B8" stroke-width="1.2"/>'
   },
   {
-    name: '홈',
-    line: '<path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H4.5A1.5 1.5 0 0 1 3 20z" fill="none" stroke="#4338CA" stroke-width="2" stroke-linejoin="round"/>',
-    solid: '<path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H14.5v-6h-5v6H4.5A1.5 1.5 0 0 1 3 20z" fill="#4338CA"/>',
-    duo: '<path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z" fill="#C7D2FE"/><rect x="9.5" y="14" width="5" height="7.5" rx="1" fill="#4338CA"/><path d="M2.5 11 12 3l9.5 8" fill="none" stroke="#4338CA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    id: 'home', name: '홈',
+    focus: '<path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z" fill="#C7D2FE"/><rect x="9.5" y="14" width="5" height="7.5" rx="1" fill="#4338CA"/><path d="M2.5 11 12 3l9.5 8" fill="none" stroke="#4338CA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    mix:   '<path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z" fill="#C7D2FE"/><rect x="9.5" y="14" width="5" height="7.5" rx="1" fill="#4338CA"/><path d="M2.5 11 12 3l9.5 8" fill="none" stroke="#4338CA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
   },
   {
-    name: 'AI 채점',
-    line: '<path d="M12 3l2 5.5L19.5 10.5 14 12.5 12 18l-2-5.5L4.5 10.5 10 8.5z" fill="none" stroke="#4338CA" stroke-width="2" stroke-linejoin="round"/><path d="M19 3v3M20.5 4.5h-3" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/>',
-    solid: '<path d="M12 2.5l2.2 6L20 10.5l-5.8 2-2.2 6-2.2-6L4 10.5l5.8-2z" fill="#4338CA"/><circle cx="19" cy="4.5" r="1.8" fill="#4338CA"/>',
-    duo: '<path d="M12 2.5l2.2 6L20 10.5l-5.8 2-2.2 6-2.2-6L4 10.5l5.8-2z" fill="#4338CA"/><path d="M19 2.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#F7B728"/>'
+    id: 'ai', name: 'AI 채점',
+    focus: '<path d="M12 2.5l2.2 6L20 10.5l-5.8 2-2.2 6-2.2-6L4 10.5l5.8-2z" fill="#4338CA"/><path d="M19 2.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#F7B728"/>',
+    mix:   '<path d="M12 2.5l2.2 6L20 10.5l-5.8 2-2.2 6-2.2-6L4 10.5l5.8-2z" fill="#4338CA"/><path d="M19 2.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#F7B728"/>'
   },
   {
-    name: '기록',
-    line: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="#4338CA" stroke-width="2" stroke-linejoin="round"/>',
-    solid: '<path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#4338CA"/>',
-    duo: '<path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v2H3z" fill="#4338CA"/><rect x="3" y="9" width="18" height="11" rx="2" fill="#A5B4FC"/>'
+    id: 'hist', name: '기록',
+    focus: '<path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v2H3z" fill="#4338CA"/><rect x="3" y="9" width="18" height="11" rx="2" fill="#C7D2FE"/>',
+    mix:   '<path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v2H3z" fill="#4338CA"/><rect x="3" y="9" width="18" height="11" rx="2" fill="#A5B4FC"/>'
   },
   {
-    name: '오답노트',
-    line: '<path d="M5 4a2 2 0 0 1 2-2h8l4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="none" stroke="#4338CA" stroke-width="2"/><path d="M9 12h6M9 16h4" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/>',
-    solid: '<path d="M5 4a2 2 0 0 1 2-2h8l4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#4338CA"/><path d="M9 12h6M9 16h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
-    duo: '<rect x="4.5" y="2.5" width="15" height="19" rx="2.5" fill="#C7D2FE"/><path d="M8.5 9.5h7M8.5 13.5h7M8.5 17.5h4.5" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/><circle cx="17.5" cy="17.5" r="4" fill="#EF4444"/><path d="M16 16l3 3M19 16l-3 3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
+    id: 'notes', name: '오답노트',
+    focus: '<rect x="4.5" y="2.5" width="15" height="19" rx="2.5" fill="#C7D2FE"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4.5" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/><circle cx="17.5" cy="17.5" r="3.6" fill="#F7B728"/>',
+    mix:   '<rect x="4.5" y="2.5" width="15" height="19" rx="2.5" fill="#C7D2FE"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4.5" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/><circle cx="17.5" cy="17.5" r="3.6" fill="#10B981"/><path d="M16 17.5l1.1 1.1 2.2-2.2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
   },
   {
-    name: '잠금 앱',
-    line: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" fill="none" stroke="#4338CA" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 12l1.8 1.8 3.7-3.8" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/>',
-    solid: '<path d="M12 2.5l7.5 3.2V12c0 4.8-3.2 8-7.5 9.5C7.7 20 4.5 16.8 4.5 12V5.7z" fill="#4338CA"/><path d="M9.2 12l2 2 4-4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
-    duo: '<path d="M12 2.5l7.5 3.2V12c0 4.8-3.2 8-7.5 9.5C7.7 20 4.5 16.8 4.5 12V5.7z" fill="#A7F3D0"/><path d="M9.2 12l2 2 4-4" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    id: 'shield', name: '잠금 앱',
+    focus: '<path d="M12 2.5l7.5 3.2V12c0 4.8-3.2 8-7.5 9.5C7.7 20 4.5 16.8 4.5 12V5.7z" fill="#C7D2FE"/><path d="M9.2 12l2 2 4-4" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    mix:   '<path d="M12 2.5l7.5 3.2V12c0 4.8-3.2 8-7.5 9.5C7.7 20 4.5 16.8 4.5 12V5.7z" fill="#A7F3D0"/><path d="M9.2 12l2 2 4-4" fill="none" stroke="#059669" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
   },
   {
-    name: '가족 쿠폰',
-    line: '<rect x="3" y="8" width="18" height="4" rx="1" fill="none" stroke="#4338CA" stroke-width="2"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="#4338CA" stroke-width="2"/>',
-    solid: '<rect x="3" y="8" width="18" height="4" rx="1.2" fill="#4338CA"/><path d="M5 13h6v8H7a2 2 0 0 1-2-2zm8 0h6v6a2 2 0 0 1-2 2h-4z" fill="#4338CA"/>',
-    duo: '<rect x="4" y="11" width="16" height="10" rx="2" fill="#FDE68A"/><rect x="3" y="7.5" width="18" height="4.2" rx="1.2" fill="#F59E0B"/><rect x="10.8" y="7.5" width="2.4" height="13.5" fill="#B45309"/><path d="M12 7.5H8.5a2 2 0 1 1 0-4C11 3.5 12 7.5 12 7.5zM12 7.5h3.5a2 2 0 1 0 0-4C13 3.5 12 7.5 12 7.5z" fill="none" stroke="#B45309" stroke-width="1.8"/>'
+    id: 'gift', name: '가족 쿠폰',
+    focus: '<rect x="4" y="11" width="16" height="10" rx="2" fill="#C7D2FE"/><rect x="3" y="7.5" width="18" height="4.2" rx="1.2" fill="#4338CA"/><rect x="10.8" y="7.5" width="2.4" height="13.5" fill="#F7B728"/><path d="M12 7.5H8.5a2 2 0 1 1 0-4C11 3.5 12 7.5 12 7.5zM12 7.5h3.5a2 2 0 1 0 0-4C13 3.5 12 7.5 12 7.5z" fill="none" stroke="#F7B728" stroke-width="2"/>',
+    mix:   '<rect x="4" y="11" width="16" height="10" rx="2" fill="#FDE68A"/><rect x="3" y="7.5" width="18" height="4.2" rx="1.2" fill="#F7B728"/><rect x="10.8" y="7.5" width="2.4" height="13.5" fill="#9A4E08"/><path d="M12 7.5H8.5a2 2 0 1 1 0-4C11 3.5 12 7.5 12 7.5zM12 7.5h3.5a2 2 0 1 0 0-4C13 3.5 12 7.5 12 7.5z" fill="none" stroke="#9A4E08" stroke-width="1.8"/>'
   },
   {
-    name: '알림',
-    line: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" fill="none" stroke="#4338CA" stroke-width="2" stroke-linejoin="round"/><path d="M13.7 20a2 2 0 0 1-3.4 0" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/>',
-    solid: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" fill="#4338CA"/><circle cx="12" cy="20" r="2" fill="#4338CA"/>',
-    duo: '<path d="M18 8.5a6 6 0 1 0-12 0c0 6.5-3 7.8-3 7.8h18s-3-1.3-3-7.8" fill="#F7B728"/><circle cx="12" cy="20" r="2.1" fill="#9A4E08"/><circle cx="18" cy="5.5" r="3" fill="#EF4444"/>'
+    id: 'bell', name: '알림',
+    focus: '<path d="M18 8.5a6 6 0 1 0-12 0c0 6.5-3 7.8-3 7.8h18s-3-1.3-3-7.8" fill="#C7D2FE"/><circle cx="12" cy="20" r="2.1" fill="#4338CA"/><circle cx="18" cy="5.5" r="3" fill="#F7B728"/>',
+    mix:   '<path d="M18 8.5a6 6 0 1 0-12 0c0 6.5-3 7.8-3 7.8h18s-3-1.3-3-7.8" fill="#FDE68A"/><circle cx="12" cy="20" r="2.1" fill="#9A4E08"/><circle cx="18" cy="5.5" r="3" fill="#10B981"/>'
   },
   {
-    name: '사진 인증',
-    line: '<path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" fill="none" stroke="#4338CA" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="#4338CA" stroke-width="2"/>',
-    solid: '<path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" fill="#4338CA"/><circle cx="12" cy="13" r="3.5" fill="#fff"/>',
-    duo: '<path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" fill="#A5B4FC"/><circle cx="12" cy="13.2" r="4" fill="#4338CA"/><circle cx="12" cy="13.2" r="1.6" fill="#fff"/>'
+    id: 'cam', name: '사진 인증',
+    focus: '<path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" fill="#C7D2FE"/><circle cx="12" cy="13.2" r="4" fill="#4338CA"/><circle cx="12" cy="13.2" r="1.6" fill="#F7B728"/>',
+    mix:   '<path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" fill="#A5B4FC"/><circle cx="12" cy="13.2" r="4" fill="#4338CA"/><circle cx="12" cy="13.2" r="1.6" fill="#fff"/>'
   },
   {
-    name: '보상표',
-    line: '<path d="M4 6h16M4 12h16M4 18h16" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="6" r="2" fill="#4338CA"/><circle cx="15" cy="12" r="2" fill="#4338CA"/><circle cx="10" cy="18" r="2" fill="#4338CA"/>',
-    solid: '<rect x="3" y="4.5" width="18" height="3" rx="1.5" fill="#4338CA"/><rect x="3" y="10.5" width="18" height="3" rx="1.5" fill="#4338CA"/><rect x="3" y="16.5" width="18" height="3" rx="1.5" fill="#4338CA"/>',
-    duo: '<rect x="3" y="5" width="18" height="2.6" rx="1.3" fill="#C7D2FE"/><rect x="3" y="11" width="18" height="2.6" rx="1.3" fill="#C7D2FE"/><rect x="3" y="17" width="18" height="2.6" rx="1.3" fill="#C7D2FE"/><circle cx="9" cy="6.3" r="2.7" fill="#4338CA"/><circle cx="15" cy="12.3" r="2.7" fill="#10B981"/><circle cx="10" cy="18.3" r="2.7" fill="#F7B728"/>'
+    id: 'sliders', name: '보상표',
+    focus: '<rect x="3" y="5" width="18" height="2.6" rx="1.3" fill="#C7D2FE"/><rect x="3" y="11" width="18" height="2.6" rx="1.3" fill="#C7D2FE"/><rect x="3" y="17" width="18" height="2.6" rx="1.3" fill="#C7D2FE"/><circle cx="9" cy="6.3" r="2.7" fill="#4338CA"/><circle cx="15" cy="12.3" r="2.7" fill="#4338CA"/><circle cx="10" cy="18.3" r="2.7" fill="#F7B728"/>',
+    mix:   '<rect x="3" y="5" width="18" height="2.6" rx="1.3" fill="#A7F3D0"/><rect x="3" y="11" width="18" height="2.6" rx="1.3" fill="#A7F3D0"/><rect x="3" y="17" width="18" height="2.6" rx="1.3" fill="#A7F3D0"/><circle cx="9" cy="6.3" r="2.7" fill="#059669"/><circle cx="15" cy="12.3" r="2.7" fill="#10B981"/><circle cx="10" cy="18.3" r="2.7" fill="#F7B728"/>'
   },
   {
-    name: '공부 알람',
-    line: '<circle cx="12" cy="13" r="8" fill="none" stroke="#4338CA" stroke-width="2"/><path d="M12 9v4l2.5 1.5M5 3L2 6M19 3l3 3" fill="none" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/>',
-    solid: '<circle cx="12" cy="13" r="8.5" fill="#4338CA"/><path d="M12 9v4l2.8 1.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M5 3L2 6M19 3l3 3" stroke="#4338CA" stroke-width="2.2" stroke-linecap="round"/>',
-    duo: '<circle cx="12" cy="13" r="8.5" fill="#C7D2FE"/><path d="M12 8.5v4.5l3 1.7" fill="none" stroke="#4338CA" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 3.5L2.5 6M19 3.5L21.5 6" stroke="#4338CA" stroke-width="2.4" stroke-linecap="round"/>'
+    id: 'alarm', name: '공부 알람',
+    focus: '<circle cx="12" cy="13" r="8.5" fill="#C7D2FE"/><path d="M12 8.5v4.5l3 1.7" fill="none" stroke="#4338CA" stroke-width="2.3" stroke-linecap="round"/><path d="M5 3.5L2.5 6M19 3.5L21.5 6" stroke="#10B981" stroke-width="2.4" stroke-linecap="round"/>',
+    mix:   '<circle cx="12" cy="13" r="8.5" fill="#A7F3D0"/><path d="M12 8.5v4.5l3 1.7" fill="none" stroke="#059669" stroke-width="2.3" stroke-linecap="round"/><path d="M5 3.5L2.5 6M19 3.5L21.5 6" stroke="#059669" stroke-width="2.4" stroke-linecap="round"/>'
   },
   {
-    name: '설정',
-    line: '<circle cx="12" cy="12" r="3" fill="none" stroke="#4338CA" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="#4338CA" stroke-width="2"/>',
-    solid: '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="#4338CA"/><circle cx="12" cy="12" r="3.2" fill="#fff"/>',
-    duo: '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="#CBD5E1"/><circle cx="12" cy="12" r="3.5" fill="#4338CA"/>'
+    id: 'gear', name: '설정',
+    focus: '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="#C7D2FE"/><circle cx="12" cy="12" r="3.5" fill="#4338CA"/>',
+    mix:   '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="#C7D2FE"/><circle cx="12" cy="12" r="3.5" fill="#4338CA"/>'
   }
 ];
 
-function setIcStyle(mode, btn) {
-  if (btn) {
-    document.querySelectorAll('.itog').forEach(b => {
-      const on = b === btn;
-      b.style.background = on ? '#4338CA' : '#fff';
-      b.style.color = on ? '#fff' : '#191F28';
-      b.style.borderColor = on ? '#4338CA' : '#E5E8EB';
-    });
-  }
-  const cw = document.getElementById('icCompareWrap');
-  const gr = document.getElementById('icGrid');
-  if (mode === 'compare') {
-    gr.style.display = 'none';
-    cw.style.display = 'grid';
-    cw.style.gridTemplateColumns = 'repeat(auto-fit,minmax(240px,1fr))';
-    cw.style.gap = '12px';
-    const cols = [
-      ['line', '① 선(Line) 스타일', '가볍고 미니멀 · 작은 크기에서 다소 얇음'],
-      ['solid', '② 단색 채움(Solid)', '토스 하단 탭 방식 · 20px 시인성 최강'],
-      ['duo', '③ 2색 듀오톤(Duotone)', '토스 홈/메뉴 방식 · 친근하고 입체적 (추천)']
-    ];
-    cw.innerHTML = cols.map(([k, title, sub]) => `
-      <div style="border:${k==='duo'?'2px solid #4338CA':'1.5px solid #E5E8EB'};border-radius:16px;padding:14px;background:#FAFBFD">
-        <b style="display:block;font-size:14.5px;margin-bottom:2px">${title}</b>
-        <div style="font-size:12px;color:#6B7684;margin-bottom:12px">${sub}</div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
-          ${IC_SET.map(it => `<div style="background:#fff;border:1px solid #E5E8EB;border-radius:10px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:64px"><svg viewBox="0 0 24 24" style="width:24px;height:24px;display:block">${it[k]}</svg><span style="font-size:10.5px;font-weight:700;color:#191F28;line-height:1.2">${it.name.replace('(엽전)','')}</span></div>`).join('')}
-        </div>
-      </div>`).join('');
-  } else {
-    cw.style.display = 'none';
-    gr.style.display = 'grid';
-    gr.innerHTML = IC_SET.map(it =>
-      `<div class="ic-item"><svg viewBox="0 0 24 24" style="width:28px;height:28px;fill:none;stroke:none">${it[mode]}</svg><span>${it.name}</span></div>`
-    ).join('');
-  }
+const byId = id => IC_3C.find(x => x.id === id);
+function renderMockHome(mode) {
+  const tiles = [['coin', '냥 주기·빼기'], ['shield', '잠금 앱'], ['gift', '가족 쿠폰'], ['sliders', '보상표·알람']];
+  const navs = [['home', '홈', true], ['ai', 'AI 채점', false], ['hist', '기록', false], ['notes', '오답', false]];
+  return `<div style="margin-top:14px;background:#F4F5F7;border-radius:16px;padding:12px;border:1px solid #E5E8EB">
+    <div style="font-size:11.5px;font-weight:700;color:#6B7684;margin-bottom:8px">스마트폰 홈 적용 미리보기</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      ${tiles.map(([id, lbl]) => `<div style="background:#fff;border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 1px 4px rgba(0,0,0,.04)"><svg viewBox="0 0 24 24" style="width:24px;height:24px;display:block">${byId(id)[mode]}</svg><span style="font-size:11.5px;font-weight:700;color:#191F28">${lbl}</span></div>`).join('')}
+    </div>
+    <div style="background:#fff;border-radius:12px;padding:8px 6px;display:flex;justify-content:space-around;border:1px solid #E5E8EB">
+      ${navs.map(([id, lbl, on]) => `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;opacity:${on ? 1 : .48}"><svg viewBox="0 0 24 24" style="width:20px;height:20px;display:block">${byId(id)[mode]}</svg><span style="font-size:10px;font-weight:700;color:${on ? '#4338CA' : '#6B7684'}">${lbl}</span></div>`).join('')}
+    </div>
+  </div>`;
 }
-setIcStyle('compare');
+
+const cw = document.getElementById('icCompareWrap');
+cw.style.display = 'grid';
+cw.style.gridTemplateColumns = 'repeat(auto-fit,minmax(290px,1fr))';
+cw.style.gap = '16px';
+cw.innerHTML = [
+  ['focus', '전략 A · 한 색 집중형 (파랑 70% + 노랑·초록 포인트)', '전체 통일감이 가장 높고 차분함 (금융·프리미엄 앱 감성)'],
+  ['mix',   '전략 B · 3색 기능별 믹스형 (학습=파랑 · 잠금=초록 · 보상=노랑)', '색만 봐도 기능이 0.5초 만에 구분됨 (가족·교육 앱 감성)']
+].map(([k, title, sub]) => `
+  <div style="border:2px solid #C7D2FE;border-radius:18px;padding:16px;background:#FAFBFD">
+    <b style="display:block;font-size:15px;margin-bottom:3px">${title}</b>
+    <div style="font-size:12.5px;color:#6B7684;margin-bottom:12px">${sub}</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+      ${IC_3C.map(it => `<div style="background:#fff;border:1px solid #E5E8EB;border-radius:10px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:64px"><svg viewBox="0 0 24 24" style="width:24px;height:24px;display:block">${it[k]}</svg><span style="font-size:10.5px;font-weight:700;color:#191F28;line-height:1.2">${it.name}</span></div>`).join('')}
+    </div>
+    ${renderMockHome(k)}
+  </div>`).join('');
 
 function cp(hex){
   navigator.clipboard && navigator.clipboard.writeText(hex).catch(()=>{});
