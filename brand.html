@@ -3,164 +3,286 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>냥공부 브랜드 CI 최종 비교 — C-1 저장본 ① vs 수정본 ②</title>
+<title>냥공부 (NyangStudy) 공식 브랜드 매뉴얼 v2.0</title>
 <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/innks/NanumSquareRound/nanumsquareround.min.css" />
 <style>
-  :root{--bg:#F4F5F7;--card:#FFFFFF;--ink:#191F28;--muted:#6B7684;--line:#E5E8EB;--indigo:#4338CA;--blue:#3B82F6}
+  :root{
+    --bg:#F4F5F7;--card:#FFFFFF;--ink:#191F28;--muted:#6B7684;--line:#E5E8EB;
+    --indigo:#4338CA;--indigo-soft:#EEF2FF;--blue:#3B82F6;
+    --gold-hi:#FFF099;--gold:#F7B728;--gold-rim:#9A4E08;--gold-soft:#FFF8EB;
+    --mint:#10B981;--mint-dark:#059669;--mint-soft:#ECFDF5;
+    --danger:#EF4444;
+  }
   *{box-sizing:border-box;word-break:keep-all;overflow-wrap:break-word}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.6}
   .kid-font{font-family:"NanumSquareRound","Pretendard Variable",sans-serif}
-  .wrap{max-width:980px;margin:0 auto;padding:24px 18px 80px}
-  header{background:linear-gradient(135deg,#4338CA 0%,#3B82F6 100%);color:#fff;border-radius:24px;padding:28px 24px;margin-bottom:22px;box-shadow:0 12px 30px rgba(67,56,202,.22)}
-  header h1{margin:0 0 6px;font-size:clamp(22px,4.5vw,32px);letter-spacing:-.02em}
-  header p{margin:0;opacity:.92;font-size:14.5px}
-  .badge{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:10px}
-  .sec{background:var(--card);border-radius:22px;padding:22px;margin-bottom:18px;box-shadow:0 2px 12px rgba(25,31,40,.05)}
-  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
-  .prop{border:2px solid #C7D2FE;border-radius:22px;padding:22px 18px;background:#FFFFFF;display:flex;flex-direction:column;align-items:center;text-align:center}
-  .prop-tag{display:inline-block;background:#EEF2FF;color:var(--indigo);font-weight:800;font-size:12.5px;padding:4px 12px;border-radius:999px;margin-bottom:12px}
-  .prop-tag.v2{background:#ECFDF5;color:#059669}
-  .prop-big{width:220px;height:220px;margin-bottom:12px}
-  .prop h3{margin:0 0 6px;font-size:18px}
-  .prop p{margin:0 0 16px;color:var(--muted);font-size:13.5px}
-  .mini-row{display:flex;gap:12px;align-items:center;justify-content:center;padding-top:14px;border-top:1px dashed var(--line);width:100%;flex-wrap:wrap}
-  .mini-ic{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.15)}
-  .mini-ic svg{width:48px;height:48px}
-  .mini-lbl{font-size:11px;color:var(--muted);margin-top:4px;font-weight:700}
-  .lockup-row{display:flex;gap:12px;justify-content:center;margin-top:14px;width:100%;flex-wrap:wrap}
-  .lockup{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:14px;border:1.5px solid var(--line);background:#FAFBFD}
-  .lockup.dark{background:#191F28;border-color:#2D3542;color:#fff}
-  .lockup svg{width:42px;height:42px}
-  .lockup b{font-size:22px;letter-spacing:-.03em}
-  .lockup small{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;opacity:.65;line-height:1}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 18px 88px}
+  header{background:linear-gradient(135deg,#4338CA 0%,#3B82F6 100%);color:#fff;border-radius:24px;padding:34px 26px;margin-bottom:22px;box-shadow:0 12px 30px rgba(67,56,202,.22);display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  header .h-sym{width:104px;height:104px;flex:none}
+  header h1{margin:0 0 6px;font-size:clamp(24px,4.5vw,36px);letter-spacing:-.02em}
+  header p{margin:0;opacity:.92;font-size:15px}
+  .badge{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:8px}
+  .sec{background:var(--card);border-radius:22px;padding:24px;margin-bottom:18px;box-shadow:0 2px 12px rgba(25,31,40,.05)}
+  .sec h2{margin:0 0 6px;font-size:20px;letter-spacing:-.02em}
+  .sec .sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  .box{border:1.5px solid var(--line);border-radius:18px;padding:18px;text-align:center;background:#FAFBFD}
+  .box.dark{background:#191F28;color:#fff;border-color:#2D3542}
+  .app-icon{width:88px;height:88px;border-radius:20px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+  .app-icon svg{width:76px;height:76px}
+  .lockup{display:inline-flex;align-items:center;gap:12px;padding:12px 18px;border-radius:14px}
+  .lockup svg{width:54px;height:54px}
+  .lockup-txt{text-align:left}
+  .lockup-txt b{display:block;font-size:28px;line-height:1.1;letter-spacing:-.03em}
+  .lockup-txt small{font-size:11.5px;font-weight:700;letter-spacing:.08em;opacity:.68}
+  .mood{border:1.5px solid var(--line);border-radius:18px;padding:16px 12px;text-align:center;background:#FAFBFD}
+  .mood svg{width:132px;height:132px;margin-bottom:6px}
+  .mood b{display:block;font-size:15.5px;margin-bottom:2px}
+  .mood span{font-size:13px;color:var(--muted)}
+  .swatch{border-radius:16px;overflow:hidden;border:1px solid var(--line);cursor:pointer;transition:transform .1s}
+  .swatch:active{transform:scale(.97)}
+  .swatch-top{height:70px;display:flex;align-items:flex-end;padding:8px 12px;font-weight:800;font-size:13px}
+  .swatch-bot{padding:9px 12px;background:#fff;font-size:13px}
+  .swatch-bot b{display:block;font-size:13.5px}
+  .swatch-bot span{color:var(--muted);font-size:12px}
+  .type-row{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line);gap:12px;flex-wrap:wrap}
+  .type-row:last-child{border-bottom:0}
+  .btn-demo{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .btn-p{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:14px;background:var(--indigo);color:#fff;font-weight:700;font-size:15px;border:0;cursor:pointer}
+  .btn-k{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:16px;background:var(--mint);color:#fff;font-weight:800;font-size:16px;border:0;box-shadow:0 4px 0 var(--mint-dark);cursor:pointer}
+  .btn-k:active{transform:translateY(3px);box-shadow:0 1px 0 var(--mint-dark)}
+  .btn-g{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:16px;background:var(--gold);color:#fff;font-weight:800;font-size:16px;border:0;box-shadow:0 4px 0 #B45309;cursor:pointer}
+  .btn-g:active{transform:translateY(3px);box-shadow:0 1px 0 #B45309}
+  .ic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:10px}
+  .ic-item{border:1.5px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center;background:#fff}
+  .ic-item svg{width:26px;height:26px;fill:none;stroke:var(--indigo);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+  .ic-item.gold svg{stroke:#9A4E08}
+  .ic-item span{display:block;font-size:12px;font-weight:700;color:var(--ink)}
+  .dont-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
+  .dont{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;border-radius:14px;padding:12px 14px;font-size:13.5px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#191F28;color:#fff;padding:10px 18px;border-radius:999px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="badge">NYANGSTUDY C-1 FINAL COMPARISON</div>
-    <h1>C-1 최종 2종 비교: 저장본 ① vs 슬림·밀착 수정본 ②</h1>
-    <p>캡처해 주신 베스트 시안을 <b>저장본 ①</b>로 안전하게 보관해 두고, <b>수정본 ②</b>(슬림 테두리 · 90×90 창문 · 턱 아래 앞발 밀착)와 나란히 비교합니다.</p>
+    <div class="h-sym" id="heroSym"></div>
+    <div style="flex:1;min-width:220px">
+      <div class="badge">NYANGSTUDY OFFICIAL BRAND MANUAL · v2.0 FINAL</div>
+      <h1>냥공부 공식 브랜드 매뉴얼</h1>
+      <p>확정 마스터 심볼(C-1 Classic) · 캐릭터 '나비' 4종 감정 · 불변 컬러 시스템 · 타이포그래피 · 100% 자체 제작 커스텀 아이콘 20종</p>
+    </div>
   </header>
 
+  <!-- 1. 공식 마스터 심볼 & 로고 규격 -->
   <section class="sec">
-    <div class="grid2">
+    <h2>1. 공식 마스터 심볼 &amp; 로고 시스템 (CI)</h2>
+    <p class="sub">엽전 사각 창문을 <b>진짜 투명 구멍(`evenodd`)</b>으로 설계해 어떤 배경에서도 자연스럽게 어우러지며, <b>황금 엽전 색상은 절대 변하지 않습니다.</b></p>
 
-      <!-- ① 저장본 (방금 캡처한 베스트 시안 그대로!) -->
-      <div class="prop">
-        <div class="prop-tag">저장본 ① · C-1 Classic (100×100 · 선명한 테두리)</div>
-        <svg class="prop-big" viewBox="0 0 200 200" aria-label="저장본 1">
-          <defs>
-            <linearGradient id="furA1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE0AC"/><stop offset="55%" stop-color="#F8C27A"/><stop offset="100%" stop-color="#EA9F53"/></linearGradient>
-            <linearGradient id="coinGold" x1="15%" y1="10%" x2="85%" y2="90%"><stop offset="0%" stop-color="#FFF099"/><stop offset="42%" stop-color="#F7B728"/><stop offset="100%" stop-color="#D97706"/></linearGradient>
-            <linearGradient id="earPink" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFC2B8"/><stop offset="100%" stop-color="#F59B90"/></linearGradient>
-          </defs>
-          <path fill-rule="evenodd" fill="url(#coinGold)" stroke="#9A4E08" stroke-width="4.2" stroke-linejoin="round"
-                d="M100 12 A88 88 0 1 0 100 188 A88 88 0 1 0 100 12 Z M68 50 L132 50 Q150 50 150 68 L150 132 Q150 150 132 150 L68 150 Q50 150 50 132 L50 68 Q50 50 68 50 Z"/>
-          <circle cx="100" cy="100" r="77" fill="none" stroke="#FFF4B8" stroke-width="2.4" opacity=".9"/>
-          <rect x="46.5" y="46.5" width="107" height="107" rx="20" fill="none" stroke="#FFF4B8" stroke-width="1.6" opacity=".7"/>
-          <path d="M55 83 C49 58 53 42 63 44 C73 45 81 55 86 62 C95 60 105 60 114 62 C119 55 127 45 137 44 C147 42 151 58 145 83 C153 95 154 113 144 124 C134 134 118 139 100 139 C82 139 66 134 56 124 C46 113 47 95 55 83 Z"
-                fill="url(#furA1)" stroke="#75431C" stroke-width="3.5" stroke-linejoin="round"/>
-          <path d="M59 74 C56 60 58 51 64 51 C70 51 75 58 79 66 C72 68 65 71 59 74 Z" fill="url(#earPink)"/>
-          <path d="M62 69 Q67 66 71 68" stroke="#FFF4E4" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-          <path d="M141 74 C144 60 142 51 136 51 C130 51 125 58 121 66 C128 68 135 71 141 74 Z" fill="url(#earPink)"/>
-          <path d="M138 69 Q133 66 129 68" stroke="#FFF4E4" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-          <path d="M89 63 C90 69 91 74 92 78 M100 61 C100 68 100 74 100 79 M111 63 C110 69 109 74 108 78" stroke="#D48136" stroke-width="4" stroke-linecap="round" fill="none"/>
-          <path d="M53 90 Q60 90 63 92 M51 97 Q58 97 61 98 M147 90 Q140 90 137 92 M149 97 Q142 97 139 98" stroke="#D48136" stroke-width="2.8" stroke-linecap="round" fill="none" opacity=".7"/>
-          <path d="M100 87 C106 96 114 100 123 103 C132 106 137 114 133 123 C126 132 114 135 100 135 C86 135 74 132 67 123 C63 114 68 106 77 103 C86 100 94 96 100 87 Z" fill="#FFF8EE"/>
-          <circle cx="78" cy="99" r="9.2" fill="#2A190E"/>
-          <path d="M71.8 104 A7.5 7.5 0 0 0 84.2 104" stroke="#B47228" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-          <circle cx="75" cy="95.5" r="3.1" fill="#FFFFFF"/><circle cx="81.2" cy="101.8" r="1.3" fill="#FFFFFF" opacity=".85"/>
-          <circle cx="122" cy="99" r="9.2" fill="#2A190E"/>
-          <path d="M115.8 104 A7.5 7.5 0 0 0 128.2 104" stroke="#B47228" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-          <circle cx="119" cy="95.5" r="3.1" fill="#FFFFFF"/><circle cx="125.2" cy="101.8" r="1.3" fill="#FFFFFF" opacity=".85"/>
-          <ellipse cx="66" cy="110" rx="7.8" ry="4" fill="#FF8C94" opacity=".46"/>
-          <ellipse cx="134" cy="110" rx="7.8" ry="4" fill="#FF8C94" opacity=".46"/>
-          <path d="M95.5 107 C95.5 104.8 104.5 104.8 104.5 107 C104.5 109.8 101.5 112 100 112 C98.5 112 95.5 109.8 95.5 107 Z" fill="#EF767A" stroke="#75431C" stroke-width="1.5"/>
-          <path d="M100 112 C100 117.5 92.5 120 88 116.5 M100 112 C100 117.5 107.5 120 112 116.5" stroke="#5A3318" stroke-width="2.7" stroke-linecap="round" fill="none"/>
-          <path d="M53 111 Q39 110 31 112 M54 117 Q40 118 33 122 M57 122 Q45 125 39 129" stroke="#75431C" stroke-width="2" stroke-linecap="round" fill="none" opacity=".85"/>
-          <path d="M147 111 Q161 110 169 112 M146 117 Q160 118 167 122 M143 122 Q155 125 161 129" stroke="#75431C" stroke-width="2" stroke-linecap="round" fill="none" opacity=".85"/>
-          <path d="M62 146 C60 133 74 130 83 135 C89 138 90 149 83 153 C75 157 64 154 62 146 Z" fill="#FFF5E6" stroke="#75431C" stroke-width="3.2" stroke-linejoin="round"/>
-          <path d="M70 143 L69 151 M77 143 L77 151" stroke="#75431C" stroke-width="1.9" stroke-linecap="round" opacity=".65"/>
-          <path d="M138 146 C140 133 126 130 117 135 C111 138 110 149 117 153 C125 157 136 154 138 146 Z" fill="#FFF5E6" stroke="#75431C" stroke-width="3.2" stroke-linejoin="round"/>
-          <path d="M130 143 L131 151 M123 143 L123 151" stroke="#75431C" stroke-width="1.9" stroke-linecap="round" opacity=".65"/>
-        </svg>
-        <h3>저장본 ①: C-1 Classic (보관 완료)</h3>
-        <p>캡처해 주신 원본 그대로 <code>nyang-ci-c1-save1.svg</code>에 별도 저장했습니다. 굵고 뚜렷한 아이콘 존재감이 강점입니다.</p>
-        <div class="mini-row"></div>
-        <div class="lockup-row"></div>
+    <div class="grid2" style="margin-bottom:14px">
+      <div class="box">
+        <div class="lockup">
+          <span class="sym-slot"></span>
+          <div class="lockup-txt"><b class="kid-font" style="color:var(--indigo)">냥공부</b><small style="color:var(--muted)">NYANGSTUDY</small></div>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted)">기본 가로형 로고 (라이트 · 상표출원 도형+문자 결합 기준)</div>
       </div>
-
-      <!-- ② 수정본 (90×90 창문 + 슬림 테두리 + 턱과 앞발 딱 붙게 밀착!) -->
-      <div class="prop">
-        <div class="prop-tag v2">수정본 ② · C-1 Refined (90×90 창문 · 슬림 선 · 앞발 밀착)</div>
-        <svg class="prop-big" viewBox="0 0 200 200" aria-label="수정본 2">
-          <!-- 90×90 투명 사각 창문 (76보다 살짝 키워 여유롭게 + 슬림 2.6px 테두리) -->
-          <path fill-rule="evenodd" fill="url(#coinGold)" stroke="#9A4E08" stroke-width="2.6" stroke-linejoin="round"
-                d="M100 12 A88 88 0 1 0 100 188 A88 88 0 1 0 100 12 Z M71 55 L129 55 Q145 55 145 71 L145 129 Q145 145 129 145 L71 145 Q55 145 55 129 L55 71 Q55 55 71 55 Z"/>
-          <circle cx="100" cy="100" r="78" fill="none" stroke="#FFF4B8" stroke-width="2" opacity=".9"/>
-          <rect x="51.5" y="51.5" width="97" height="97" rx="18" fill="none" stroke="#FFF4B8" stroke-width="1.4" opacity=".7"/>
-
-          <!-- 고양이 얼굴(0.90) + 턱 아래 두 앞발이 딱 붙어 떨어지지 않게 일체감 배치! -->
-          <g transform="translate(100,98) scale(0.90) translate(-100,-96)">
-            <path d="M55 81 C49 56 53 39 63 41 C73 42 81 52 86 59 C95 57 105 57 114 59 C119 52 127 42 137 41 C147 39 151 56 145 81 C153 93 154 111 144 122 C134 132 118 137 100 137 C82 137 66 132 56 122 C46 111 47 93 55 81 Z"
-                  fill="url(#furA1)" stroke="#75431C" stroke-width="2.6" stroke-linejoin="round"/>
-            <path d="M59 72 C56 58 58 48 64 48 C70 48 75 55 79 63 C72 65 65 69 59 72 Z" fill="url(#earPink)"/>
-            <path d="M62 67 Q67 64 71 66" stroke="#FFF4E4" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-            <path d="M141 72 C144 58 142 48 136 48 C130 48 125 55 121 63 C128 65 135 69 141 72 Z" fill="url(#earPink)"/>
-            <path d="M138 67 Q133 64 129 66" stroke="#FFF4E4" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-            <path d="M89 61 C90 67 91 72 92 76 M100 59 C100 66 100 72 100 77 M111 61 C110 67 109 72 108 76" stroke="#D48136" stroke-width="3.6" stroke-linecap="round" fill="none"/>
-            <path d="M53 88 Q60 88 63 90 M51 95 Q58 95 61 96 M147 88 Q140 88 137 90 M149 95 Q142 95 139 96" stroke="#D48136" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".7"/>
-            <path d="M100 85 C106 94 114 98 123 101 C132 104 137 112 133 121 C126 130 114 133 100 133 C86 133 74 130 67 121 C63 112 68 104 77 101 C86 98 94 94 100 85 Z" fill="#FFF8EE"/>
-            <circle cx="78" cy="97" r="9.2" fill="#2A190E"/>
-            <path d="M71.8 102 A7.5 7.5 0 0 0 84.2 102" stroke="#B47228" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-            <circle cx="75" cy="93.5" r="3.1" fill="#FFFFFF"/><circle cx="81.2" cy="99.8" r="1.3" fill="#FFFFFF" opacity=".85"/>
-            <circle cx="122" cy="97" r="9.2" fill="#2A190E"/>
-            <path d="M115.8 102 A7.5 7.5 0 0 0 128.2 102" stroke="#B47228" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-            <circle cx="119" cy="93.5" r="3.1" fill="#FFFFFF"/><circle cx="125.2" cy="99.8" r="1.3" fill="#FFFFFF" opacity=".85"/>
-            <ellipse cx="66" cy="108" rx="7.8" ry="4" fill="#FF8C94" opacity=".46"/>
-            <ellipse cx="134" cy="108" rx="7.8" ry="4" fill="#FF8C94" opacity=".46"/>
-            <path d="M95.5 105 C95.5 102.8 104.5 102.8 104.5 105 C104.5 107.8 101.5 110 100 110 C98.5 110 95.5 107.8 95.5 105 Z" fill="#EF767A" stroke="#75431C" stroke-width="1.3"/>
-            <path d="M100 110 C100 115.5 92.5 118 88 114.5 M100 110 C100 115.5 107.5 118 112 114.5" stroke="#5A3318" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-            <path d="M53 109 Q38 108 30 110 M54 115 Q39 116 32 120 M57 120 Q45 123 39 127" stroke="#75431C" stroke-width="1.9" stroke-linecap="round" fill="none" opacity=".82"/>
-            <path d="M147 109 Q162 108 170 110 M146 115 Q161 116 168 120 M143 120 Q155 123 161 127" stroke="#75431C" stroke-width="1.9" stroke-linecap="round" fill="none" opacity=".82"/>
-            <!-- 턱 바로 아래에 딱 붙인 두 앞발 (얼굴과 떨어지지 않음!) -->
-            <path d="M62 141 C60 128 74 125 83 130 C89 133 90 144 83 148 C75 152 64 149 62 141 Z" fill="#FFF5E6" stroke="#75431C" stroke-width="2.6" stroke-linejoin="round"/>
-            <path d="M70 138 L69 146 M77 138 L77 146" stroke="#75431C" stroke-width="1.7" stroke-linecap="round" opacity=".65"/>
-            <path d="M138 141 C140 128 126 125 117 130 C111 133 110 144 117 148 C125 152 136 149 138 141 Z" fill="#FFF5E6" stroke="#75431C" stroke-width="2.6" stroke-linejoin="round"/>
-            <path d="M130 138 L131 146 M123 138 L123 146" stroke="#75431C" stroke-width="1.7" stroke-linecap="round" opacity=".65"/>
-          </g>
-        </svg>
-        <h3>수정본 ②: C-1 Refined (90×90 · 앞발 밀착)</h3>
-        <p>창문을 <code>90×90</code>으로 적당히 키우고 테두리를 슬림하게 정리했으며, <b>턱과 두 앞발을 딱 붙여</b> 안정감 있게 다듬었습니다.</p>
-        <div class="mini-row"></div>
-        <div class="lockup-row"></div>
+      <div class="box dark">
+        <div class="lockup">
+          <span class="sym-slot"></span>
+          <div class="lockup-txt"><b class="kid-font" style="color:#fff">냥공부</b><small style="color:#94A3B8">NYANGSTUDY</small></div>
+        </div>
+        <div style="font-size:12.5px;color:#94A3B8">다크 배경용 가로형 로고</div>
       </div>
+    </div>
 
+    <div class="grid3">
+      <div class="box">
+        <div class="app-icon" style="background:linear-gradient(135deg,#4338CA,#3B82F6)"><span class="sym-slot"></span></div>
+        <b>냥공부 부모 (Parent)</b><br><span style="font-size:12.5px;color:var(--muted)">인디고 블루 · 신뢰와 관리</span>
+      </div>
+      <div class="box">
+        <div class="app-icon" style="background:linear-gradient(135deg,#10B981,#059669)"><span class="sym-slot"></span></div>
+        <b>냥공부 키즈 (Galaxy)</b><br><span style="font-size:12.5px;color:var(--muted)">키즈 민트 · 성장과 보호</span>
+      </div>
+      <div class="box">
+        <div class="app-icon" style="background:#FFF8EB;border:1.5px solid #FDE68A"><span class="sym-slot"></span></div>
+        <b>냥공부 아이 (iOS / Web)</b><br><span style="font-size:12.5px;color:var(--muted)">웜 크림 · 따뜻함과 보상</span>
+      </div>
+    </div>
+
+    <div class="dont-list">
+      <div class="dont"><b>금지 ① 엽전 색상 변경</b><br>황금 엽전(#F7B728)을 파랑·민트·흑백 반전 등으로 임의 변경하지 않습니다.</div>
+      <div class="dont"><b>금지 ② 엽전 내 글자 삽입</b><br>작은 크기에서 깨지므로 엽전 안에 '냥' 글자를 넣지 않습니다.</div>
+      <div class="dont"><b>금지 ③ 시스템 이모지 혼용</b><br>UI·로고·버튼에 OS 기본 이모지를 섞어 쓰지 않고 제작 아이콘만 사용합니다.</div>
     </div>
   </section>
+
+  <!-- 2. 마스코트 '나비' 4종 감정 변형 -->
+  <section class="sec">
+    <h2>2. 캐릭터 '나비 (Nabi)' 4종 감정 시스템</h2>
+    <p class="sub">확정 마스터 심볼(C-1 Classic)의 동일한 형태와 황금 엽전을 유지하면서, 화면 상황에 맞게 표정과 소품만 바꿉니다.</p>
+    <div class="grid4" id="moodGrid"></div>
+  </section>
+
+  <!-- 3. 공식 컬러 시스템 -->
+  <section class="sec">
+    <h2>3. 공식 컬러 팔레트 (클릭 시 HEX 복사)</h2>
+    <p class="sub">황금 냥(불변) · 부모 인디고 · 키즈 민트 · 토스식 뉴트럴 4축으로 구성합니다.</p>
+    <div class="grid4">
+      <div class="swatch" onclick="cp('#F7B728')"><div class="swatch-top" style="background:linear-gradient(135deg,#FFF099,#F7B728,#D97706);color:#75431C">불변 #F7B728</div><div class="swatch-bot"><b>Nyang Coin Gold</b><span>엽전 고정색 (테두리 #9A4E08)</span></div></div>
+      <div class="swatch" onclick="cp('#4338CA')"><div class="swatch-top" style="background:linear-gradient(135deg,#4338CA,#3B82F6);color:#fff">#4338CA</div><div class="swatch-bot"><b>Parent Indigo</b><span>부모 메인 · 버튼 · 탭</span></div></div>
+      <div class="swatch" onclick="cp('#10B981')"><div class="swatch-top" style="background:linear-gradient(135deg,#10B981,#059669);color:#fff">#10B981</div><div class="swatch-bot"><b>Kids Mint</b><span>갤럭시 키즈 · 완료/안전</span></div></div>
+      <div class="swatch" onclick="cp('#EF4444')"><div class="swatch-top" style="background:#EF4444;color:#fff">#EF4444</div><div class="swatch-bot"><b>Alert Red</b><span>승인 배지 · 경고 · 삭제</span></div></div>
+      <div class="swatch" onclick="cp('#F4F5F7')"><div class="swatch-top" style="background:#F4F5F7;color:#191F28">#F4F5F7</div><div class="swatch-bot"><b>Canvas Gray</b><span>부모 앱 배경</span></div></div>
+      <div class="swatch" onclick="cp('#FFF8EB')"><div class="swatch-top" style="background:#FFF8EB;color:#9A4E08">#FFF8EB</div><div class="swatch-bot"><b>Warm Cream</b><span>아이 앱 배경</span></div></div>
+      <div class="swatch" onclick="cp('#191F28')"><div class="swatch-top" style="background:#191F28;color:#fff">#191F28</div><div class="swatch-bot"><b>Deep Ink</b><span>기본 본문 텍스트</span></div></div>
+      <div class="swatch" onclick="cp('#6B7684')"><div class="swatch-top" style="background:#6B7684;color:#fff">#6B7684</div><div class="swatch-bot"><b>Muted Gray</b><span>보조 설명 · 캡션</span></div></div>
+    </div>
+  </section>
+
+  <!-- 4. 타이포그래피 & 버튼 규격 -->
+  <section class="sec">
+    <h2>4. 타이포그래피 &amp; 버튼 시스템</h2>
+    <p class="sub">100% 상업용 무료 오픈 라이선스 폰트 조합 · 전역 <code>word-break: keep-all</code> 및 숫자 <code>tabular-nums</code> 필수 적용</p>
+    <div class="type-row"><span style="font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--indigo)">1,240냥</span><span style="color:var(--muted);font-size:13px">Hero Number · Pretendard 34px ExtraBold · tabular-nums</span></div>
+    <div class="type-row"><span style="font-size:20px;font-weight:700">오늘 아이가 모은 냥을 확인해 보세요</span><span style="color:var(--muted);font-size:13px">Parent Heading · Pretendard 20px Bold</span></div>
+    <div class="type-row"><span class="kid-font" style="font-size:22px;font-weight:800;color:#B45309">공부해서 황금 냥 모으자!</span><span style="color:var(--muted);font-size:13px">Kids Display · NanumSquareRound 22px ExtraBold</span></div>
+    <div class="type-row"><span style="font-size:15px">사진은 채점 직후 서버에 저장하지 않고 즉시 폐기해요.</span><span style="color:var(--muted);font-size:13px">Body · Pretendard 15px Regular · line-height 1.6</span></div>
+    <div class="btn-demo">
+      <button class="btn-p" type="button">부모 기본 버튼 (48px · 플랫)</button>
+      <button class="btn-k kid-font" type="button">아이 3D 눌림 버튼 (56px · 민트)</button>
+      <button class="btn-g kid-font" type="button">냥 상점 버튼 (56px · 불변 골드)</button>
+    </div>
+  </section>
+
+  <!-- 5. 100% 자체 제작 커스텀 아이콘 20종 -->
+  <section class="sec">
+    <h2>5. 100% 자체 제작 커스텀 아이콘 라이브러리 (20종 · 이모지 0개)</h2>
+    <p class="sub"><code>24×24</code> 그리드 · <code>2px</code> 둥근 선 규격으로 통일했으며, 화폐 아이콘(냥)은 불변 황금 엽전 심볼을 사용합니다.</p>
+    <div class="ic-grid" id="icGrid"></div>
+  </section>
 </div>
+<div class="toast" id="tt"></div>
+
 <script>
-const bgs = [
-  ['부모', 'linear-gradient(135deg,#4338CA,#3B82F6)'],
-  ['키즈', 'linear-gradient(135deg,#10B981,#059669)'],
-  ['다크', '#191F28'],
-  ['화이트', '#FFFFFF']
+// 확정 마스터 심볼 C-1 Classic (mode: 'base' | 'happy' | 'ai' | 'guard')
+function renderMasterSvg(mode = 'base', uid = 'm') {
+  const eyes = mode === 'happy'
+    ? `<path d="M69 100 Q78 90 87 100" stroke="#2A190E" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+       <path d="M113 100 Q122 90 131 100" stroke="#2A190E" stroke-width="3.6" fill="none" stroke-linecap="round"/>`
+    : `<circle cx="78" cy="99" r="9.2" fill="#2A190E"/>
+       <path d="M71.8 104 A7.5 7.5 0 0 0 84.2 104" stroke="#B47228" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+       <circle cx="75" cy="95.5" r="3.1" fill="#FFFFFF"/><circle cx="81.2" cy="101.8" r="1.3" fill="#FFFFFF" opacity=".85"/>
+       <circle cx="122" cy="99" r="9.2" fill="#2A190E"/>
+       <path d="M115.8 104 A7.5 7.5 0 0 0 128.2 104" stroke="#B47228" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+       <circle cx="119" cy="95.5" r="3.1" fill="#FFFFFF"/><circle cx="125.2" cy="101.8" r="1.3" fill="#FFFFFF" opacity=".85"/>`;
+
+  const brows = mode === 'guard'
+    ? `<path d="M68 85 L87 89 M132 85 L113 89" stroke="#75431C" stroke-width="3.4" stroke-linecap="round"/>`
+    : '';
+
+  const mouth = mode === 'happy'
+    ? `<path d="M91 112 Q100 124 109 112 Z" fill="#EF767A" stroke="#5A3318" stroke-width="2.2" stroke-linejoin="round"/>`
+    : mode === 'guard'
+    ? `<path d="M93 114 Q100 112 107 114" stroke="#5A3318" stroke-width="2.7" stroke-linecap="round" fill="none"/>`
+    : `<path d="M100 112 C100 117.5 92.5 120 88 116.5 M100 112 C100 117.5 107.5 120 112 116.5" stroke="#5A3318" stroke-width="2.7" stroke-linecap="round" fill="none"/>`;
+
+  const extra = mode === 'happy'
+    ? `<path d="M24 34 L27 24 L30 34 L40 37 L30 40 L27 50 L24 40 L14 37 Z" fill="#F7B728"/>
+       <path d="M172 28 L174 21 L176 28 L183 30 L176 32 L174 39 L172 32 L165 30 Z" fill="#F7B728"/>`
+    : mode === 'ai'
+    ? `<circle cx="78" cy="99" r="14" fill="rgba(255,255,255,.22)" stroke="#4338CA" stroke-width="3.4"/>
+       <circle cx="122" cy="99" r="14" fill="rgba(255,255,255,.22)" stroke="#4338CA" stroke-width="3.4"/>
+       <line x1="92" y1="99" x2="108" y2="99" stroke="#4338CA" stroke-width="3.4"/>`
+    : mode === 'guard'
+    ? `<path d="M158 122 L182 130 V148 C182 162 171 171 158 176 C145 171 134 162 134 148 V130 Z" fill="#10B981" stroke="#065F46" stroke-width="3"/>
+       <rect x="149" y="146" width="18" height="14" rx="3" fill="#fff"/>
+       <path d="M153 146 V141 A5 5 0 0 1 163 141 V146" fill="none" stroke="#fff" stroke-width="2.8"/>`
+    : '';
+
+  return `<svg viewBox="0 0 200 200" aria-label="냥공부 나비 ${mode}">
+    <defs>
+      <linearGradient id="f_${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFE0AC"/><stop offset="55%" stop-color="#F8C27A"/><stop offset="100%" stop-color="#EA9F53"/></linearGradient>
+      <linearGradient id="c_${uid}" x1="15%" y1="10%" x2="85%" y2="90%"><stop offset="0%" stop-color="#FFF099"/><stop offset="42%" stop-color="#F7B728"/><stop offset="100%" stop-color="#D97706"/></linearGradient>
+      <linearGradient id="e_${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFC2B8"/><stop offset="100%" stop-color="#F59B90"/></linearGradient>
+    </defs>
+    <path fill-rule="evenodd" fill="url(#c_${uid})" stroke="#9A4E08" stroke-width="4.2" stroke-linejoin="round"
+          d="M100 12 A88 88 0 1 0 100 188 A88 88 0 1 0 100 12 Z M68 50 L132 50 Q150 50 150 68 L150 132 Q150 150 132 150 L68 150 Q50 150 50 132 L50 68 Q50 50 68 50 Z"/>
+    <circle cx="100" cy="100" r="77" fill="none" stroke="#FFF4B8" stroke-width="2.4" opacity=".9"/>
+    <rect x="46.5" y="46.5" width="107" height="107" rx="20" fill="none" stroke="#FFF4B8" stroke-width="1.6" opacity=".7"/>
+    <path d="M55 83 C49 58 53 42 63 44 C73 45 81 55 86 62 C95 60 105 60 114 62 C119 55 127 45 137 44 C147 42 151 58 145 83 C153 95 154 113 144 124 C134 134 118 139 100 139 C82 139 66 134 56 124 C46 113 47 95 55 83 Z" fill="url(#f_${uid})" stroke="#75431C" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M59 74 C56 60 58 51 64 51 C70 51 75 58 79 66 C72 68 65 71 59 74 Z" fill="url(#e_${uid})"/>
+    <path d="M62 69 Q67 66 71 68" stroke="#FFF4E4" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+    <path d="M141 74 C144 60 142 51 136 51 C130 51 125 58 121 66 C128 68 135 71 141 74 Z" fill="url(#e_${uid})"/>
+    <path d="M138 69 Q133 66 129 68" stroke="#FFF4E4" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+    <path d="M89 63 C90 69 91 74 92 78 M100 61 C100 68 100 74 100 79 M111 63 C110 69 109 74 108 78" stroke="#D48136" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M53 90 Q60 90 63 92 M51 97 Q58 97 61 98 M147 90 Q140 90 137 92 M149 97 Q142 97 139 98" stroke="#D48136" stroke-width="2.8" stroke-linecap="round" fill="none" opacity=".7"/>
+    <path d="M100 87 C106 96 114 100 123 103 C132 106 137 114 133 123 C126 132 114 135 100 135 C86 135 74 132 67 123 C63 114 68 106 77 103 C86 100 94 96 100 87 Z" fill="#FFF8EE"/>
+    ${eyes}${brows}
+    <ellipse cx="66" cy="110" rx="7.8" ry="4" fill="#FF8C94" opacity=".46"/>
+    <ellipse cx="134" cy="110" rx="7.8" ry="4" fill="#FF8C94" opacity=".46"/>
+    <path d="M95.5 107 C95.5 104.8 104.5 104.8 104.5 107 C104.5 109.8 101.5 112 100 112 C98.5 112 95.5 109.8 95.5 107 Z" fill="#EF767A" stroke="#75431C" stroke-width="1.5"/>
+    ${mouth}
+    <path d="M53 111 Q39 110 31 112 M54 117 Q40 118 33 122 M57 122 Q45 125 39 129" stroke="#75431C" stroke-width="2" stroke-linecap="round" fill="none" opacity=".85"/>
+    <path d="M147 111 Q161 110 169 112 M146 117 Q160 118 167 122 M143 122 Q155 125 161 129" stroke="#75431C" stroke-width="2" stroke-linecap="round" fill="none" opacity=".85"/>
+    <path d="M62 146 C60 133 74 130 83 135 C89 138 90 149 83 153 C75 157 64 154 62 146 Z" fill="#FFF5E6" stroke="#75431C" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M70 143 L69 151 M77 143 L77 151" stroke="#75431C" stroke-width="1.9" stroke-linecap="round" opacity=".65"/>
+    <path d="M138 146 C140 133 126 130 117 135 C111 138 110 149 117 153 C125 157 136 154 138 146 Z" fill="#FFF5E6" stroke="#75431C" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M130 143 L131 151 M123 143 L123 151" stroke="#75431C" stroke-width="1.9" stroke-linecap="round" opacity=".65"/>
+    ${extra}
+  </svg>`;
+}
+
+document.getElementById('heroSym').innerHTML = renderMasterSvg('base', 'hero');
+document.querySelectorAll('.sym-slot').forEach((el, i) => { el.innerHTML = renderMasterSvg('base', 's' + i); });
+
+const moods = [
+  ['base', '① 기본 나비', '홈 · 냥 지갑 · 기본 인사'],
+  ['happy', '② 축하 나비', '공부 승인 · 스트릭 · 쿠폰'],
+  ['ai', '③ 선생님 나비', 'AI 채점 · 일기 첨삭'],
+  ['guard', '④ 지킴이 나비', '앱 잠금 · VPN 우회 차단']
 ];
-document.querySelectorAll('.prop').forEach((card) => {
-  const svgHtml = card.querySelector('.prop-big').outerHTML.replace('class="prop-big"', '');
-  const row = card.querySelector('.mini-row');
-  row.innerHTML = bgs.map(([lbl, bg]) => `
-    <div>
-      <div class="mini-ic" style="background:${bg};${lbl==='화이트'?'border:1px solid #E5E8EB':''}">${svgHtml}</div>
-      <div class="mini-lbl">${lbl}</div>
-    </div>`).join('');
-  const lr = card.querySelector('.lockup-row');
-  lr.innerHTML = `
-    <div class="lockup">${svgHtml}<div><b class="kid-font" style="color:#4338CA">냥공부</b><small style="color:#6B7684">NYANGSTUDY</small></div></div>
-    <div class="lockup dark">${svgHtml}<div><b class="kid-font" style="color:#FFF">냥공부</b><small style="color:#94A3B8">NYANGSTUDY</small></div></div>`;
-});
+document.getElementById('moodGrid').innerHTML = moods.map(([m, t, d], i) =>
+  `<div class="mood">${renderMasterSvg(m, 'md' + i)}<b>${t}</b><span>${d}</span></div>`
+).join('');
+
+// 20종 자체 제작 커스텀 아이콘 (이모지 0개!)
+const ICONS = [
+  ['황금 냥(엽전)', '<path fill-rule="evenodd" fill="#F7B728" stroke="#9A4E08" stroke-width="1.8" d="M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 Z M9 9 H15 V15 H9 Z"/>', true],
+  ['홈', '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/>'],
+  ['AI 채점', '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3"/>'],
+  ['기록', '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
+  ['오답노트', '<path d="M4 5a2 2 0 0 1 2-2h10l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M14 3v4h4M8 12h8M8 16h5"/>'],
+  ['알림', '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>'],
+  ['설정', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'],
+  ['잠금 앱', '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9.5 12l1.8 1.8 3.7-3.8"/>'],
+  ['가족 쿠폰', '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M12 8H8.5a2 2 0 1 1 0-4C11 4 12 8 12 8zM12 8h3.5a2 2 0 1 0 0-4C13 4 12 8 12 8z"/>'],
+  ['보상표', '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>'],
+  ['공부 알람', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M5 3L2 6M19 3l3 3"/>'],
+  ['기기·태블릿', '<rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M11 18h2"/>'],
+  ['사진 인증', '<path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.5"/>'],
+  ['일기·첨삭', '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>'],
+  ['PDF·인쇄', '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>'],
+  ['주간 리포트', '<path d="M4 19h16M7 16v-5M12 16V7M17 16v-8"/>'],
+  ['연속 스트릭', '<path d="M12 2c1 4-2 6-2 9a4 4 0 0 0 8 0c0-3-2-5-3-7 0 2-1 3-2 3 0-2 0-4-1-5z"/>'],
+  ['승인 완료', '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8"/>'],
+  ['보안 잠금', '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'],
+  ['가족·아이', '<circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 19a4.5 4.5 0 0 1 5.5-4.3"/>']
+];
+document.getElementById('icGrid').innerHTML = ICONS.map(([name, path, isGold]) =>
+  `<div class="ic-item${isGold ? ' gold' : ''}"><svg viewBox="0 0 24 24">${path}</svg><span>${name}</span></div>`
+).join('');
+
+function cp(hex){
+  navigator.clipboard && navigator.clipboard.writeText(hex).catch(()=>{});
+  const t=document.getElementById('tt'); t.textContent=hex+' 복사 완료!'; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1400);
+}
 </script>
 </body>
 </html>
