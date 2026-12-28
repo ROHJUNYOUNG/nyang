@@ -1170,7 +1170,7 @@ async function vKid(){
   `<div class="hero">${CAT_V2}<div><div style="opacity:.92;font-weight:600">내 냥 지갑</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span class="muted">오늘의 인증번호</span><b class="num" style="font-size:24px;letter-spacing:3px;color:var(--acc)">${esc(code)}</b></div>
   <button class="ny-icbtn" style="width:100%" data-act="go" data-s="study">${NY_IC.cam}<span>공부 인증하고 냥 벌기</span></button>
-  ${k.wallet>0?'<button class="ghost ny-icbtn" style="width:100%;margin-top:8px" data-act="go" data-s="spend">${NY_IC.coin}<span>냥 상점 (게임·보상)</span></button>':''}
+  ${k.wallet>0?`<button class="ghost ny-icbtn" style="width:100%;margin-top:8px" data-act="go" data-s="spend">${NY_IC.coin}<span>냥 상점 (게임·보상)</span></button>`:""}
   <p class="muted" style="margin:10px 0 0;font-size:12px;text-align:center">부모님이 잠금 앱 목록과 공부 인증을 함께 관리해요</p></div>
   ${kidStreakBadge()}${kidLockPreviewCard()}
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><div style="display:flex;gap:4px"><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button><button class="small sub" style="color:#dc2626" data-act="ny_cancelreq" data-id="${esc(r.id)}">취소</button></div></li>`).join('')}</ul></div>`:''}
@@ -3382,7 +3382,23 @@ document.addEventListener('click', async e => {
 const AI_URL="https://nyang-ai-grade-216919234075.asia-northeast3.run.app";
 const AI_KEY='nyang-ai-v1';
 let aiStore={pin:'',grade:'초등 2학년',grades:{},records:[],writings:[],reports:[],usage:null,usageLog:[]};
-let aiLastGradeB64='', aiLastWriteB64='';
+let aiLastGradeB64='', aiLastWriteB64='', aiLastDiaryImg='';
+const AI_WRITING_RE=/일기|글쓰기|독후감|체험문|글짓기/;
+function aiIsWritingRec(r){return !!(r&&AI_WRITING_RE.test(String(r.subject||'')+' '+String(r.unit||'')))}
+async function aiSaveImageToPhone(dataUrl,fname){
+  if(!dataUrl)return toast('저장할 일기 사진이 없어요.');
+  const res=await fetch(dataUrl);const blob=await res.blob();
+  if(navigator.canShare){
+    const file=new File([blob],fname,{type:'image/jpeg'});
+    if(navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:'냥공부 일기 사진'});return toast('💾 휴대폰에 일기 사진을 저장·공유했어요!')}catch(e){if(e.name==='AbortError')return}
+    }
+  }
+  const u=URL.createObjectURL(blob);const el=document.createElement('a');
+  el.href=u;el.download=fname;document.body.appendChild(el);el.click();el.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),1000);
+  return toast('💾 휴대폰에 일기 사진을 저장했어요!');
+}
 try{const _a=localStorage.getItem(AI_KEY);if(_a)aiStore={...aiStore,...JSON.parse(_a)}}catch(e){}
 if(!Array.isArray(aiStore.writings))aiStore.writings=[];
 if(!Array.isArray(aiStore.usageLog))aiStore.usageLog=[];
@@ -3551,6 +3567,7 @@ function aiOpenWrongCount(){
   const linked=aiAllKids();
   let n=0;
   for(const rec of aiStore.records){
+    if(aiIsWritingRec(rec))continue;
     if(!linked.some(kn=>aiMatchesKid(rec,kn)))continue;
     for(const it of (rec.items||[])){
       if(it.status!=='correct'&&!it.reviewed)n++;
@@ -3695,6 +3712,7 @@ function aiRenderWriting(w){
     <h3 style="margin-top:14px">✨ 참고용으로 가다듬어 본 글</h3>
     <p class="muted" style="margin:0 0 6px">${esc(w.polishedNote||'원래 글의 마음을 살려 이렇게 다듬어 보면 어떨까요?')}</p>
     <div class="ai-sim" style="white-space:pre-wrap;line-height:1.65">${esc(w.polishedText||'')}</div>
+    ${(ui.aiwprev||aiLastDiaryImg)?`<button class="ghost" style="margin-top:10px" data-act="ai_savediaryimg">💾 내 휴대폰에 일기 사진 저장 (원본/편 사진)</button>`:''}
     ${w.nextTip?`<p style="margin:10px 0 0">💡 <b>다음 글쓰기 팁:</b> ${esc(w.nextTip)}</p>`:''}
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
       <button class="sub" style="flex:1" data-act="copy" data-text="${esc(aiWritingCopyText(w))}">첨삭 결과 복사</button>
@@ -4228,7 +4246,7 @@ function vParentAi(){
     }
   } else if(tab==='notes'){
     const selKid=aiActiveKid();
-    const kidRecs=aiStore.records.filter(r=>aiMatchesKid(r,selKid));
+    const kidRecs=aiStore.records.filter(r=>!aiIsWritingRec(r)&&aiMatchesKid(r,selKid));
     const filter=ui.aifilt||'open';
     const ncat=ui.aincat||'전체';
     const ncats=['전체',...new Set(['수학','국어','영어',...kidRecs.map(r=>r.subject||'기타')])].filter(c=>c==='전체'||kidRecs.some(r=>(r.subject||'기타')===c));
@@ -4334,13 +4352,14 @@ function aiReqBtn(l){
   const all=(typeof picsAll!=='undefined'&&picsAll.get(l.id))||(pics.has(l.id)?[pics.get(l.id)]:[]);
   if(!all.length)return out+(l.st==='wait'?'<p class="muted">사진을 불러오면 AI 채점·첨삭 버튼이 열려요…</p>':'');
   if(ui.aibusy)return out+'<div class="msg ok">🤖 AI 선생님이 사진을 살펴보고 있어요… (5~20초)</div>';
+  const isDiaryReq=AI_WRITING_RE.test(String(l.s||''));
   if(all.length>1){
-    return out+`<div style="margin-top:8px"><div class="muted" style="font-size:13px;margin-bottom:4px">📸 사진이 ${all.length}장 도착했어요. 채점할 사진을 눌러 주세요!</div>`+
-      all.map((_,i)=>`<div class="row" style="margin-top:6px"><button class="ghost" data-act="ai_gradereq" data-id="${esc(l.id)}" data-pidx="${i}">🤖 ${i+1}번 사진 AI 채점</button><button class="ghost" data-act="ai_writereq" data-id="${esc(l.id)}" data-pidx="${i}">✍️ ${i+1}번 첨삭</button></div>`).join('')+
+    return out+`<div style="margin-top:8px"><div class="muted" style="font-size:13px;margin-bottom:4px">📸 사진이 ${all.length}장 도착했어요. ${isDiaryReq?'첨삭할 일기 사진을':'채점할 사진을'} 눌러 주세요!</div>`+
+      all.map((_,i)=>`<div class="row" style="margin-top:6px">${isDiaryReq?'':`<button class="ghost" data-act="ai_gradereq" data-id="${esc(l.id)}" data-pidx="${i}">🤖 ${i+1}번 사진 AI 채점</button>`}<button class="ghost" data-act="ai_writereq" data-id="${esc(l.id)}" data-pidx="${i}">✍️ ${i+1}번 첨삭</button></div>`).join('')+
       `</div>${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}`;
   }
   return out+`<div class="row" style="margin-top:8px">
-    <button class="ghost" data-act="ai_gradereq" data-id="${esc(l.id)}" data-pidx="0">🤖 문제집 AI 채점</button>
+    ${isDiaryReq?'':`<button class="ghost" data-act="ai_gradereq" data-id="${esc(l.id)}" data-pidx="0">🤖 문제집 AI 채점</button>`}
     <button class="ghost" data-act="ai_writereq" data-id="${esc(l.id)}" data-pidx="0">✍️ 글쓰기 첨삭</button>
   </div>${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}`;
 }
@@ -4363,6 +4382,9 @@ async function aiRunGrade(blobOrUrl,meta){
       subject:meta.subject||'수학',
       gradeLevel:aiGradeOf(meta.kidName),
       expectedCode:meta.expectedCode||'',
+      familyId:(P()&&P().fam)||'',
+      reqId:meta.reqId||'',
+      byName:(P()&&P().name)||'부모',
       modelMode:meta.modelMode||'flash'
     });
     aiPushUsageLog('grade',meta.kidName,res);
@@ -4380,7 +4402,7 @@ async function aiRunGrade(blobOrUrl,meta){
     aiStore.records=aiStore.records.slice(0,200);
     aiSave();
     ui.aibusy=false;ui.airecid=rec.id;ui.aitab='grade';
-    toast(`채점 완료! ${rec.correct}/${rec.total} 정답`);
+    toast(res.fromFamilyCache?`${res.cachedBy||'다른 부모'}님이 채점한 결과를 바로 불러왔어요! (무료)`:`채점 완료! ${rec.correct}/${rec.total} 정답`);
     go('ai',{aitab:'grade',airecid:rec.id,aiprev:preview,aireqid:meta.reqId||''});
   }catch(e){
     ui.aibusy=false;ui.aierr=e.message||String(e);
@@ -4398,13 +4420,16 @@ async function aiRunWriting(blobOrUrl,meta){
       const r=await aiResizeToB64(blobOrUrl);b64=r.b64;preview=r.preview;warn=r.warn;
     }
     if(warn)toast(warn);
-    ui.aiwprev=preview;aiLastWriteB64=b64;render();
+    ui.aiwprev=preview;aiLastWriteB64=b64;aiLastDiaryImg=preview;render();
     const res=await aiCall({
       action:'writing',
       imageBase64:b64,
       mimeType:'image/jpeg',
       writingType:meta.writingType||'일기',
-      gradeLevel:aiGradeOf(meta.kidName)
+      gradeLevel:aiGradeOf(meta.kidName),
+      familyId:(P()&&P().fam)||'',
+      reqId:meta.reqId||'',
+      byName:(P()&&P().name)||'부모'
     });
     aiPushUsageLog('writing',meta.kidName,res);
     const w={
@@ -4420,7 +4445,7 @@ async function aiRunWriting(blobOrUrl,meta){
     aiStore.writings=aiStore.writings.slice(0,100);
     aiSave();
     ui.aibusy=false;ui.aiwid=w.id;ui.aitab='writing';
-    toast('글쓰기 첨삭이 끝났어요!');
+    toast(res.fromFamilyCache?`${res.cachedBy||'다른 부모'}님이 첨삭한 내용을 바로 불러왔어요! (무료)`:'글쓰기 첨삭이 끝났어요!');
     go('ai',{aitab:'writing',aiwid:w.id,aiwprev:preview,aireqid:meta.reqId||''});
   }catch(e){
     ui.aibusy=false;ui.aierr=e.message||String(e);
@@ -4529,18 +4554,10 @@ document.addEventListener('click',async e=>{
     }
     if(a==='ai_savescan'){
       if(!ui.aiscan||!ui.aiscan.out)return;
-      const fname=`냥공부-일기-${aiToday()}.jpg`;
-      const res=await fetch(ui.aiscan.out);const blob=await res.blob();
-      if(navigator.canShare){
-        const file=new File([blob],fname,{type:'image/jpeg'});
-        if(navigator.canShare({files:[file]})){
-          try{await navigator.share({files:[file],title:'냥공부 일기 이미지'});return toast('💾 일기 이미지를 공유·저장했어요!')}catch(e){if(e.name==='AbortError')return}
-        }
-      }
-      const u=URL.createObjectURL(blob);const el=document.createElement('a');
-      el.href=u;el.download=fname;document.body.appendChild(el);el.click();el.remove();
-      setTimeout(()=>URL.revokeObjectURL(u),1000);
-      return toast('💾 일기 이미지를 저장했어요!');
+      return aiSaveImageToPhone(ui.aiscan.out,`냥공부-일기-${aiToday()}.jpg`);
+    }
+    if(a==='ai_savediaryimg'){
+      return aiSaveImageToPhone(ui.aiwprev||aiLastDiaryImg,`냥공부-일기-${aiToday()}.jpg`);
     }
     if(a==='ai_usescan'){
       if(!ui.aiscan||!ui.aiscan.out)return;
@@ -4574,6 +4591,7 @@ document.addEventListener('click',async e=>{
       const glvObj=AI_SIM_LEVELS.find(x=>x.k===glvl)||AI_SIM_LEVELS[0];
       const items=[];
       for(const rec of aiStore.records){
+        if(aiIsWritingRec(rec))continue;
         if(!aiMatchesKid(rec,selKid))continue;
         if(ncat!=='전체'&&(rec.subject||'기타')!==ncat)continue;
         for(const it of (rec.items||[])){

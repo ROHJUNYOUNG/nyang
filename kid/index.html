@@ -1136,7 +1136,7 @@ async function vKid(){
   `<div class="hero">${CAT_V2}<div><div style="opacity:.92;font-weight:600">내 냥 지갑</div><div class="big">${fmtNyang(k.wallet)}</div><div style="font-size:14px;opacity:.92">게임 ${k.wallet}분 가치</div></div></div>
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><span class="muted">오늘의 인증번호</span><b class="num" style="font-size:24px;letter-spacing:3px;color:var(--acc)">${esc(code)}</b></div>
   <button class="ny-icbtn" style="width:100%" data-act="go" data-s="study">${NY_IC.cam}<span>공부 인증하고 냥 벌기</span></button>
-  ${k.wallet>0?'<button class="ghost ny-icbtn" style="width:100%;margin-top:8px" data-act="go" data-s="spend">${NY_IC.coin}<span>냥 상점 (게임·보상)</span></button>':''}
+  ${k.wallet>0?`<button class="ghost ny-icbtn" style="width:100%;margin-top:8px" data-act="go" data-s="spend">${NY_IC.coin}<span>냥 상점 (게임·보상)</span></button>`:""}
   <p class="muted" style="margin:10px 0 0;font-size:12px;text-align:center">부모님이 잠금 앱 목록과 공부 인증을 함께 관리해요</p></div>
   ${kidStreakBadge()}${kidLockPreviewCard()}
   ${pend.length?`<div class="card"><h3>엄마·아빠 답 기다리는 중</h3><ul class="list">${pend.map(r=>`<li><span class="t">${esc(r.s)} ${esc(r.a)}${esc(r.u)} · ${fmtNyang(r.m)}<br><span class="muted">${fmtTime(r.t)}</span></span><div style="display:flex;gap:4px"><button class="small sub" data-act="resend" data-id="${esc(r.id)}">다시 보내기</button><button class="small sub" style="color:#dc2626" data-act="ny_cancelreq" data-id="${esc(r.id)}">취소</button></div></li>`).join('')}</ul></div>`:''}

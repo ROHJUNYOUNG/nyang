@@ -1,6 +1,6 @@
 {
-  "versionCode": 29,
-  "versionName": "0.4.22",
+  "versionCode": 30,
+  "versionName": "0.4.23",
   "url": "https://rohjunyoung.github.io/nyang/apk/NyangStudy-galaxy.apk",
-  "notes": "백그라운드 원격 자동 잠금 지원 (아이가 앱을 열거나 확인하지 않아도 20초 이내 잠금 앱 목록 자동 반영)"
+  "notes": "아이 앱 냥 상점 버튼 ${NY_IC.coin} 글자 깨짐 수정"
 }
