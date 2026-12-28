@@ -3381,11 +3381,30 @@ document.addEventListener('click', async e => {
 // 기존 짝짓기·지갑(nyang-web-v1)과 완전히 분리된 nyang-ai-v1에 저장해요.
 const AI_URL="https://nyang-ai-grade-216919234075.asia-northeast3.run.app";
 const AI_KEY='nyang-ai-v1';
-let aiStore={pin:'',grade:'초등 2학년',grades:{},records:[],writings:[],reports:[],usage:null};
+let aiStore={pin:'',grade:'초등 2학년',grades:{},records:[],writings:[],reports:[],usage:null,usageLog:[]};
+let aiLastGradeB64='', aiLastWriteB64='';
 try{const _a=localStorage.getItem(AI_KEY);if(_a)aiStore={...aiStore,...JSON.parse(_a)}}catch(e){}
 if(!Array.isArray(aiStore.writings))aiStore.writings=[];
+if(!Array.isArray(aiStore.usageLog))aiStore.usageLog=[];
 if(!aiStore.grades||typeof aiStore.grades!=='object')aiStore.grades={};
 const aiSave=()=>{try{localStorage.setItem(AI_KEY,JSON.stringify(aiStore))}catch(e){}};
+function aiPushUsageLog(action,kidName,res){
+  const u=res&&res.usage;
+  const free=!!(res&&res.freeRetry);
+  const actLabel=action==='writing'?'글쓰기 첨삭':action==='report'?'주간 리포트':'문제집 채점';
+  aiStore.usageLog.unshift({
+    ts:Date.now(),
+    time:typeof fmtTime==='function'?fmtTime(Math.floor(Date.now()/1000)):aiToday(),
+    action:actLabel,
+    kidName:kidName||'아이',
+    freeRetry:free,
+    charged:!free,
+    monthCount:u?u.monthCount:null,
+    monthLimit:u?u.monthLimit:null
+  });
+  aiStore.usageLog=aiStore.usageLog.slice(0,50);
+  aiSave();
+}
 function aiAllKids(){
   if(typeof getChildProfiles==='function'){
     const profs=getChildProfiles();
@@ -4293,10 +4312,12 @@ function vParentAi(){
   }
 
   const pageTitle=ui.aireqid?'공부 인증 AI 채점 · 승인':tab==='notes'?'📝 오답노트':isHistMode?'📂 학습 기록 · 리포트':'🤖 AI 채점';
+  const ulog=aiStore.usageLog||[];
+  const ulogHtml=ulog.length?`<details style="margin:10px 0"><summary class="muted">📊 AI 사용 · 무료 재시도 기록 (${ulog.length}건)</summary><div class="card" style="margin-top:6px"><ul class="list">${ulog.slice(0,15).map(x=>`<li><span class="t"><b>${esc(x.action)}</b> · ${esc(x.kidName)}<br><span class="muted">${esc(x.time)}</span></span><span class="num ${x.freeRetry?'plus':''}" style="font-size:13px">${x.freeRetry?'무료 재시도 (0회)':'1회 차감'}${x.monthCount!=null?` · ${x.monthCount}/${x.monthLimit}`:''}</span></li>`).join('')}</ul></div></details>`:'';
   return topbar(pageTitle)+
     (ui.aireqid?`<button class="sub" style="margin-bottom:8px" data-act="openreq" data-id="${esc(ui.aireqid)}">← 사진만 보고 승인하기</button>`:aiKidBar()+subTabs)+
     body+aiQuickApproveCard()+
-    (ui.aireqid||!isNewMode?'':`<details style="margin:12px 0"><summary class="muted">AI 암호 · 아이별 학년 설정</summary><div class="card">
+    (ui.aireqid||!isNewMode?'':ulogHtml+`<details style="margin:12px 0"><summary class="muted">AI 암호 · 아이별 학년 설정</summary><div class="card">
       ${aiAllKids().map((kn,i)=>`<label for="aigr_${i}">${esc(kn)} 학년</label><input id="aigr_${i}" data-kid="${esc(kn)}" value="${esc(aiGradeOf(kn))}">`).join('')}
       <label for="aipin2">부모 AI 암호 변경</label><input id="aipin2" type="password" inputmode="numeric" value="${esc(aiStore.pin)}">
       <button class="small sub" data-act="ai_updcfg">저장</button>
@@ -4334,7 +4355,7 @@ async function aiRunGrade(blobOrUrl,meta){
       const r=await aiResizeToB64(blobOrUrl);b64=r.b64;preview=r.preview;warn=r.warn;
     }
     if(warn)toast(warn);
-    ui.aiprev=preview;ui.ailastb64=b64;render();
+    ui.aiprev=preview;aiLastGradeB64=b64;render();
     const res=await aiCall({
       action:'grade',
       imageBase64:b64,
@@ -4344,6 +4365,7 @@ async function aiRunGrade(blobOrUrl,meta){
       expectedCode:meta.expectedCode||'',
       modelMode:meta.modelMode||'flash'
     });
+    aiPushUsageLog('grade',meta.kidName,res);
     const rec={
       id:rid(8),
       reqId:meta.reqId||'',
@@ -4376,7 +4398,7 @@ async function aiRunWriting(blobOrUrl,meta){
       const r=await aiResizeToB64(blobOrUrl);b64=r.b64;preview=r.preview;warn=r.warn;
     }
     if(warn)toast(warn);
-    ui.aiwprev=preview;ui.aiwlastb64=b64;render();
+    ui.aiwprev=preview;aiLastWriteB64=b64;render();
     const res=await aiCall({
       action:'writing',
       imageBase64:b64,
@@ -4384,6 +4406,7 @@ async function aiRunWriting(blobOrUrl,meta){
       writingType:meta.writingType||'일기',
       gradeLevel:aiGradeOf(meta.kidName)
     });
+    aiPushUsageLog('writing',meta.kidName,res);
     const w={
       id:rid(8),
       reqId:meta.reqId||'',
@@ -4453,16 +4476,16 @@ document.addEventListener('click',async e=>{
     if(a==='ai_openrec'){return go('ai',{aitab:'grade',airecid:b.dataset.rid})}
     if(a==='ai_openw'){return go('ai',{aitab:'writing',aiwid:b.dataset.wid})}
     if(a==='ai_retrygrade'){
-      if(!ui.aiprev&&!ui.ailastb64)return toast('다시 채점할 사진이 없어요. 사진을 다시 올려 주세요.');
+      if(!ui.aiprev&&!aiLastGradeB64)return toast('다시 채점할 사진이 없어요. 사진을 다시 올려 주세요.');
       const rec=aiStore.records.find(r=>r.id===b.dataset.rid);
       toast('같은 사진은 24시간 내 2회까지 무료로 다시 채점해요!');
-      return aiRunGrade(ui.aiprev,{cachedB64:ui.ailastb64||'',reqId:rec?.reqId||ui.aireqid||'',kidName:rec?.kidName||ui.aikid||'아이',subject:rec?.subject||ui.aisubj||'수학',expectedCode:rec?.expectedCode||'',modelMode:ui.aimode||'flash'});
+      return aiRunGrade(ui.aiprev,{cachedB64:aiLastGradeB64||'',reqId:rec?.reqId||ui.aireqid||'',kidName:rec?.kidName||ui.aikid||'아이',subject:rec?.subject||ui.aisubj||'수학',expectedCode:rec?.expectedCode||'',modelMode:ui.aimode||'flash'});
     }
     if(a==='ai_retrywrite'){
-      if(!ui.aiwprev&&!ui.aiwlastb64)return toast('다시 첨삭할 사진이 없어요. 사진을 다시 올려 주세요.');
+      if(!ui.aiwprev&&!aiLastWriteB64)return toast('다시 첨삭할 사진이 없어요. 사진을 다시 올려 주세요.');
       const w=aiStore.writings.find(x=>x.id===b.dataset.wid);
       toast('같은 사진은 24시간 내 2회까지 무료로 다시 첨삭해요!');
-      return aiRunWriting(ui.aiwprev,{cachedB64:ui.aiwlastb64||'',reqId:w?.reqId||ui.aireqid||'',kidName:w?.kidName||ui.aikid||'아이',writingType:w?.writingType||ui.aiwtype||'일기'});
+      return aiRunWriting(ui.aiwprev,{cachedB64:aiLastWriteB64||'',reqId:w?.reqId||ui.aireqid||'',kidName:w?.kidName||ui.aikid||'아이',writingType:w?.writingType||ui.aiwtype||'일기'});
     }
     if(a==='ai_doprint'){window.print();return}
     if(a==='ai_closeprint'){ui.aiws=null;return render()}

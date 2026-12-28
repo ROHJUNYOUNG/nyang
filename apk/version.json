@@ -1,6 +1,6 @@
 {
-  "versionCode": 27,
-  "versionName": "0.4.20",
+  "versionCode": 28,
+  "versionName": "0.4.21",
   "url": "https://rohjunyoung.github.io/nyang/apk/NyangStudy-galaxy.apk",
-  "notes": "카톡·일반 앱 오탐 차단 수정 (VPN 감지 시 브라우저·잠긴 앱만 차단, 주소창 입력 중 차단 제외, 비앱 창 오탐 방지)"
+  "notes": "Tailscale·통신사 보안앱 VPN 오탐 완전 해결 (부모 설정에 실시간 VPN 네트워크 차단 토글 추가)"
 }
