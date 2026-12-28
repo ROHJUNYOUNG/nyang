@@ -1,6 +1,6 @@
 {
-  "versionCode": 26,
-  "versionName": "0.4.19",
+  "versionCode": 27,
+  "versionName": "0.4.20",
   "url": "https://rohjunyoung.github.io/nyang/apk/NyangStudy-galaxy.apk",
-  "notes": "앱 내 1탭 업데이트 버튼 추가 · PIN 재부팅 버그 수정 · Android 16 뒤로가기 차단 · 커스텀 아이콘 전면 적용"
+  "notes": "카톡·일반 앱 오탐 차단 수정 (VPN 감지 시 브라우저·잠긴 앱만 차단, 주소창 입력 중 차단 제외, 비앱 창 오탐 방지)"
 }
