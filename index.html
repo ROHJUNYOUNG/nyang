@@ -940,7 +940,7 @@ const KEY='nyang-web-v1';let store,canSave=true;
 try{store=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){canSave=false}
 store=store||{role:null,parent:null,kid:null};store.role='parent';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));canSave=true}catch(e){canSave=false}};
-const DEFAULT_RULES={v:1,max:90,rates:[{s:'수학',u:'쪽',p:2},{s:'영어',u:'단어 10개',p:3},{s:'독서',u:'쪽',p:1},{s:'한자',u:'글자',p:1}]};
+const DEFAULT_RULES={v:1,max:90,rates:[{s:'수학',u:'쪽',p:2},{s:'영어',u:'단어 10개',p:3},{s:'독서',u:'쪽',p:1},{s:'한자',u:'글자',p:1},{s:'글쓰기',u:'편',p:5}]};
 
 // ============ 화면 상태 ============
 let ui={screen:'home'};
