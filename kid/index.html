@@ -2004,9 +2004,12 @@ async function cldCheckVerified(idTok) {
 
 async function cldUpload() {
   const tk = await cldToken();
-  // 보안: 리프레시 토큰(box.rt)과 공용 AI 암호(aiStore.pin)는 클라우드 백업에서 제외
+  // 보안: 비밀 서명키(sk)·요청함 개인키(box.jwk)·리프레시 토큰(box.rt)·공용 AI 암호(aiStore.pin)는 클라우드 백업에서 완전 제외
   const safeP = store.parent ? JSON.parse(JSON.stringify(store.parent)) : null;
-  if (safeP && safeP.box) delete safeP.box.rt;
+  if (safeP) {
+    delete safeP.sk;
+    if (safeP.box) { delete safeP.box.rt; delete safeP.box.jwk; }
+  }
   const safeAi = typeof aiStore !== 'undefined' ? { ...aiStore, pin: '' } : {};
   const pStr = JSON.stringify(safeP);
   const aiStr = JSON.stringify(safeAi);
@@ -2061,7 +2064,17 @@ async function cldSendReset(email) {
 
 async function cldDeleteAccount() {
   const tk = await cldToken();
-  // 1) 클라우드 백업 문서 먼저 삭제 (실패 시 계정 삭제 중단 → 유령 백업 방지)
+  // 1) 서버 AI 데이터(한도·사용로그·가족캐시) 먼저 파기
+  try {
+    if (typeof AI_URL !== 'undefined' && AI_URL) {
+      await fetch(AI_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tk },
+        body: JSON.stringify({ action: 'deleteAccountData' })
+      });
+    }
+  } catch (e) {}
+  // 2) 클라우드 백업 문서 삭제 (실패 시 계정 삭제 중단 → 유령 백업 방지)
   const rDel = await fetch(`${FS}${DB}/users/${cld.uid}/backup/main`, {
     method: 'DELETE',
     headers: { authorization: 'Bearer ' + tk }
@@ -2906,9 +2919,11 @@ document.addEventListener('click', async e => {
       return render();
     }
     if (a === 'ny_pinit') {
-      if (!$('#pagree')?.checked) return toast('만 14세 이상 보호자 확인 및 필수 약관에 동의해 주세요.');
+      if (!$('#pagree1')?.checked || !$('#pagree2')?.checked || !$('#pagree3')?.checked) {
+        return toast('만 19세 이상 성인 보호자 확인 및 필수 3개 항목에 모두 동의해 주세요.');
+      }
       await parentInit(($('#pname')?.value || '엄마').trim().slice(0, 12));
-      if (P()) { P().consent = { at: now(), ver: '2026-12-24' }; save(); }
+      if (P()) { P().consent = { at: now(), ver: '2026-12-29', adult19: true, privacy: true, transfer: true }; save(); }
       return go('home');
     }
     if (a === 'ny_ruletgt') { ui.ruleTarget = b.dataset.k; return render(); }

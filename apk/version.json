@@ -1,6 +1,6 @@
 {
-  "versionCode": 31,
-  "versionName": "0.4.24",
+  "versionCode": 32,
+  "versionName": "0.4.25",
   "url": "https://rohjunyoung.github.io/nyang/apk/NyangStudy-galaxy.apk",
-  "notes": "구글 플레이 모니터링 앱 정책 준수: 잠금 보호 작동 중 상시 상태 알림 추가"
+  "notes": "구글 플레이 심사 대비: 앱 고유 상시 보호 알림·자동 복구, 알림 권한 필수화, Android 16 전체 뒤로가기 대응, AAB 자체업데이터 완전 분리"
 }

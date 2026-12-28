@@ -1043,7 +1043,7 @@ async function vParent(){
   if(ui.screen==='kakao')return `<div class="card"><h2>사파리에서 여는 중이에요</h2><p>엄마 기록은 처음 시작한 사파리에 저장돼 있어요.</p><a class="btn" href="${esc(ui.ext)}">사파리에서 열기</a>
   <p class="muted">안 열리면 오른쪽 아래 공유 버튼 → 'Safari로 열기'를 눌러요.</p></div>`;
   if(!p)return `<div class="top"><div class="who">부모 휴대폰</div></div><div class="card"><h2>부모 이름</h2><p class="muted">아이 화면에 "엄마가 승인했어요"처럼 보여요.</p>
-    <input id="pname" placeholder="엄마" value="엄마" aria-label="부모 이름"><label style="display:flex;align-items:flex-start;gap:8px;margin:12px 0 8px;color:var(--ink);font-size:14px"><input id="pagree" type="checkbox" style="width:20px;height:20px;flex:none;margin-top:2px"><span><b>[필수]</b> 만 14세 이상 보호자이며 <a href="terms.html" target="_blank">이용약관</a> 및 <a href="privacy.html" target="_blank">개인정보 처리방침</a>에 동의합니다.</span></label><button data-act="ny_pinit">동의하고 시작하기</button></div>`+moveIn();
+    <input id="pname" placeholder="엄마" value="엄마" aria-label="부모 이름"><label style="display:flex;align-items:flex-start;gap:8px;margin:12px 0 6px;color:var(--ink);font-size:13.5px"><input id="pagree1" type="checkbox" style="width:20px;height:20px;flex:none;margin-top:2px"><span><b>[필수]</b> 만 19세 이상 성인 보호자이며 <a href="terms.html" target="_blank">이용약관</a>에 동의합니다.</span></label><label style="display:flex;align-items:flex-start;gap:8px;margin:6px 0;color:var(--ink);font-size:13.5px"><input id="pagree2" type="checkbox" style="width:20px;height:20px;flex:none;margin-top:2px"><span><b>[필수]</b> <a href="privacy.html" target="_blank">개인정보 처리방침</a> 및 만 14세 미만 자녀 정보 보호 정책에 동의합니다.</span></label><label style="display:flex;align-items:flex-start;gap:8px;margin:6px 0 10px;color:var(--ink);font-size:13.5px"><input id="pagree3" type="checkbox" style="width:20px;height:20px;flex:none;margin-top:2px"><span><b>[필수]</b> 서비스 제공을 위한 개인정보 국외 이전(Google Cloud/Firebase)에 동의합니다.</span></label><button data-act="ny_pinit">동의하고 시작하기</button></div>`+moveIn();
   const s=ui.screen;
   if(s==='pair')return vParentPair();
   if(s==='req')return vParentReq();
@@ -2040,9 +2040,12 @@ async function cldCheckVerified(idTok) {
 
 async function cldUpload() {
   const tk = await cldToken();
-  // 보안: 리프레시 토큰(box.rt)과 공용 AI 암호(aiStore.pin)는 클라우드 백업에서 제외
+  // 보안: 비밀 서명키(sk)·요청함 개인키(box.jwk)·리프레시 토큰(box.rt)·공용 AI 암호(aiStore.pin)는 클라우드 백업에서 완전 제외
   const safeP = store.parent ? JSON.parse(JSON.stringify(store.parent)) : null;
-  if (safeP && safeP.box) delete safeP.box.rt;
+  if (safeP) {
+    delete safeP.sk;
+    if (safeP.box) { delete safeP.box.rt; delete safeP.box.jwk; }
+  }
   const safeAi = typeof aiStore !== 'undefined' ? { ...aiStore, pin: '' } : {};
   const pStr = JSON.stringify(safeP);
   const aiStr = JSON.stringify(safeAi);
@@ -2097,7 +2100,17 @@ async function cldSendReset(email) {
 
 async function cldDeleteAccount() {
   const tk = await cldToken();
-  // 1) 클라우드 백업 문서 먼저 삭제 (실패 시 계정 삭제 중단 → 유령 백업 방지)
+  // 1) 서버 AI 데이터(한도·사용로그·가족캐시) 먼저 파기
+  try {
+    if (typeof AI_URL !== 'undefined' && AI_URL) {
+      await fetch(AI_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tk },
+        body: JSON.stringify({ action: 'deleteAccountData' })
+      });
+    }
+  } catch (e) {}
+  // 2) 클라우드 백업 문서 삭제 (실패 시 계정 삭제 중단 → 유령 백업 방지)
   const rDel = await fetch(`${FS}${DB}/users/${cld.uid}/backup/main`, {
     method: 'DELETE',
     headers: { authorization: 'Bearer ' + tk }
@@ -2970,9 +2983,11 @@ document.addEventListener('click', async e => {
       return render();
     }
     if (a === 'ny_pinit') {
-      if (!$('#pagree')?.checked) return toast('만 14세 이상 보호자 확인 및 필수 약관에 동의해 주세요.');
+      if (!$('#pagree1')?.checked || !$('#pagree2')?.checked || !$('#pagree3')?.checked) {
+        return toast('만 19세 이상 성인 보호자 확인 및 필수 3개 항목에 모두 동의해 주세요.');
+      }
       await parentInit(($('#pname')?.value || '엄마').trim().slice(0, 12));
-      if (P()) { P().consent = { at: now(), ver: '2026-12-24' }; save(); }
+      if (P()) { P().consent = { at: now(), ver: '2026-12-29', adult19: true, privacy: true, transfer: true }; save(); }
       return go('home');
     }
     if (a === 'ny_ruletgt') { ui.ruleTarget = b.dataset.k; return render(); }
@@ -4384,7 +4399,8 @@ async function aiRunAuto(blobOrUrl,meta){
       expectedCode:meta.expectedCode||'',
       familyId:(P()&&P().fam)||'',
       reqId:meta.reqId||'',
-      byName:(P()&&P().name)||'부모'
+      byName:(P()&&P().name)||'부모',
+      skipCache:!!meta.skipCache
     });
     if(res.detectedType==='writing'||res.writing){
       aiPushUsageLog('writing',meta.kidName,res);
@@ -4435,6 +4451,7 @@ async function aiRunGrade(blobOrUrl,meta){
       familyId:(P()&&P().fam)||'',
       reqId:meta.reqId||'',
       byName:(P()&&P().name)||'부모',
+      skipCache:!!meta.skipCache,
       modelMode:meta.modelMode||'flash'
     });
     aiPushUsageLog('grade',meta.kidName,res);
@@ -4479,7 +4496,8 @@ async function aiRunWriting(blobOrUrl,meta){
       gradeLevel:aiGradeOf(meta.kidName),
       familyId:(P()&&P().fam)||'',
       reqId:meta.reqId||'',
-      byName:(P()&&P().name)||'부모'
+      byName:(P()&&P().name)||'부모',
+      skipCache:!!meta.skipCache
     });
     aiPushUsageLog('writing',meta.kidName,res);
     const w={
@@ -4554,13 +4572,13 @@ document.addEventListener('click',async e=>{
       if(!ui.aiprev&&!aiLastGradeB64)return toast('다시 채점할 사진이 없어요. 사진을 다시 올려 주세요.');
       const rec=aiStore.records.find(r=>r.id===b.dataset.rid);
       toast('같은 사진은 24시간 내 2회까지 무료로 다시 채점해요!');
-      return aiRunGrade(ui.aiprev,{cachedB64:aiLastGradeB64||'',reqId:rec?.reqId||ui.aireqid||'',kidName:rec?.kidName||ui.aikid||'아이',subject:rec?.subject||ui.aisubj||'수학',expectedCode:rec?.expectedCode||'',modelMode:ui.aimode||'flash'});
+      return aiRunGrade(ui.aiprev,{cachedB64:aiLastGradeB64||'',skipCache:true,reqId:rec?.reqId||ui.aireqid||'',kidName:rec?.kidName||ui.aikid||'아이',subject:rec?.subject||ui.aisubj||'수학',expectedCode:rec?.expectedCode||'',modelMode:ui.aimode||'flash'});
     }
     if(a==='ai_retrywrite'){
       if(!ui.aiwprev&&!aiLastWriteB64)return toast('다시 첨삭할 사진이 없어요. 사진을 다시 올려 주세요.');
       const w=aiStore.writings.find(x=>x.id===b.dataset.wid);
       toast('같은 사진은 24시간 내 2회까지 무료로 다시 첨삭해요!');
-      return aiRunWriting(ui.aiwprev,{cachedB64:aiLastWriteB64||'',reqId:w?.reqId||ui.aireqid||'',kidName:w?.kidName||ui.aikid||'아이',writingType:w?.writingType||ui.aiwtype||'일기'});
+      return aiRunWriting(ui.aiwprev,{cachedB64:aiLastWriteB64||'',skipCache:true,reqId:w?.reqId||ui.aireqid||'',kidName:w?.kidName||ui.aikid||'아이',writingType:w?.writingType||ui.aiwtype||'일기'});
     }
     if(a==='ai_doprint'){window.print();return}
     if(a==='ai_closeprint'){ui.aiws=null;return render()}
