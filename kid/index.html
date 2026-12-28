@@ -2140,13 +2140,32 @@ function vParentRulesV2() {
   <button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 
+function bumpRulesForKid(p, kk) {
+  const prof = getChildProfiles().find(pr => pr.kks.includes(kk));
+  const cid = prof ? prof.cid : '';
+  const hasIndiv = cid && p.kidRules && p.kidRules[cid];
+  const base = hasIndiv ? p.kidRules[cid] : p.rules;
+  const nextV = Math.max(p.rules.v || 1, base.v || 1) + 1;
+  const nextR = { ...base, v: nextV };
+  if (hasIndiv) { p.kidRules[cid] = nextR; } else { p.rules = nextR; }
+  return nextR;
+}
+
 function vParentGrantV2() {
   const profs = getChildProfiles();
   const curProf = getActiveChildProfile();
+  const curKk = (curProf && curProf.kks[0]) || (P()?.kids[0]?.kk) || '';
   const sign = ui.gsign || 1;
   const amt = ui.gamt || 200;
+  const devOpts = [];
+  profs.forEach(pr => {
+    pr.devices.forEach((d, idx) => {
+      const label = pr.devices.length > 1 ? `${pr.name} — ${d.kn || ('기기 ' + (idx + 1))}` : pr.name;
+      devOpts.push({ kk: d.kk, label });
+    });
+  });
   return topbar('🪙 냥 주기 · 빼기') + `<div class="card"><h2>🪙 냥 직접 주기 · 빼기</h2>
-  <label for="gk">아이</label><select id="gk">${profs.map(pr => `<option value="${esc(pr.cid)}"${curProf && pr.cid === curProf.cid ? ' selected' : ''}>${esc(pr.name)}${pr.devices.length > 1 ? ` (기기 ${pr.devices.length}대)` : ''}</option>`).join('')}</select>
+  <label for="gk">받을 아이 기기 (중복 지급 방지)</label><select id="gk">${devOpts.map(o => `<option value="${esc(o.kk)}"${o.kk === curKk ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
   <div class="chips" style="margin:10px 0">
     <button class="chip${sign > 0 ? ' on' : ''}" data-act="ny_gsign" data-v="1">➕ 냥 주기</button>
     <button class="chip${sign < 0 ? ' on' : ''}" data-act="ny_gsign" data-v="-1">➖ 냥 빼기</button>
@@ -2193,7 +2212,7 @@ function parentFamilySettingsCard() {
   const sub = ensureParentSub(p);
   return `<div class="card">
     <h3 style="margin-top:0">👨‍👩‍👧‍👦 우리 가족 &amp; 기기 관리</h3>
-    <p class="muted" style="margin-top:0">같은 아이의 폰·태블릿은 한 프로필로 묶여 <b>지갑·AI 기록은 공유</b>되고, <b>잠금 앱만 기기별로 따로</b> 관리돼요. (태블릿 추가 무료!)</p>
+    <p class="muted" style="margin-top:0">같은 아이의 폰·태블릿은 한 프로필로 묶여 <b>AI 채점·오답노트는 하나로 관리</b>되고, <b>지갑·잠금 앱은 기기별로 따로</b> 관리돼요. (태블릿 추가 무료!)</p>
     ${profs.length ? profs.map(pr => `
       <div style="border:1.5px solid var(--soft);border-radius:12px;padding:12px;margin:10px 0">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -2239,7 +2258,7 @@ function vParentAddKidChooser() {
   return topbar('➕ 기기 · 아이 추가') +
     (profs.length ? `<div class="card">
       <h2>1️⃣ 기존 아이의 태블릿 · 보조기기 추가 <span style="color:#16a34a;font-size:15px">(무료)</span></h2>
-      <p class="muted">같은 아이가 스마트폰과 태블릿을 함께 쓸 때 선택해요.<br><b>냥 지갑·AI 채점·오답노트는 하나로 공유</b>되고, <b>잠금 앱만 기기별로 따로</b> 설정할 수 있어요!</p>
+      <p class="muted">같은 아이가 스마트폰과 태블릿을 함께 쓸 때 선택해요.<br><b>AI 채점·오답노트는 한 프로필로 묶이고</b>, <b>지갑과 잠금 앱은 기기별로 따로</b> 설정할 수 있어요!</p>
       ${profs.map(pr => `<button class="sub" style="margin-top:6px" data-act="ny_adddevfor" data-cid="${esc(pr.cid)}" data-nm="${esc(pr.name)}">📲 '${esc(pr.name)}'의 태블릿 · 기기 추가 (무료)</button>`).join('')}
     </div>` : '') +
     `<div class="card ny-inv">
@@ -2630,14 +2649,17 @@ function requireParentPin(actionLabel, onPass, forceChange) {
       const v2 = (wrap.querySelector('#nypin2')?.value || '').trim();
       if (v1 !== v2) return toast('PIN 확인이 일치하지 않아요.');
       p.pinHash = await hashParentPin(p, v1); delete p.pin; p.pinFail = 0; p.pinWaitUntil = 0;
-      p.rules.v = (p.rules.v || 1) + 1;
-      save(); close();
       if (FB && typeof linked === 'function' && linked().length && typeof enqueue === 'function') {
-        pack('U', { f: p.fam, ...p.rules, ph: p.pinHash, pf: p.fam }, p.sk).then(code => {
-          linked().forEach(kid => enqueue(kid.id, 'dn', code));
-          flush().catch(() => {});
-        }).catch(() => {});
+        const list = linked();
+        Promise.all(list.map(async kid => {
+          const kr = bumpRulesForKid(p, kid.id);
+          const code = await pack('U', { f: p.fam, ...kr, ph: p.pinHash, pf: p.fam }, p.sk);
+          enqueue(kid.id, 'dn', code);
+        })).then(() => { save(); flush().catch(() => {}); }).catch(() => {});
+      } else {
+        p.rules.v = (p.rules.v || 1) + 1;
       }
+      save(); close();
       toast('🔐 부모 보안 PIN을 안전하게 저장했어요!');
       onPass ? onPass() : render();
     }
@@ -2750,11 +2772,16 @@ document.addEventListener('click', async e => {
       const nm = ($('#ny_myname')?.value || '').trim().slice(0, 12);
       if (!nm) return toast('이름을 입력해 주세요.');
       if (store.role === 'parent' && P()) {
-        const p = P(); p.name = nm; p.rules.v = (p.rules.v || 1) + 1; save();
+        const p = P(); p.name = nm;
         if (FB && typeof linked === 'function' && linked().length && typeof enqueue === 'function') {
-          const code = await pack('U', { f: p.fam, ...p.rules, pn: nm, note: `부모 이름이 '${nm}'(으)로 바뀌었어요!` }, p.sk);
-          linked().forEach(kid => enqueue(kid.id, 'dn', code));
-          flush().catch(() => {});
+          for (const kid of linked()) {
+            const kr = bumpRulesForKid(p, kid.id);
+            const code = await pack('U', { f: p.fam, ...kr, pn: nm, note: `부모 이름이 '${nm}'(으)로 바뀌었어요!` }, p.sk);
+            enqueue(kid.id, 'dn', code);
+          }
+          save(); flush().catch(() => {});
+        } else {
+          p.rules.v = (p.rules.v || 1) + 1; save();
         }
         toast(`부모 이름을 '${nm}'(으)로 바꿨어요! 아이 기기에도 곧 반영돼요.`); return render();
       }
@@ -2893,7 +2920,8 @@ document.addEventListener('click', async e => {
         // 양방향 해제: 아이 기기에도 해제 신호 전송 (#A-4)
         try {
           if (FB && typeof enqueue === 'function' && typeof pack === 'function') {
-            const code = await pack('U', { f: p.fam, v: (p.rules.v || 1) + 1, max: p.rules.max, rates: p.rules.rates, unpair: true }, p.sk);
+            const kr = bumpRulesForKid(p, kk);
+            const code = await pack('U', { f: p.fam, ...kr, unpair: true }, p.sk);
             enqueue(kk, 'dn', code);
             await flush().catch(() => {});
           }
@@ -2951,17 +2979,17 @@ document.addEventListener('click', async e => {
     if (a === 'ny_gsign') { ui.gsign = +b.dataset.v; ui.gamt = parseInt($('#gm')?.value) || ui.gamt || 200; ui.greason = ui.gsign > 0 ? '방 정리 잘했어요' : '약속을 못 지켰어요'; return render(); }
     if (a === 'ny_gpreset') { ui.gamt = +b.dataset.v; const el = $('#gm'); if (el) el.value = ui.gamt; return; }
     if (a === 'ny_grant') {
-      const p = P(), cid = $('#gk')?.value;
-      const prof = getChildProfiles().find(pr => pr.cid === cid) || getActiveChildProfile();
-      if (!prof || !prof.kks.length) return toast('먼저 아이를 연결해 주세요.');
+      const p = P(), kk = $('#gk')?.value;
+      const kid = p.kids.find(x => x.kk === kk) || p.kids[0];
+      if (!kid) return toast('먼저 아이를 연결해 주세요.');
       const rawN = Math.abs(parseInt($('#gm')?.value) || 0);
       if (rawN < 20) return toast('최소 20냥 이상 넣어 주세요.');
       const mins = Math.max(1, Math.round(rawN / NYANG_RATE));
       const d = (ui.gsign || 1) * mins;
       const r = ($('#gr')?.value || '').trim();
       p.serial++; const code = await pack('G', { f: p.fam, gid: rid(8), d, r, n: p.serial }, p.sk);
-      const out = { title: `${josa(prof.name, '이에게', '에게')} 보내기`, text: `${d > 0 ? '🎁' : '⚠️'} ${prof.name} ${d > 0 ? '+' : '-'}${fmtNyang(Math.abs(d))} (${r})`, code };
-      if (typeof deliver === 'function') return deliver(prof.kks, out);
+      const out = { title: `${josa(kid.kn, '이에게', '에게')} 보내기`, text: `${d > 0 ? '🎁' : '⚠️'} ${kid.kn} ${d > 0 ? '+' : '-'}${fmtNyang(Math.abs(d))} (${r})`, code };
+      if (typeof deliver === 'function') return deliver([kid.kk], out);
       return go('out', out);
     }
     if (a === 'ny_saverules') {
@@ -3094,7 +3122,7 @@ document.addEventListener('click', async e => {
       if (!target) return toast('번호를 다시 확인해 주세요.');
       dev.cid = target.cid; dev.childName = target.name;
       if (!dev.devLabel) dev.devLabel = inferDevLabel(dev);
-      save(); toast(`📲 '${dev.kn}' 기기를 '${target.name}' 프로필로 묶었어요! 지갑·AI 기록은 공유되고 잠금 앱만 따로 관리돼요.`);
+      save(); toast(`📲 '${dev.kn}' 기기를 '${target.name}' 프로필로 묶었어요! AI 기록은 한 프로필로 묶이고 지갑·잠금 앱은 기기별로 관리돼요.`);
       return render();
     }
     if (a === 'ny_setcycle') {
@@ -3147,9 +3175,9 @@ document.addEventListener('click', async e => {
     }
     if (a === 'ny_sendpkgs') {
       const p = P(), kid = p.kids.find(x => x.kk === b.dataset.kk); if (!kid) return;
-      p.rules.v = (p.rules.v || 1) + 1; save();
+      const kr = bumpRulesForKid(p, kid.kk); save();
       const pkgs = Array.isArray(kid.lockPkgs) ? kid.lockPkgs : [];
-      const code = await pack('U', { f: p.fam, ...p.rules, lockPkgs: pkgs }, p.sk);
+      const code = await pack('U', { f: p.fam, ...kr, lockPkgs: pkgs }, p.sk);
       const out = { title: `${kid.kn} 잠금 앱 원격 반영`, text: `🔒 ${kid.kn} 기기의 잠금 앱 ${pkgs.length}개를 원격으로 바꿨어요.`, code };
       if (typeof deliver === 'function') return deliver([kid.kk], out);
       return go('out', out);

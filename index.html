@@ -2176,13 +2176,32 @@ function vParentRulesV2() {
   <button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
 
+function bumpRulesForKid(p, kk) {
+  const prof = getChildProfiles().find(pr => pr.kks.includes(kk));
+  const cid = prof ? prof.cid : '';
+  const hasIndiv = cid && p.kidRules && p.kidRules[cid];
+  const base = hasIndiv ? p.kidRules[cid] : p.rules;
+  const nextV = Math.max(p.rules.v || 1, base.v || 1) + 1;
+  const nextR = { ...base, v: nextV };
+  if (hasIndiv) { p.kidRules[cid] = nextR; } else { p.rules = nextR; }
+  return nextR;
+}
+
 function vParentGrantV2() {
   const profs = getChildProfiles();
   const curProf = getActiveChildProfile();
+  const curKk = (curProf && curProf.kks[0]) || (P()?.kids[0]?.kk) || '';
   const sign = ui.gsign || 1;
   const amt = ui.gamt || 200;
+  const devOpts = [];
+  profs.forEach(pr => {
+    pr.devices.forEach((d, idx) => {
+      const label = pr.devices.length > 1 ? `${pr.name} — ${d.kn || ('기기 ' + (idx + 1))}` : pr.name;
+      devOpts.push({ kk: d.kk, label });
+    });
+  });
   return topbar('🪙 냥 주기 · 빼기') + `<div class="card"><h2>🪙 냥 직접 주기 · 빼기</h2>
-  <label for="gk">아이</label><select id="gk">${profs.map(pr => `<option value="${esc(pr.cid)}"${curProf && pr.cid === curProf.cid ? ' selected' : ''}>${esc(pr.name)}${pr.devices.length > 1 ? ` (기기 ${pr.devices.length}대)` : ''}</option>`).join('')}</select>
+  <label for="gk">받을 아이 기기 (중복 지급 방지)</label><select id="gk">${devOpts.map(o => `<option value="${esc(o.kk)}"${o.kk === curKk ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
   <div class="chips" style="margin:10px 0">
     <button class="chip${sign > 0 ? ' on' : ''}" data-act="ny_gsign" data-v="1">➕ 냥 주기</button>
     <button class="chip${sign < 0 ? ' on' : ''}" data-act="ny_gsign" data-v="-1">➖ 냥 빼기</button>
@@ -2229,7 +2248,7 @@ function parentFamilySettingsCard() {
   const sub = ensureParentSub(p);
   return `<div class="card">
     <h3 style="margin-top:0">👨‍👩‍👧‍👦 우리 가족 &amp; 기기 관리</h3>
-    <p class="muted" style="margin-top:0">같은 아이의 폰·태블릿은 한 프로필로 묶여 <b>지갑·AI 기록은 공유</b>되고, <b>잠금 앱만 기기별로 따로</b> 관리돼요. (태블릿 추가 무료!)</p>
+    <p class="muted" style="margin-top:0">같은 아이의 폰·태블릿은 한 프로필로 묶여 <b>AI 채점·오답노트는 하나로 관리</b>되고, <b>지갑·잠금 앱은 기기별로 따로</b> 관리돼요. (태블릿 추가 무료!)</p>
     ${profs.length ? profs.map(pr => `
       <div style="border:1.5px solid var(--soft);border-radius:12px;padding:12px;margin:10px 0">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -2275,7 +2294,7 @@ function vParentAddKidChooser() {
   return topbar('➕ 기기 · 아이 추가') +
     (profs.length ? `<div class="card">
       <h2>1️⃣ 기존 아이의 태블릿 · 보조기기 추가 <span style="color:#16a34a;font-size:15px">(무료)</span></h2>
-      <p class="muted">같은 아이가 스마트폰과 태블릿을 함께 쓸 때 선택해요.<br><b>냥 지갑·AI 채점·오답노트는 하나로 공유</b>되고, <b>잠금 앱만 기기별로 따로</b> 설정할 수 있어요!</p>
+      <p class="muted">같은 아이가 스마트폰과 태블릿을 함께 쓸 때 선택해요.<br><b>AI 채점·오답노트는 한 프로필로 묶이고</b>, <b>지갑과 잠금 앱은 기기별로 따로</b> 설정할 수 있어요!</p>
       ${profs.map(pr => `<button class="sub" style="margin-top:6px" data-act="ny_adddevfor" data-cid="${esc(pr.cid)}" data-nm="${esc(pr.name)}">📲 '${esc(pr.name)}'의 태블릿 · 기기 추가 (무료)</button>`).join('')}
     </div>` : '') +
     `<div class="card ny-inv">
@@ -2666,14 +2685,17 @@ function requireParentPin(actionLabel, onPass, forceChange) {
       const v2 = (wrap.querySelector('#nypin2')?.value || '').trim();
       if (v1 !== v2) return toast('PIN 확인이 일치하지 않아요.');
       p.pinHash = await hashParentPin(p, v1); delete p.pin; p.pinFail = 0; p.pinWaitUntil = 0;
-      p.rules.v = (p.rules.v || 1) + 1;
-      save(); close();
       if (FB && typeof linked === 'function' && linked().length && typeof enqueue === 'function') {
-        pack('U', { f: p.fam, ...p.rules, ph: p.pinHash, pf: p.fam }, p.sk).then(code => {
-          linked().forEach(kid => enqueue(kid.id, 'dn', code));
-          flush().catch(() => {});
-        }).catch(() => {});
+        const list = linked();
+        Promise.all(list.map(async kid => {
+          const kr = bumpRulesForKid(p, kid.id);
+          const code = await pack('U', { f: p.fam, ...kr, ph: p.pinHash, pf: p.fam }, p.sk);
+          enqueue(kid.id, 'dn', code);
+        })).then(() => { save(); flush().catch(() => {}); }).catch(() => {});
+      } else {
+        p.rules.v = (p.rules.v || 1) + 1;
       }
+      save(); close();
       toast('🔐 부모 보안 PIN을 안전하게 저장했어요!');
       onPass ? onPass() : render();
     }
@@ -2814,11 +2836,16 @@ document.addEventListener('click', async e => {
       const nm = ($('#ny_myname')?.value || '').trim().slice(0, 12);
       if (!nm) return toast('이름을 입력해 주세요.');
       if (store.role === 'parent' && P()) {
-        const p = P(); p.name = nm; p.rules.v = (p.rules.v || 1) + 1; save();
+        const p = P(); p.name = nm;
         if (FB && typeof linked === 'function' && linked().length && typeof enqueue === 'function') {
-          const code = await pack('U', { f: p.fam, ...p.rules, pn: nm, note: `부모 이름이 '${nm}'(으)로 바뀌었어요!` }, p.sk);
-          linked().forEach(kid => enqueue(kid.id, 'dn', code));
-          flush().catch(() => {});
+          for (const kid of linked()) {
+            const kr = bumpRulesForKid(p, kid.id);
+            const code = await pack('U', { f: p.fam, ...kr, pn: nm, note: `부모 이름이 '${nm}'(으)로 바뀌었어요!` }, p.sk);
+            enqueue(kid.id, 'dn', code);
+          }
+          save(); flush().catch(() => {});
+        } else {
+          p.rules.v = (p.rules.v || 1) + 1; save();
         }
         toast(`부모 이름을 '${nm}'(으)로 바꿨어요! 아이 기기에도 곧 반영돼요.`); return render();
       }
@@ -2957,7 +2984,8 @@ document.addEventListener('click', async e => {
         // 양방향 해제: 아이 기기에도 해제 신호 전송 (#A-4)
         try {
           if (FB && typeof enqueue === 'function' && typeof pack === 'function') {
-            const code = await pack('U', { f: p.fam, v: (p.rules.v || 1) + 1, max: p.rules.max, rates: p.rules.rates, unpair: true }, p.sk);
+            const kr = bumpRulesForKid(p, kk);
+            const code = await pack('U', { f: p.fam, ...kr, unpair: true }, p.sk);
             enqueue(kk, 'dn', code);
             await flush().catch(() => {});
           }
@@ -3015,17 +3043,17 @@ document.addEventListener('click', async e => {
     if (a === 'ny_gsign') { ui.gsign = +b.dataset.v; ui.gamt = parseInt($('#gm')?.value) || ui.gamt || 200; ui.greason = ui.gsign > 0 ? '방 정리 잘했어요' : '약속을 못 지켰어요'; return render(); }
     if (a === 'ny_gpreset') { ui.gamt = +b.dataset.v; const el = $('#gm'); if (el) el.value = ui.gamt; return; }
     if (a === 'ny_grant') {
-      const p = P(), cid = $('#gk')?.value;
-      const prof = getChildProfiles().find(pr => pr.cid === cid) || getActiveChildProfile();
-      if (!prof || !prof.kks.length) return toast('먼저 아이를 연결해 주세요.');
+      const p = P(), kk = $('#gk')?.value;
+      const kid = p.kids.find(x => x.kk === kk) || p.kids[0];
+      if (!kid) return toast('먼저 아이를 연결해 주세요.');
       const rawN = Math.abs(parseInt($('#gm')?.value) || 0);
       if (rawN < 20) return toast('최소 20냥 이상 넣어 주세요.');
       const mins = Math.max(1, Math.round(rawN / NYANG_RATE));
       const d = (ui.gsign || 1) * mins;
       const r = ($('#gr')?.value || '').trim();
       p.serial++; const code = await pack('G', { f: p.fam, gid: rid(8), d, r, n: p.serial }, p.sk);
-      const out = { title: `${josa(prof.name, '이에게', '에게')} 보내기`, text: `${d > 0 ? '🎁' : '⚠️'} ${prof.name} ${d > 0 ? '+' : '-'}${fmtNyang(Math.abs(d))} (${r})`, code };
-      if (typeof deliver === 'function') return deliver(prof.kks, out);
+      const out = { title: `${josa(kid.kn, '이에게', '에게')} 보내기`, text: `${d > 0 ? '🎁' : '⚠️'} ${kid.kn} ${d > 0 ? '+' : '-'}${fmtNyang(Math.abs(d))} (${r})`, code };
+      if (typeof deliver === 'function') return deliver([kid.kk], out);
       return go('out', out);
     }
     if (a === 'ny_saverules') {
@@ -3158,7 +3186,7 @@ document.addEventListener('click', async e => {
       if (!target) return toast('번호를 다시 확인해 주세요.');
       dev.cid = target.cid; dev.childName = target.name;
       if (!dev.devLabel) dev.devLabel = inferDevLabel(dev);
-      save(); toast(`📲 '${dev.kn}' 기기를 '${target.name}' 프로필로 묶었어요! 지갑·AI 기록은 공유되고 잠금 앱만 따로 관리돼요.`);
+      save(); toast(`📲 '${dev.kn}' 기기를 '${target.name}' 프로필로 묶었어요! AI 기록은 한 프로필로 묶이고 지갑·잠금 앱은 기기별로 관리돼요.`);
       return render();
     }
     if (a === 'ny_setcycle') {
@@ -3211,9 +3239,9 @@ document.addEventListener('click', async e => {
     }
     if (a === 'ny_sendpkgs') {
       const p = P(), kid = p.kids.find(x => x.kk === b.dataset.kk); if (!kid) return;
-      p.rules.v = (p.rules.v || 1) + 1; save();
+      const kr = bumpRulesForKid(p, kid.kk); save();
       const pkgs = Array.isArray(kid.lockPkgs) ? kid.lockPkgs : [];
-      const code = await pack('U', { f: p.fam, ...p.rules, lockPkgs: pkgs }, p.sk);
+      const code = await pack('U', { f: p.fam, ...kr, lockPkgs: pkgs }, p.sk);
       const out = { title: `${kid.kn} 잠금 앱 원격 반영`, text: `🔒 ${kid.kn} 기기의 잠금 앱 ${pkgs.length}개를 원격으로 바꿨어요.`, code };
       if (typeof deliver === 'function') return deliver([kid.kk], out);
       return go('out', out);
@@ -3462,27 +3490,33 @@ function aiFmtMath(raw){
   let s=esc(String(raw));
   s=s.replace(/\\\((.+?)\\\)/g,'$1').replace(/\\\[(.+?)\\\]/g,'$1');
   s=s.replace(/\$([^$\n]+?)\$/g,(_,inner)=>/[a-zA-Z0-9\\^_+\-=<>/*()]/.test(inner)?inner:'$'+inner+'$');
-  for(let k=0;k<2;k++){
-    s=s.replace(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/g,'<span class="m-frac"><span class="m-num">$1</span><span class="m-den">$2</span></span>');
-  }
-  s=s.replace(/\\sqrt\[([^\]]+)\]\{([^{}]+)\}/g,'<sup class="m-idx">$1</sup><span class="m-rad">√<span class="m-radin">$2</span></span>');
-  s=s.replace(/\\sqrt\{([^{}]+)\}/g,'<span class="m-rad">√<span class="m-radin">$1</span></span>');
-  s=s.replace(/\bsqrt\(([^()]+)\)/g,'<span class="m-rad">√<span class="m-radin">$1</span></span>');
+  // 1) 위첨자·아래첨자 먼저 변환 (중첩된 \frac{x^{2}}{3}, \sqrt{x^{2}+1} 지원)
   s=s.replace(/\^\{([^{}]+)\}/g,'<sup>$1</sup>');
   s=s.replace(/\^\(([^()]+)\)/g,'<sup>$1</sup>');
   s=s.replace(/\^(-?[0-9a-zA-Z]+(?:\.[0-9]+)?)/g,'<sup>$1</sup>');
   s=s.replace(/([A-Za-z)\]])_\{([^{}]+)\}/g,'$1<sub>$2</sub>');
   s=s.replace(/([A-Za-z)\]])_\(([^()]+)\)/g,'$1<sub>$2</sub>');
   s=s.replace(/([A-Za-z)\]])_([0-9a-zA-Z]+)/g,'$1<sub>$2</sub>');
+  // 2) 근호·윗줄(\overline) 변환 (\frac{\sqrt{2}}{2} 지원)
+  s=s.replace(/\\overline\{([^{}]+)\}/g,'<span style="text-decoration:overline">$1</span>');
+  s=s.replace(/\\sqrt\[([^\]]+)\]\{([^{}]+)\}/g,'<sup class="m-idx">$1</sup><span class="m-rad">√<span class="m-radin">$2</span></span>');
+  s=s.replace(/\\sqrt\{([^{}]+)\}/g,'<span class="m-rad">√<span class="m-radin">$1</span></span>');
+  s=s.replace(/\bsqrt\(([^()]+)\)/g,'<span class="m-rad">√<span class="m-radin">$1</span></span>');
+  // 3) 세로 분수 (중첩 2회)
+  for(let k=0;k<2;k++){
+    s=s.replace(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/g,'<span class="m-frac"><span class="m-num">$1</span><span class="m-den">$2</span></span>');
+  }
+  // 4) 수학 기호 (팩토리얼 5!=120 오변환 방지: 숫자 바로 뒤 != 는 유지)
   s=s.replace(/\\times\b/g,'×').replace(/\\div\b/g,'÷').replace(/\\pm\b/g,'±').replace(/\\mp\b/g,'∓')
      .replace(/\\cdot\b/g,'·').replace(/\\leq?\b/g,'≤').replace(/\\geq?\b/g,'≥').replace(/\\neq?\b/g,'≠')
      .replace(/\\approx\b/g,'≈').replace(/\\infty\b/g,'∞').replace(/\\pi\b/g,'π').replace(/\\theta\b/g,'θ')
      .replace(/\\alpha\b/g,'α').replace(/\\beta\b/g,'β').replace(/\\gamma\b/g,'γ').replace(/\\Delta\b/g,'Δ')
      .replace(/\\triangle\b/g,'△').replace(/\\angle\b/g,'∠').replace(/\\circ\b/g,'°').replace(/\\degree\b/g,'°')
+     .replace(/\\square\b|\\Box\b/g,'□')
      .replace(/\\rightarrow\b|\\to\b/g,'→').replace(/\\leftarrow\b/g,'←').replace(/\\Rightarrow\b/g,'⇒')
      .replace(/\\left\s*([(\[|])/g,'$1').replace(/\\right\s*([)\]|])/g,'$1')
      .replace(/\\text\{([^{}]+)\}/g,'$1').replace(/\\mathrm\{([^{}]+)\}/g,'$1')
-     .replace(/&lt;=/g,'≤').replace(/&gt;=/g,'≥').replace(/!=/g,'≠').replace(/\+-/g,'±');
+     .replace(/&lt;=/g,'≤').replace(/&gt;=/g,'≥').replace(/(^|[^0-9])!=/g,'$1≠').replace(/\+-/g,'±');
   return s;
 }
 
@@ -3730,13 +3764,13 @@ function aiBuildPortfolioHtml(catId,kidFilter){
         ${w.polishedText?`<div style="font-size:.9em;color:#4b5563;margin:4px 0">✨ <b>다듬어 본 글:</b> ${esc(w.polishedText)}</div>`:''}
       </div>`).join('')}`:''}
     ${wrongs.length?`<h3 style="margin:22px 0 8px;border-bottom:2px solid #F59E0B;padding-bottom:4px">📝 ${esc(isSubj?catName+' ':'')}오답노트 &amp; 유사 연습 문제 (${wrongs.length}문제)</h3>
-      ${wrongs.slice(0,50).map(({rec,it},i)=>`<div class="ws-q">
+      ${wrongs.slice(0,50).map(({rec,it},i)=>{const _sim=aiGetSimilar(it,ui.aisimlvl||'basic')||it.similar;return `<div class="ws-q">
         <div class="ws-meta">${esc(rec.date)} · ${esc(rec.unit||rec.subject)} ${esc(it.num||'')}번${it.reviewed?' · ✅ 복습 완료':''}</div>
-        <div class="ws-qt"><b>${i+1}.</b> ${esc(it.question||'')}</div>
-        <div style="font-size:.92em;margin:4px 0">아이 답: <b>${esc(it.studentAnswer||'-')}</b> → 정답: <b style="color:#16a34a">${esc(it.correctAnswer||'-')}</b></div>
-        ${it.reason?`<div class="ws-meta">💬 ${esc(it.reason)}</div>`:''}
-        ${it.similar?`<div style="background:#f9fafb;border-radius:8px;padding:8px;margin-top:6px;font-size:.92em"><b>✏️ 유사문제:</b> ${esc(it.similar.question)}<br><span class="ws-meta">정답: ${esc(it.similar.answer||'')}</span></div>`:''}
-      </div>`).join('')}`:''}
+        <div class="ws-qt"><b>${i+1}.</b> ${aiFmtMath(it.question||'')}</div>
+        <div style="font-size:.92em;margin:4px 0">아이 답: <b>${aiFmtMath(it.studentAnswer||'-')}</b> → 정답: <b style="color:#16a34a">${aiFmtMath(it.correctAnswer||'-')}</b></div>
+        ${it.reason?`<div class="ws-meta">💬 ${aiFmtMath(it.reason)}</div>`:''}
+        ${_sim?`<div style="background:#f9fafb;border-radius:8px;padding:8px;margin-top:6px;font-size:.92em"><b>✏️ 유사문제:</b> ${aiFmtMath(_sim.question)}<br><span class="ws-meta">정답: ${aiFmtMath(_sim.answer||'')}</span></div>`:''}
+      </div>`}).join('')}`:''}
     ${reps.length?`<h3 style="margin:22px 0 8px;border-bottom:2px solid #10B981;padding-bottom:4px">📊 주간 학습 리포트 (${reps.length}건)</h3>
       ${reps.slice(0,10).map(rep=>`<div class="ws-q">
         <div class="ws-meta">${esc(rep.date)} · ${esc(rep.kidName||kidName)}</div>
@@ -4240,9 +4274,14 @@ function aiReqBtn(l){
 async function aiRunGrade(blobOrUrl,meta){
   go('ai',{aitab:'grade',aibusy:true,aierr:'',aiprev:typeof blobOrUrl==='string'?blobOrUrl:'',aireqid:meta.reqId||''});
   try{
-    const {b64,preview,warn}=await aiResizeToB64(blobOrUrl);
+    let b64,preview,warn='';
+    if(meta.cachedB64){
+      b64=meta.cachedB64;preview=ui.aiprev||(typeof blobOrUrl==='string'?blobOrUrl:'');
+    }else{
+      const r=await aiResizeToB64(blobOrUrl);b64=r.b64;preview=r.preview;warn=r.warn;
+    }
     if(warn)toast(warn);
-    ui.aiprev=preview;render();
+    ui.aiprev=preview;ui.ailastb64=b64;render();
     const res=await aiCall({
       action:'grade',
       imageBase64:b64,
@@ -4277,9 +4316,14 @@ async function aiRunGrade(blobOrUrl,meta){
 async function aiRunWriting(blobOrUrl,meta){
   go('ai',{aitab:'writing',aibusy:true,aierr:'',aiwprev:typeof blobOrUrl==='string'?blobOrUrl:'',aireqid:meta.reqId||''});
   try{
-    const {b64,preview,warn}=await aiResizeToB64(blobOrUrl);
+    let b64,preview,warn='';
+    if(meta.cachedB64){
+      b64=meta.cachedB64;preview=ui.aiwprev||(typeof blobOrUrl==='string'?blobOrUrl:'');
+    }else{
+      const r=await aiResizeToB64(blobOrUrl);b64=r.b64;preview=r.preview;warn=r.warn;
+    }
     if(warn)toast(warn);
-    ui.aiwprev=preview;render();
+    ui.aiwprev=preview;ui.aiwlastb64=b64;render();
     const res=await aiCall({
       action:'writing',
       imageBase64:b64,
@@ -4356,16 +4400,16 @@ document.addEventListener('click',async e=>{
     if(a==='ai_openrec'){return go('ai',{aitab:'grade',airecid:b.dataset.rid})}
     if(a==='ai_openw'){return go('ai',{aitab:'writing',aiwid:b.dataset.wid})}
     if(a==='ai_retrygrade'){
-      if(!ui.aiprev)return toast('다시 채점할 사진이 없어요. 사진을 다시 올려 주세요.');
+      if(!ui.aiprev&&!ui.ailastb64)return toast('다시 채점할 사진이 없어요. 사진을 다시 올려 주세요.');
       const rec=aiStore.records.find(r=>r.id===b.dataset.rid);
       toast('같은 사진은 24시간 내 2회까지 무료로 다시 채점해요!');
-      return aiRunGrade(ui.aiprev,{reqId:rec?.reqId||ui.aireqid||'',kidName:rec?.kidName||ui.aikid||'아이',subject:rec?.subject||ui.aisubj||'수학',expectedCode:rec?.expectedCode||'',modelMode:ui.aimode||'flash'});
+      return aiRunGrade(ui.aiprev,{cachedB64:ui.ailastb64||'',reqId:rec?.reqId||ui.aireqid||'',kidName:rec?.kidName||ui.aikid||'아이',subject:rec?.subject||ui.aisubj||'수학',expectedCode:rec?.expectedCode||'',modelMode:ui.aimode||'flash'});
     }
     if(a==='ai_retrywrite'){
-      if(!ui.aiwprev)return toast('다시 첨삭할 사진이 없어요. 사진을 다시 올려 주세요.');
+      if(!ui.aiwprev&&!ui.aiwlastb64)return toast('다시 첨삭할 사진이 없어요. 사진을 다시 올려 주세요.');
       const w=aiStore.writings.find(x=>x.id===b.dataset.wid);
       toast('같은 사진은 24시간 내 2회까지 무료로 다시 첨삭해요!');
-      return aiRunWriting(ui.aiwprev,{reqId:w?.reqId||ui.aireqid||'',kidName:w?.kidName||ui.aikid||'아이',writingType:w?.writingType||ui.aiwtype||'일기'});
+      return aiRunWriting(ui.aiwprev,{cachedB64:ui.aiwlastb64||'',reqId:w?.reqId||ui.aireqid||'',kidName:w?.kidName||ui.aikid||'아이',writingType:w?.writingType||ui.aiwtype||'일기'});
     }
     if(a==='ai_doprint'){window.print();return}
     if(a==='ai_closeprint'){ui.aiws=null;return render()}
@@ -4433,7 +4477,7 @@ document.addEventListener('click',async e=>{
       const kid=aiActiveKid();
       const {title,catName,body,a4Ready,a4Msg}=aiBuildPortfolioHtml(ui.aiportcat||'all',kid);
       if(!a4Ready)return toast(a4Msg||'A4 1쪽 분량이 모인 뒤 저장할 수 있어요.');
-      const doc=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{margin:0;background:#fff;color:#111;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.ws-sheet{max-width:740px;margin:0 auto;padding:24px}.ws-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #222;padding-bottom:10px;margin-bottom:18px}.ws-head h2{margin:0;font-size:22px}.ws-meta{font-size:13px;color:#555}.ws-q{border:1px solid #d1d5db;border-radius:10px;padding:12px 14px;margin-bottom:12px;page-break-inside:avoid}.ws-qt{font-size:16px;margin:4px 0 6px}.ws-foot{margin-top:20px;text-align:center;font-size:12px;color:#888}</`+`style></head><body>${body}</body></html>`;
+      const doc=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{margin:0;background:#fff;color:#111;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}.ws-sheet{max-width:740px;margin:0 auto;padding:24px}.ws-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #222;padding-bottom:10px;margin-bottom:18px}.ws-head h2{margin:0;font-size:22px}.ws-meta{font-size:13px;color:#555}.ws-q{border:1px solid #d1d5db;border-radius:10px;padding:12px 14px;margin-bottom:12px;page-break-inside:avoid}.ws-qt{font-size:16px;margin:4px 0 6px}.ws-foot{margin-top:20px;text-align:center;font-size:12px;color:#888}sup{font-size:.72em;line-height:0;vertical-align:super;font-weight:600}sub{font-size:.72em;line-height:0;vertical-align:sub}.m-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;font-size:.86em;line-height:1.15}.m-frac .m-num{border-bottom:1.4px solid currentColor;padding:0 3px 1px}.m-frac .m-den{padding:1px 3px 0}.m-rad{display:inline-flex;align-items:baseline;white-space:nowrap}.m-rad .m-radin{border-top:1.3px solid currentColor;padding:0 2px;margin-left:1px}.m-idx{font-size:.65em;margin-right:-2px}</`+`style></head><body>${body}</body></html>`;
       const blob=new Blob([doc],{type:'text/html;charset=utf-8'});
       const u=URL.createObjectURL(blob);const el=document.createElement('a');
       el.href=u;el.download=`냥공부-${kid}-${catName.replace(/\s+/g,'')}-${aiToday()}.html`;document.body.appendChild(el);el.click();el.remove();
@@ -4501,59 +4545,31 @@ document.addEventListener('click',async e=>{
       return go('out',l.out);
     }
     if(a==='ai_gradereq'){
-      const l=P().log.find(x=>x.id===b.dataset.id);if(!l)return;
+      const p=P(), l=p&&p.log.find(x=>x.id===b.dataset.id);if(!l)return;
       const pidx=+(b.dataset.pidx||0);
       const all=(typeof picsAll!=='undefined'&&picsAll.get(l.id))||[];
       const u=all[pidx]||pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
-      const subObj = typeof ensureParentSub === 'function' ? ensureParentSub(p) : { plan: 'ai_plus' };
-  if(subObj.plan === 'basic'){
-    const savedCnt = (aiStore.records?.length || 0) + (aiStore.writings?.length || 0) + (aiStore.reports?.length || 0);
-    const lockTitle = tab === 'notes' ? '📝 오답노트 (AI 플러스)' : isHistMode ? '📂 학습 기록 · 리포트 (AI 플러스)' : '🤖 AI 채점 · 글쓰기 (AI 플러스)';
-    return topbar(lockTitle) + `<div class="card ny-inv" style="text-align:center;padding:24px 18px">
-      <div style="width:104px;margin:0 auto 10px">${typeof nyCat==='function'?nyCat('guard'):(typeof CAT_V2!=='undefined'?CAT_V2:'')}</div>
-      <h2>🔒 AI 플러스 전용 기능이에요</h2>
-      <p class="muted" style="line-height:1.65;margin:8px 0 12px">현재 <b>기본 요금제</b>를 이용 중이에요.<br><b>AI 채점 · 학습 기록 · 오답노트</b>는 <b>AI 플러스</b>로 업그레이드하면 모두 열려요!</p>
-      ${savedCnt ? `<div class="msg ok" style="margin:0 0 12px;text-align:left">💾 기존에 모아둔 AI 기록 <b>${savedCnt}건</b>이 안전하게 보관되어 있어요! AI 플러스로 올리면 바로 복원됩니다.</div>` : ''}
-      <div style="text-align:left;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:14px;line-height:1.7">
-        • 📷 문제집 자동 채점 &amp; 틀린 문제 오답노트<br>
-        • 📝 1장 A4 유사문제 시험지 PDF 출력<br>
-        • ✍️ 일기·독후감 첨삭 &amp; 그림자 제거 문서 스캔<br>
-        • 📊 과목별 학습 기록 보관 &amp; 주간 리포트
-      </div>
-      <button data-act="go" data-s="planmgr">✨ AI 플러스 시작하기 (월 6,900원 / 연 69,000원)</button>
-      <button class="sub" style="margin-top:6px" data-act="go" data-s="home">홈으로 돌아가기</button>
-    </div>`;
-  }
-
-  if(!aiStore.pin){toast('먼저 부모 전용 AI 암호를 입력해 주세요.');return go('ai',{aitab:'grade',aireqid:l.id})}
+      const subObj=typeof ensureParentSub==='function'?ensureParentSub(p):{plan:'ai_plus'};
+      if(subObj.plan==='basic'){
+        toast('AI 채점은 AI 플러스 요금제에서 이용할 수 있어요.');
+        return go('planmgr');
+      }
+      const hasAuth=!!(aiStore.pin||(typeof cld!=='undefined'&&cld&&cld.idToken));
+      if(!hasAuth){toast('먼저 설정에서 클라우드 로그인 또는 부모 AI 암호를 입력해 주세요.');return go('ai',{aitab:'grade',aireqid:l.id})}
       return aiRunGrade(u,{reqId:l.id,kidName:l.kn,subject:l.s,expectedCode:l.c||'',modelMode:'flash'});
     }
     if(a==='ai_writereq'){
-      const l=P().log.find(x=>x.id===b.dataset.id);if(!l)return;
+      const p=P(), l=p&&p.log.find(x=>x.id===b.dataset.id);if(!l)return;
       const pidx=+(b.dataset.pidx||0);
       const all=(typeof picsAll!=='undefined'&&picsAll.get(l.id))||[];
       const u=all[pidx]||pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
-      const subObj = typeof ensureParentSub === 'function' ? ensureParentSub(p) : { plan: 'ai_plus' };
-  if(subObj.plan === 'basic'){
-    const savedCnt = (aiStore.records?.length || 0) + (aiStore.writings?.length || 0) + (aiStore.reports?.length || 0);
-    const lockTitle = tab === 'notes' ? '📝 오답노트 (AI 플러스)' : isHistMode ? '📂 학습 기록 · 리포트 (AI 플러스)' : '🤖 AI 채점 · 글쓰기 (AI 플러스)';
-    return topbar(lockTitle) + `<div class="card ny-inv" style="text-align:center;padding:24px 18px">
-      <div style="width:104px;margin:0 auto 10px">${typeof nyCat==='function'?nyCat('guard'):(typeof CAT_V2!=='undefined'?CAT_V2:'')}</div>
-      <h2>🔒 AI 플러스 전용 기능이에요</h2>
-      <p class="muted" style="line-height:1.65;margin:8px 0 12px">현재 <b>기본 요금제</b>를 이용 중이에요.<br><b>AI 채점 · 학습 기록 · 오답노트</b>는 <b>AI 플러스</b>로 업그레이드하면 모두 열려요!</p>
-      ${savedCnt ? `<div class="msg ok" style="margin:0 0 12px;text-align:left">💾 기존에 모아둔 AI 기록 <b>${savedCnt}건</b>이 안전하게 보관되어 있어요! AI 플러스로 올리면 바로 복원됩니다.</div>` : ''}
-      <div style="text-align:left;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:14px;line-height:1.7">
-        • 📷 문제집 자동 채점 &amp; 틀린 문제 오답노트<br>
-        • 📝 1장 A4 유사문제 시험지 PDF 출력<br>
-        • ✍️ 일기·독후감 첨삭 &amp; 그림자 제거 문서 스캔<br>
-        • 📊 과목별 학습 기록 보관 &amp; 주간 리포트
-      </div>
-      <button data-act="go" data-s="planmgr">✨ AI 플러스 시작하기 (월 6,900원 / 연 69,000원)</button>
-      <button class="sub" style="margin-top:6px" data-act="go" data-s="home">홈으로 돌아가기</button>
-    </div>`;
-  }
-
-  if(!aiStore.pin){toast('먼저 부모 전용 AI 암호를 입력해 주세요.');return go('ai',{aitab:'writing',aireqid:l.id})}
+      const subObj=typeof ensureParentSub==='function'?ensureParentSub(p):{plan:'ai_plus'};
+      if(subObj.plan==='basic'){
+        toast('글쓰기 첨삭은 AI 플러스 요금제에서 이용할 수 있어요.');
+        return go('planmgr');
+      }
+      const hasAuth=!!(aiStore.pin||(typeof cld!=='undefined'&&cld&&cld.idToken));
+      if(!hasAuth){toast('먼저 설정에서 클라우드 로그인 또는 부모 AI 암호를 입력해 주세요.');return go('ai',{aitab:'writing',aireqid:l.id})}
       return aiRunWriting(u,{reqId:l.id,kidName:l.kn,writingType:l.s||'일기'});
     }
     if(a==='ai_makerep'){
