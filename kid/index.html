@@ -3402,6 +3402,7 @@ async function link(p,fresh){
     const u=await unpack(d.fields.e.stringValue,()=>[p.id]);
     if(u.type!=='E'||u.obj.pk!==pk||u.obj.kk!==kk||u.obj.r!==theirs)throw new BoxError('요청함 상대가 맞지 않아요','BADPEER');
     const raw=await hkdf(await ecdh(b.jwk,ub64(u.obj.e)),enc.encode(r.box),enc.encode('nyang-inbox-v1'),32);
+    r.rawKey=b64(raw);
     r.key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
     r.push=null;if(d.fields.s){try{r.push=JSON.parse(dec.decode(await unseal(r,'who',d.fields.s.bytesValue)))}catch(e){}}
   }
@@ -3737,8 +3738,10 @@ async function notifyParent(r,p,req,k,x){
 function tellNative(){
   if(!native()||!isKid()||!K()||!K().box)return;
   const live=livePending().flatMap(r=>(r.bx||[]).map(x=>({id:r.id,...x})));
+  const allBoxes=linked().map(p=>rt[p.id]).filter(r=>r&&r.box&&r.rawKey).map(r=>({box:r.box,key:r.rawKey,url:FS+DB+`/boxes/${r.box}/dn?pageSize=20`}));
   NyangNative.boxState(JSON.stringify({rt:K().box.rt||'',tok:TOK+'?key='+FB.apiKey,commit:FS+DB+':commit',
     watch:[...new Set(live.map(x=>x.box))].map(b=>FS+DB+`/boxes/${b}/dn?pageSize=1&mask.fieldPaths=t`),
+    boxes:allBoxes,
     dels:live.map(x=>({name:`${DB}/boxes/${x.box}/req/${x.slot}`,ut:x.ut,at:x.t-skew+LIMIT.photoLife})),
     push:live.filter(x=>x.remind).map(x=>({key:x.id+x.box.slice(0,8),at:x.t-skew+LIMIT.remind,...x.remind}))}));
 }
