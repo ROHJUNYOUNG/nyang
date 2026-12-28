@@ -4352,16 +4352,58 @@ function aiReqBtn(l){
   const all=(typeof picsAll!=='undefined'&&picsAll.get(l.id))||(pics.has(l.id)?[pics.get(l.id)]:[]);
   if(!all.length)return out+(l.st==='wait'?'<p class="muted">사진을 불러오면 AI 채점·첨삭 버튼이 열려요…</p>':'');
   if(ui.aibusy)return out+'<div class="msg ok">🤖 AI 선생님이 사진을 살펴보고 있어요… (5~20초)</div>';
-  const isDiaryReq=AI_WRITING_RE.test(String(l.s||''));
   if(all.length>1){
-    return out+`<div style="margin-top:8px"><div class="muted" style="font-size:13px;margin-bottom:4px">📸 사진이 ${all.length}장 도착했어요. ${isDiaryReq?'첨삭할 일기 사진을':'채점할 사진을'} 눌러 주세요!</div>`+
-      all.map((_,i)=>`<div class="row" style="margin-top:6px">${isDiaryReq?'':`<button class="ghost" data-act="ai_gradereq" data-id="${esc(l.id)}" data-pidx="${i}">🤖 ${i+1}번 사진 AI 채점</button>`}<button class="ghost" data-act="ai_writereq" data-id="${esc(l.id)}" data-pidx="${i}">✍️ ${i+1}번 첨삭</button></div>`).join('')+
+    return out+`<div style="margin-top:8px"><div class="muted" style="font-size:13px;margin-bottom:4px">📸 사진이 ${all.length}장 도착했어요. AI가 문제집·글쓰기를 자동 판별해 채점·첨삭해 줘요!</div>`+
+      all.map((_,i)=>`<button class="ghost" style="margin-top:6px" data-act="ai_autoreq" data-id="${esc(l.id)}" data-pidx="${i}">✨ ${i+1}번 사진 AI 채점 · 첨삭</button>`).join('')+
       `</div>${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}`;
   }
-  return out+`<div class="row" style="margin-top:8px">
-    ${isDiaryReq?'':`<button class="ghost" data-act="ai_gradereq" data-id="${esc(l.id)}" data-pidx="0">🤖 문제집 AI 채점</button>`}
-    <button class="ghost" data-act="ai_writereq" data-id="${esc(l.id)}" data-pidx="0">✍️ 글쓰기 첨삭</button>
-  </div>${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}`;
+  return out+`<button class="ghost" style="margin-top:8px" data-act="ai_autoreq" data-id="${esc(l.id)}" data-pidx="0">✨ AI 채점 · 첨삭하기 (자동 판별)</button>${ui.aierr?`<div class="msg bad">${esc(ui.aierr)}</div>`:''}`;
+}
+
+async function aiRunAuto(blobOrUrl,meta){
+  const isGuessW=AI_WRITING_RE.test(String(meta.subject||''));
+  go('ai',{aitab:isGuessW?'writing':'grade',aibusy:true,aierr:'',aiprev:typeof blobOrUrl==='string'?blobOrUrl:'',aiwprev:typeof blobOrUrl==='string'?blobOrUrl:'',aireqid:meta.reqId||''});
+  try{
+    const {b64,preview,warn}=await aiResizeToB64(blobOrUrl);
+    if(warn)toast(warn);
+    ui.aiprev=preview;ui.aiwprev=preview;aiLastGradeB64=b64;aiLastWriteB64=b64;aiLastDiaryImg=preview;render();
+    const res=await aiCall({
+      action:'auto',
+      imageBase64:b64,
+      mimeType:'image/jpeg',
+      subject:meta.subject||'',
+      gradeLevel:aiGradeOf(meta.kidName),
+      expectedCode:meta.expectedCode||'',
+      familyId:(P()&&P().fam)||'',
+      reqId:meta.reqId||'',
+      byName:(P()&&P().name)||'부모'
+    });
+    if(res.detectedType==='writing'||res.writing){
+      aiPushUsageLog('writing',meta.kidName,res);
+      const w={
+        id:rid(8),reqId:meta.reqId||'',date:aiToday(),
+        kidName:meta.kidName||'아이',kidKey:aiKidKeyOf(meta.kidName||'아이'),
+        writingType:meta.subject||'일기·글쓰기',...(res.writing||{})
+      };
+      aiStore.writings.unshift(w);aiStore.writings=aiStore.writings.slice(0,100);aiSave();
+      ui.aibusy=false;ui.aiwid=w.id;ui.aitab='writing';
+      toast(res.fromFamilyCache?`${res.cachedBy||'다른 부모'}님이 첨삭한 내용을 바로 불러왔어요! (무료)`:'글쓰기로 인식해 첨삭을 완료했어요!');
+      return go('ai',{aitab:'writing',aiwid:w.id,aiwprev:preview,aireqid:meta.reqId||''});
+    }
+    aiPushUsageLog('grade',meta.kidName,res);
+    const rec={
+      id:rid(8),reqId:meta.reqId||'',expectedCode:meta.expectedCode||'',date:aiToday(),
+      kidName:meta.kidName||'아이',kidKey:aiKidKeyOf(meta.kidName||'아이'),
+      subject:meta.subject||'수학',...(res.result||{})
+    };
+    aiStore.records.unshift(rec);aiStore.records=aiStore.records.slice(0,200);aiSave();
+    ui.aibusy=false;ui.airecid=rec.id;ui.aitab='grade';
+    toast(res.fromFamilyCache?`${res.cachedBy||'다른 부모'}님이 채점한 결과를 바로 불러왔어요! (무료)`:`문제집 채점 완료! ${rec.correct}/${rec.total} 정답`);
+    return go('ai',{aitab:'grade',airecid:rec.id,aiprev:preview,aireqid:meta.reqId||''});
+  }catch(e){
+    ui.aibusy=false;ui.aierr=e.message||String(e);
+    toast(ui.aierr);render();
+  }
 }
 
 async function aiRunGrade(blobOrUrl,meta){
@@ -4637,6 +4679,20 @@ document.addEventListener('click',async e=>{
       l.out={title:g>0?`${josa(l.kn,'이에게','에게')} 승인 보내기`:`${josa(l.kn,'이에게','에게')} 반려 보내기`,text,code};save();
       if(typeof deliver==='function')return deliver([l.kk],l.out,l);
       return go('out',l.out);
+    }
+    if(a==='ai_autoreq'){
+      const p=P(), l=p&&p.log.find(x=>x.id===b.dataset.id);if(!l)return;
+      const pidx=+(b.dataset.pidx||0);
+      const all=(typeof picsAll!=='undefined'&&picsAll.get(l.id))||[];
+      const u=all[pidx]||pics.get(l.id);if(!u)return toast('사진을 아직 불러오는 중이에요.');
+      const subObj=typeof ensureParentSub==='function'?ensureParentSub(p):{plan:'ai_plus'};
+      if(subObj.plan==='basic'){
+        toast('AI 채점·첨삭은 AI 플러스 요금제에서 이용할 수 있어요.');
+        return go('planmgr');
+      }
+      const hasAuth=!!(aiStore.pin||(typeof cld!=='undefined'&&cld&&cld.idToken));
+      if(!hasAuth){toast('먼저 설정에서 클라우드 로그인 또는 부모 AI 암호를 입력해 주세요.');return go('ai',{aitab:'grade',aireqid:l.id})}
+      return aiRunAuto(u,{reqId:l.id,kidName:l.kn,subject:l.s||'',expectedCode:l.c||''});
     }
     if(a==='ai_gradereq'){
       const p=P(), l=p&&p.log.find(x=>x.id===b.dataset.id);if(!l)return;
