@@ -101,6 +101,15 @@ svg{display:block}
 .ai-simtabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:12px}
 .ai-simtabs button{margin:0;min-height:36px!important;padding:6px 4px!important;font-size:13px!important;font-weight:700!important;border-radius:9px!important;background:transparent!important;color:var(--muted)!important;box-shadow:none!important}
 .ai-simtabs button.on{background:var(--card)!important;color:var(--acc)!important;box-shadow:0 2px 6px rgba(25,31,40,.08)!important}
+.ny-npick{margin:8px 0 4px}
+.ny-npick-row{display:flex;align-items:center;gap:8px}
+.ny-npbtn{width:48px!important;min-width:48px;height:48px;min-height:48px!important;padding:0!important;margin:0!important;font-size:24px!important;font-weight:800;border-radius:14px!important;flex:none}
+.ny-npinp-wrap{flex:1;display:flex;align-items:center;background:var(--soft);border-radius:14px;padding:0 14px;height:48px;border:1.5px solid transparent}
+.ny-npinp-wrap:focus-within{border-color:var(--acc);background:var(--card)}
+.ny-npinp{width:100%!important;border:0!important;background:transparent!important;text-align:center;font-size:22px!important;font-weight:800;padding:0!important;margin:0!important;color:var(--ink)}
+.ny-npunit{font-size:16px;font-weight:800;color:var(--acc);margin-left:4px;flex:none}
+.ny-nprange{width:100%;margin:12px 0 2px;accent-color:var(--acc);height:8px;cursor:pointer}
+.ny-npticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 sup{font-size:.72em;line-height:0;vertical-align:super;font-weight:600}
 sub{font-size:.72em;line-height:0;vertical-align:sub}
 .m-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;font-size:.86em;line-height:1.15}
@@ -2151,6 +2160,52 @@ function bumpRulesForKid(p, kk) {
   return nextR;
 }
 
+function nyNyangPicker(valMins, mode, maxMins) {
+  const ny = Math.max(0, Math.round((Number(valMins) || 0) * NYANG_RATE));
+  const maxNy = Math.max(600, Math.round((Number(maxMins) || 60) * NYANG_RATE), ny);
+  return `<div class="ny-npick" data-nwrap="${mode}">
+    <div class="ny-npick-row">
+      <button type="button" class="sub ny-npbtn" data-act="ny_nstep" data-m="${mode}" data-d="-20" aria-label="20냥 빼기">−</button>
+      <div class="ny-npinp-wrap">
+        <input type="number" ${mode === 'grant' ? 'id="gm" ' : ''}class="ny-npinp num" inputmode="numeric" min="${mode === 'grant' ? 20 : 0}" step="20" value="${ny}" data-nmode="${mode}" aria-label="냥 입력">
+        <span class="ny-npunit">냥</span>
+      </div>
+      <button type="button" class="sub ny-npbtn" data-act="ny_nstep" data-m="${mode}" data-d="20" aria-label="20냥 더하기">+</button>
+    </div>
+    <input type="range" class="ny-nprange" min="${mode === 'grant' ? 20 : 0}" max="${maxNy}" step="20" value="${Math.min(ny, maxNy)}" data-nmode="${mode}" aria-label="냥 게이지">
+    <div class="ny-npticks"><span>${mode === 'grant' ? '20냥' : '0냥'}</span><span>${Math.round(maxNy / 2).toLocaleString('ko-KR')}냥</span><span>${maxNy.toLocaleString('ko-KR')}냥</span></div>
+  </div>`;
+}
+
+function nySyncNyangPicker(mode, nyVal, skipEl) {
+  const minV = mode === 'grant' ? 20 : 0;
+  const ny = Math.max(minV, Math.round(Number(nyVal) || 0));
+  const mins = Math.max(0, Math.round(ny / NYANG_RATE));
+  if (mode === 'req') ui.g = mins;
+  else if (mode === 'ai') ui.aig = mins;
+  else if (mode === 'grant') ui.gamt = ny;
+  const wrap = document.querySelector(`.ny-npick[data-nwrap="${mode}"]`);
+  if (wrap) {
+    const inp = wrap.querySelector('.ny-npinp');
+    const rng = wrap.querySelector('.ny-nprange');
+    if (inp && inp !== skipEl) inp.value = ny;
+    if (rng && rng !== skipEl) {
+      if (ny > Number(rng.max)) rng.max = ny;
+      rng.value = ny;
+    }
+  }
+  if (mode === 'ai') {
+    const btn = document.querySelector('[data-act="ai_quickok"]');
+    if (btn) btn.textContent = `${ny.toLocaleString('ko-KR')}냥 바로 승인`;
+  }
+}
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el || !el.dataset || !el.dataset.nmode) return;
+  nySyncNyangPicker(el.dataset.nmode, el.value, el);
+});
+
 function vParentGrantV2() {
   const profs = getChildProfiles();
   const curProf = getActiveChildProfile();
@@ -2171,10 +2226,7 @@ function vParentGrantV2() {
     <button class="chip${sign < 0 ? ' on' : ''}" data-act="ny_gsign" data-v="-1">➖ 냥 빼기</button>
   </div>
   <label for="gm">${sign > 0 ? '줄 냥' : '뺄 냥'} (20냥 = 게임 1분)</label>
-  <input id="gm" type="number" inputmode="numeric" min="20" step="20" value="${amt}">
-  <div class="chips" style="margin:6px 0">
-    ${[100, 200, 500, 1000].map(v => `<button class="chip" data-act="ny_gpreset" data-v="${v}">${v.toLocaleString('ko-KR')}냥</button>`).join('')}
-  </div>
+  ${nyNyangPicker(amt / NYANG_RATE, 'grant', 100)}
   <label for="gr">이유</label><input id="gr" value="${esc(ui.greason || (sign > 0 ? '방 정리 잘했어요' : '약속을 못 지켰어요'))}">
   <button class="${sign < 0 ? 'bad' : ''}" data-act="ny_grant">${sign > 0 ? '➕ 냥 주기' : '➖ 냥 빼기'}</button></div><button class="sub" data-act="go" data-s="home">처음으로</button>`;
 }
@@ -2977,7 +3029,14 @@ document.addEventListener('click', async e => {
       toast('로그아웃했어요'); return render();
     }
     if (a === 'ny_gsign') { ui.gsign = +b.dataset.v; ui.gamt = parseInt($('#gm')?.value) || ui.gamt || 200; ui.greason = ui.gsign > 0 ? '방 정리 잘했어요' : '약속을 못 지켰어요'; return render(); }
-    if (a === 'ny_gpreset') { ui.gamt = +b.dataset.v; const el = $('#gm'); if (el) el.value = ui.gamt; return; }
+    if (a === 'ny_nstep') {
+      const mode = b.dataset.m || 'req';
+      const delta = +b.dataset.d || 0;
+      const curNy = mode === 'req' ? toNyang(ui.g || 0) : mode === 'ai' ? toNyang(ui.aig || 0) : (Number(ui.gamt) || 200);
+      nySyncNyangPicker(mode, curNy + delta, null);
+      return;
+    }
+    if (a === 'ny_gpreset') { ui.gamt = +b.dataset.v; nySyncNyangPicker('grant', ui.gamt, null); return; }
     if (a === 'ny_grant') {
       const p = P(), kk = $('#gk')?.value;
       const kid = p.kids.find(x => x.kk === kk) || p.kids[0];
