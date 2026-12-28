@@ -3499,6 +3499,14 @@ function aiToday(){
 }
 
 async function aiResizeToB64(blobOrFile){
+  if(blobOrFile&&typeof blobOrFile!=='string'){
+    if(blobOrFile.type&&!blobOrFile.type.startsWith('image/')){
+      throw new Error('공부 사진(이미지 파일)만 올릴 수 있어요. 동영상이나 문서는 지원하지 않아요.');
+    }
+    if(blobOrFile.size&&blobOrFile.size>15*1024*1024){
+      throw new Error('사진 파일이 너무 커요(15MB 이하만 가능). 카메라로 다시 찍어 주세요.');
+    }
+  }
   const url=typeof blobOrFile==='string'?blobOrFile:URL.createObjectURL(blobOrFile);
   try{
     const img=new Image();img.src=url;await img.decode();
